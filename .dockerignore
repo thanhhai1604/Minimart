@@ -1,0 +1,13 @@
+**
+!global.json
+!MiniMart.Web/
+!MiniMart.Web/**
+**/bin
+**/obj
+**/*.user
+**/.env*
+**/*.pfx
+**/*.pem
+**/secrets.json
+**/appsettings*.json
+**/Properties/launchSettings.json

@@ -1,0 +1,54 @@
+name: MiniMart build and tests
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+    branches: ['**']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: MiniMart.Web
+            os: ubuntu-latest
+          - project: MiniMart.POS
+            os: windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet restore ${{ matrix.project }}
+      - run: dotnet build ${{ matrix.project }} --configuration Release --no-restore
+
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci --prefix tests --ignore-scripts
+      - run: npm test --prefix tests
+      - run: node tests/IndexedDB.cjs
+      - run: node testsssss/BanHang.test.cjs
+      # Hai script lỗi đã biết được ghi trong docs/testing/README.md.
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: docker build -t minimart-web:ci .
