@@ -1,0 +1,867 @@
+@model MiniMart.Web.Models.CaBanHang
+@using MiniMart.Web.Models
+@using System.Globalization
+@using MiniMart.Web.Helpers
+@using Microsoft.AspNetCore.Http
+@{
+    ViewData["Title"] = "Chi tiết ca bán hàng";
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");
+    var invariant = CultureInfo.InvariantCulture;
+    var dsHoaDon = ViewBag.DanhSachHoaDon as IEnumerable<HoaDon> ?? Enumerable.Empty<HoaDon>();
+    var dsTraHang = ViewBag.DanhSachTraHang as IEnumerable<TraHang> ?? Enumerable.Empty<TraHang>();
+    bool xemTraHang = ViewBag.XemTraHang as bool? == true;
+    string tenPOS = ViewBag.TenPOS as string ?? Model.MaPOS;
+    bool dongCa = ViewBag.DongCaBanHang as bool? == true && Model.TrangThai == 1;
+    bool xemDonHang = ViewBag.XemDonHang as bool? == true;
+    var danhSachQuyen = Context.Session.GetObjectFromJson<List<string>>("UserPermissions");
+    bool xemPOS = !string.IsNullOrEmpty(Context.Session.GetString("MaNV"))
+        && danhSachQuyen != null && danhSachQuyen.Contains("WEB")
+        && danhSachQuyen.Contains("WEB_QL_POS") && danhSachQuyen.Contains("WEB_QL_POS_XEM");
+    // Trạng thái ca bán hàng
+    string trangThai = Model.TrangThai switch
+    {
+        1 => "Đang mở",
+        0 => "Đã đóng",
+        _ => "Chưa xác định"
+    };
+    string trangThaiClass = Model.TrangThai switch
+    {
+        1 => "text-success",
+        0 => "text-secondary",
+        _ => "text-warning"
+    };
+    // Định dạng tiền tệ
+    string HienThiTien(decimal? soTien)
+    {
+        return soTien.HasValue ? $"{soTien.Value.ToString("#,0.##", viVN)} ₫" : "---";
+    }
+    // Định dạng ngày giờ
+    string HienThiGio(DateTime? thoiGian)
+    {
+        return thoiGian?.ToString("dd/MM/yyyy HH:mm:ss", viVN) ?? "---";
+    }
+    // Thống kê đơn hàng
+    int tongSoDonHang = dsHoaDon.Count();
+    var dsHoanTra = ViewBag.DanhSachTienHoanTra as Dictionary<string, decimal> ?? new();
+    var dsGiaTri = ViewBag.DanhSachGiaTriDonHang as Dictionary<string, decimal> ?? new();
+    // Thông tin cấp tiền từ bảng TIENDAUCA
+    var dsTienDauCa = ViewBag.DanhSachTienDauCa as IEnumerable<TienDauCa> ?? Enumerable.Empty<TienDauCa>();
+    decimal tienDauCa = dsTienDauCa.Where(t => t.Loai == 0 && t.TrangThai == 1).Sum(t => t.SoTien);
+    decimal tienBoSung = dsTienDauCa.Where(t => t.Loai == 1 && t.TrangThai == 1).Sum(t => t.SoTien);
+    decimal tongTienHuy = dsTienDauCa.Where(t => t.TrangThai == 0).Sum(t => t.SoTien);
+    decimal tongTienCap = tienDauCa + tienBoSung;
+    string? loiTienDauCa = ViewBag.LoiTienDauCa as string;
+    string? canhBaoSoDu = ViewBag.CanhBaoSoDu as string;
+    bool coTienDauCaHopLe = loiTienDauCa == null && dsTienDauCa.Count(t => t.Loai == 0) == 1;
+    bool choPhepDongCa = dongCa && coTienDauCaHopLe && ViewBag.ChoPhepDongCa as bool? == true;
+    decimal tienBanHang = ViewBag.TienBanHang as decimal? ?? 0m;
+    decimal tienTraHang = ViewBag.TienTraHang as decimal? ?? 0m;
+    decimal tienCuoiCa = ViewBag.TienCuoiCa as decimal? ?? (tongTienCap + tienBanHang - tienTraHang);
+    decimal tienOnline = ViewBag.TienThanhToanOnline as decimal? ?? 0m;
+    decimal tienMat = ViewBag.TienMat as decimal? ?? 0m;
+    decimal tienKhac = ViewBag.TienThanhToanKhac as decimal? ?? 0m;
+    decimal chenhLech = ViewBag.ChenhLechThanhToan as decimal? ?? 0m;
+    decimal tongGiaTriDonHang = dsGiaTri.Values.Sum();
+}
+<!-- 1. CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+<style>
+    #hoaDonTable th, #hoaDonTable td, #traHangTable th, #traHangTable td { white-space: nowrap; }
+    #hoaDonTable { min-width: 1400px; }
+    #traHangTable { min-width: 1050px; }
+    .table-responsive { overflow-x: auto; }
+    .readonly-field {
+        background-color: #f8f9fa !important;
+        cursor: default;
+    }
+    #hoaDonTable th,
+    #hoaDonTable td {
+        vertical-align: middle;
+    }
+    #hoaDonTable tbody tr[data-mahd], #traHangTable tbody tr[data-url] {
+        cursor: pointer;
+    }
+    :is(#hoaDonTable, #traHangTable) thead .filter-row th {
+        cursor: default;
+        vertical-align: middle !important;
+    }
+    :is(#hoaDonTable, #traHangTable) thead .filter-row th::before,
+    :is(#hoaDonTable, #traHangTable) thead .filter-row th::after {
+        display: none !important;
+    }
+    .date-range-row,
+    .price-range-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 150px;
+    }
+    .date-range-item,
+    .price-range-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .date-range-item label,
+    .price-range-item label {
+        min-width: 28px;
+        font-size: 0.78rem;
+        font-weight: 500;
+        color: #6c757d;
+        margin-bottom: 0;
+        text-align: left;
+        white-space: nowrap;
+    }
+    .date-range-item .form-control,
+    .price-range-item .form-control {
+        min-width: 110px;
+        width: 100%;
+        font-size: 0.78rem;
+        padding-left: 6px;
+        padding-right: 6px;
+    }
+    .expand-money { width: 20px; height: 20px; border: 0; border-radius: 50%; background: #e8f5ed; color: #198754; display: inline-flex; align-items: center; justify-content: center; }
+    .expand-money-primary { background: #cfe2ff; color: #0d6efd; }
+    .money-breakdown.money-breakdown-primary { border-left-color: #0d6efd; }
+    .expand-money i { transition: transform .2s ease; }
+    .expand-money[aria-expanded="true"] i { transform: rotate(180deg); }
+    .money-breakdown { font-size: .8rem; background: #fff; border-left: 3px solid #198754; border-radius: 4px; padding: 8px 12px; }
+    .money-breakdown > div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; }
+    .money-breakdown > div + div { border-top: 1px dashed #dee2e6; }
+    .bg-orange { background-color: #fd7e14; color: white; }
+</style>
+<div id="caBanHangDetailsPage" class="container-fluid px-4 mt-3"
+     data-xem-don-hang="@(xemDonHang ? "true" : "false")"
+     data-xem-tra-hang="@(xemTraHang ? "true" : "false")">
+    <!-- 2. THÔNG BÁO -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    <!-- 3. TIÊU ĐỀ & CÁC NÚT THAO TÁC -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1 text-success" style="color: #198754 !important;">
+                <i class="bi bi-clock-history me-2"></i> Chi Tiết Ca Bán Hàng
+            </h3>
+            <p class="text-success fw-bold small mb-0">
+                Xem thông tin ca bán hàng @Model.MaCa
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="CaBanHang" asp-action="Index"
+               class="btn btn-outline-secondary fw-semibold shadow-sm scalable back">
+                <i class="bi bi-arrow-left me-1"></i> Quay lại
+            </a>
+        </div>
+    </div>
+    <hr />
+    <!-- 4. THÔNG TIN CA BÁN HÀNG -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-10">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-success mb-3"><i class="bi bi-info-circle me-2"></i> Thông Tin Ca Bán Hàng</h5>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                    <label for="MaCa" class="form-label fw-semibold small text-secondary">Mã Ca</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-code-square"></i></span>
+                        <input id="MaCa" type="text" class="form-control readonly-field border-start-0 ps-0 fw-bold text-success " value="@Model.MaCa" readonly />
+                    </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                    <label for="TenPOS" class="form-label fw-semibold small text-secondary">Quầy POS</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-pc-display"></i></span>
+                        <input id="TenPOS" type="text" class="form-control readonly-field border-start-0 ps-0 fw-semibold " value="@tenPOS" readonly />
+                        @if (xemPOS && !string.IsNullOrWhiteSpace(Model.MaPOS) && !string.IsNullOrWhiteSpace(Model.MaST))
+                        {
+                            <a asp-controller="POS" asp-action="Edit" asp-route-id="@Model.MaPOS" asp-route-maST="@Model.MaST" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success" title="Xem chi tiết POS" aria-label="Xem chi tiết POS"><i class="bi bi-box-arrow-up-right"></i></a>
+                        }
+                    </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                    <label for="TenSieuThi" class="form-label fw-semibold small text-secondary">Siêu Thị</label>
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-shop-window"></i></span>
+                        <input id="TenSieuThi" type="text" class="form-control readonly-field border-start-0 ps-0 fw-semibold " value="@(Model.SieuThi?.TenST ?? Model.MaST) (@Model.MaST)" readonly />
+                    </div>
+                        </div>
+                    </div>
+                    <div class="row g-3 align-items-stretch">
+                        <!-- 4.1. Thông tin thu ngân và thời gian ca -->
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <div class="mb-3">
+                                    <label for="TenNhanVien" class="form-label fw-semibold small text-secondary mb-1">Thu Ngân</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0 text-success"><i class="bi bi-person-badge"></i></span>
+                                        <input id="TenNhanVien" type="text" class="form-control bg-white border-start-0 ps-0" value="@(Model.NhanVien?.HoTen ?? Model.MaNV)" readonly />
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="ThoiGianMo" class="form-label fw-semibold small text-secondary mb-1">Thời Gian Mở Ca</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0 text-success"><i class="bi bi-calendar-check"></i></span>
+                                        <input id="ThoiGianMo" type="text" class="form-control bg-white border-start-0 ps-0" value="@HienThiGio(Model.ThoiGianMo)" readonly />
+                                    </div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="ThoiGianDong" class="form-label fw-semibold small text-secondary mb-1">Thời Gian Đóng Ca</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0 text-success"><i class="bi bi-calendar-event"></i></span>
+                                        <input id="ThoiGianDong" type="text" class="form-control bg-white border-start-0 ps-0" value="@HienThiGio(Model.ThoiGianDong)" readonly />
+                                    </div>
+                                </div>
+                                <div class="mb-0">
+                                    <label for="TrangThai" class="form-label fw-semibold small text-secondary mb-1">Trạng Thái</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text bg-white border-end-0 text-success"><i class="bi bi-info-circle"></i></span>
+                                        <input id="TrangThai" type="text" class="form-control bg-white border-start-0 ps-0 fw-bold @trangThaiClass" value="@trangThai" readonly />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 4.2. Thông tin tiền trong ca -->
+                        <div class="col-md-6">
+                            <div class="p-3 bg-light rounded-3 border h-100">
+                                <!-- 4.2.1. Tổng tiền cấp -->
+                                <div class="mb-3">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <label for="TongTienCap" class="form-label fw-semibold small text-primary mb-0">Tổng Tiền Cấp</label>
+                                        <button type="button"
+                                                class="expand-money expand-money-primary"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#chiTietTongTienCap"
+                                                aria-expanded="false"
+                                                aria-controls="chiTietTongTienCap"
+                                                aria-label="Chi tiết tổng tiền cấp">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                    </div>
+                                    <input id="TongTienCap"
+                                           type="text"
+                                           class="form-control bg-primary-subtle text-primary fw-bold text-center"
+                                           value="@HienThiTien(coTienDauCaHopLe ? tongTienCap : (decimal?)null)"
+                                           readonly />
+                                    <!-- Chi tiết tổng tiền cấp -->
+                                    <div class="collapse mt-2" id="chiTietTongTienCap">
+                                        <div class="money-breakdown money-breakdown-primary">
+                                            <div>
+                                                <span>Tiền Đầu Ca</span>
+                                                <strong class="text-primary">
+                                                    @HienThiTien(coTienDauCaHopLe ? tienDauCa : (decimal?)null)
+                                                </strong>
+                                            </div>
+                                            <div>
+                                                <span>Tiền Bổ Sung</span>
+                                                <strong class="text-primary">
+                                                    @HienThiTien(tienBoSung)
+                                                </strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <!-- Tổng tiền hủy (chỉ dùng để đối chiếu) -->
+                                <div class="mb-3">
+                                    <label for="TongTienHuy" class="form-label fw-semibold small text-danger mb-1">Tổng Tiền Hủy</label>
+                                    <input id="TongTienHuy" type="text" class="form-control bg-danger-subtle text-danger fw-bold text-center" value="@HienThiTien(tongTienHuy)" readonly />
+                                </div>
+                                <!-- 4.2.2. Tiền bán hàng -->
+                                <div class="mb-3">
+                                    <label for="TienBanHang" class="form-label fw-semibold small text-success mb-1">Tiền Bán Hàng</label>
+                                    <input id="TienBanHang"
+                                           type="text"
+                                           class="form-control bg-success-subtle text-success fw-bold text-center"
+                                           value="@HienThiTien(tienBanHang)"
+                                           readonly />
+                                </div>
+                                <!-- 4.2.3. Tiền trả hàng -->
+                                <div class="mb-3">
+                                    <label for="TienTraHang" class="form-label fw-semibold small text-warning-emphasis mb-1">Tiền Trả Hàng</label>
+                                    <input id="TienTraHang"
+                                           type="text"
+                                           class="form-control bg-warning-subtle text-warning-emphasis fw-bold text-center"
+                                           value="@HienThiTien(tienTraHang)"
+                                           readonly />
+                                </div>
+                                <!-- 4.2.4. Tiền cuối ca -->
+                                <div class="mb-0">
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <label for="TienCuoiCa" class="form-label fw-semibold small text-success mb-0">Tiền Cuối Ca</label>
+                                        <button type="button"
+                                                class="expand-money"
+                                                data-bs-toggle="collapse"
+                                                data-bs-target="#chiTietTienCuoiCa"
+                                                aria-expanded="false"
+                                                aria-controls="chiTietTienCuoiCa"
+                                                aria-label="Chi tiết tiền cuối ca">
+                                            <i class="bi bi-chevron-down"></i>
+                                        </button>
+                                    </div>
+                                    <input id="TienCuoiCa"
+                                           type="text"
+                                           class="form-control fw-bold text-center @(tienCuoiCa < 0 ? "bg-danger-subtle text-danger" : "bg-success-subtle text-success")"
+                                           value="@HienThiTien(coTienDauCaHopLe ? tienCuoiCa : (decimal?)null)"
+                                           readonly />
+                                    <!-- Chi tiết tiền cuối ca -->
+                                    <div class="collapse mt-2" id="chiTietTienCuoiCa">
+                                        <div class="money-breakdown">
+                                            <div>
+                                                <span>Tiền Thanh Toán Online</span>
+                                                <strong class="@(tienOnline < 0 ? "text-danger" : "text-success")">
+                                                    @HienThiTien(tienOnline)
+                                                </strong>
+                                            </div>
+                                            <div>
+                                                <span>Tiền Mặt</span>
+                                                <strong class="@(tienMat < 0 ? "text-danger" : "text-success")">
+                                                    @HienThiTien(coTienDauCaHopLe ? tienMat : (decimal?)null)
+                                                </strong>
+                                            </div>
+                                            @if (tienKhac != 0m)
+                                            {
+                                                <div>
+                                                    <span>Thanh Toán Khác</span>
+                                                    <strong>@HienThiTien(tienKhac)</strong>
+                                                </div>
+                                            }
+                                            @if (chenhLech != 0m)
+                                            {
+                                                <div class="text-danger">
+                                                    <span>Chênh Lệch Thanh Toán</span>
+                                                    <strong>@HienThiTien(chenhLech)</strong>
+                                                </div>
+                                            }
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    @if (!coTienDauCaHopLe)
+                    {
+                        <div class="alert alert-danger mt-3" role="alert">@(loiTienDauCa ?? "Dữ liệu tiền đầu ca không hợp lệ.")</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(canhBaoSoDu))
+                    {
+                        <div class="alert alert-danger mt-3" role="alert">@canhBaoSoDu</div>
+                    }
+                    @if (dongCa)
+                    {
+                        <div class="mt-4 pt-3 border-top">
+                            <button type="button" class="btn btn-danger fw-semibold shadow-sm" data-bs-toggle="modal" data-bs-target="#dongCaModal" disabled="@(!choPhepDongCa)"><i class="bi bi-lock me-1"></i> Đóng Ca</button>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- 5. DANH SÁCH ĐƠN HÀNG TRONG CA -->
+    <div class="card border-0 shadow-sm rounded-3 mb-5">
+        <div class="card-body p-4">
+            <ul class="nav nav-tabs mb-3" role="tablist">
+                <li class="nav-item" role="presentation"><button class="nav-link active" id="banHangTab" data-bs-toggle="tab" data-bs-target="#banHangPane" type="button" role="tab" aria-controls="banHangPane" aria-selected="true">Danh sách đơn bán hàng trong ca (@dsHoaDon.Count())</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" id="traHangTab" data-bs-toggle="tab" data-bs-target="#traHangPane" type="button" role="tab" aria-controls="traHangPane" aria-selected="false">Danh sách đơn trả hàng trong ca (@dsTraHang.Count())</button></li>
+                <li class="nav-item" role="presentation"><button class="nav-link" id="capTienTab" data-bs-toggle="tab" data-bs-target="#capTienPane" type="button" role="tab" aria-controls="capTienPane" aria-selected="false">Lịch Sử Cấp Tiền (@dsTienDauCa.Count())</button></li>
+            </ul>
+            <div class="tab-content">
+                <div class="tab-pane fade show active" id="banHangPane" role="tabpanel" aria-labelledby="banHangTab">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h5 class="fw-bold text-success mb-0">
+                    <i class="bi bi-cart3 me-2"></i> Danh Sách Đơn Hàng Trong Ca
+                </h5>
+                <button type="button" id="btnXoaBoLoc"
+                        class="btn btn-outline-secondary fw-semibold bg-white shadow-sm">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i> Xóa bộ lọc
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table id="hoaDonTable" class="table table-bordered table-hover align-middle w-100">
+                    <!-- 5.1. TIÊU ĐỀ CỘT -->
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th class="text-center" style="width: 5%;">STT</th>
+                            <th>Mã Đơn Hàng</th>
+                            <th>Ngày Lập</th>
+                            <th>Khách Hàng</th>
+                            <th class="text-end">Tổng Tiền Đơn Hàng</th>
+                            <th class="text-end">Tổng Tiền Thanh Toán</th>
+                            <th class="text-end">Tổng Tiền Hoàn Trả</th>
+                            <th class="text-end">Tiền Thừa</th>
+                            <th class="text-end">Giá Trị Đơn Hàng</th>
+                            <th>Trạng Thái</th>
+                        </tr>
+                        <!-- 5.2. BỘ LỌC THEO CỘT -->
+                        <tr class="filter-row">
+                            <th></th>
+                            <!-- Bộ lọc mã đơn hàng -->
+                            <th>
+                                <input type="text" class="form-control form-control-sm column-search"
+                                       data-col="1" placeholder="Nhập mã đơn hàng..." />
+                            </th>
+                            <!-- Bộ lọc ngày lập -->
+                            <th>
+                                <div class="date-range-row">
+                                    <div class="date-range-item">
+                                        <label for="filterNgayLapTu">Từ</label>
+                                        <input type="date" id="filterNgayLapTu"
+                                               class="form-control form-control-sm date-range"
+                                               data-bound="min" />
+                                    </div>
+                                    <div class="date-range-item">
+                                        <label for="filterNgayLapDen">Đến</label>
+                                        <input type="date" id="filterNgayLapDen"
+                                               class="form-control form-control-sm date-range"
+                                               data-bound="max" />
+                                    </div>
+                                </div>
+                            </th>
+                            <!-- Bộ lọc khách hàng -->
+                            <th>
+                                <input type="text" class="form-control form-control-sm column-search"
+                                       data-col="3" placeholder="Nhập khách hàng..." />
+                            </th>
+                            @foreach (var key in new[] { "tongtien", "thanhtoan", "hoantra", "tienthua", "giatri" })
+                            {
+                                <th><div class="price-range-row">
+                                    <div class="price-range-item"><label for="@(key + "Tu")">Từ</label><input id="@(key + "Tu")" class="form-control form-control-sm text-end price-range" data-key="@key" data-bound="min" inputmode="text" autocomplete="off" /></div>
+                                    <div class="price-range-item"><label for="@(key + "Den")">Đến</label><input id="@(key + "Den")" class="form-control form-control-sm text-end price-range" data-key="@key" data-bound="max" inputmode="text" autocomplete="off" /></div>
+                                </div></th>
+                            }
+                            <th><select id="filterTrangThai" class="form-select form-select-sm"><option value="">Tất cả</option><option value="0">Chưa thanh toán</option><option value="1">Hoàn thành</option><option value="2">Đã trả một phần</option><option value="3">Đã trả toàn bộ</option><option value="4">Đã hủy</option></select></th>
+                        </tr>
+                    </thead>
+                    <!-- 5.3. DỮ LIỆU ĐƠN HÀNG -->
+                    <tbody>
+                        @{
+                            int stt = 1;
+                        }
+                        @foreach (var hoaDon in dsHoaDon)
+                        {
+                            var ngayLap = (DateTime?)hoaDon.NgayLap;
+                            var tongTien = hoaDon.TongTien ?? 0m;
+                            decimal thanhToan = hoaDon.TongTienThanhToan ?? 0m;
+                            decimal hoanTra = dsHoanTra.GetValueOrDefault(hoaDon.MaHD);
+                            decimal tienThua = hoaDon.TienThua ?? 0m;
+                            decimal giaTri = dsGiaTri.GetValueOrDefault(hoaDon.MaHD);
+                            string tt = hoaDon.TrangThai switch { 0 => "Chưa thanh toán", 1 => "Hoàn thành", 2 => "Đã trả một phần", 3 => "Đã trả toàn bộ", 4 => "Đã hủy", _ => "Chưa xác định" };
+                            string mau = hoaDon.TrangThai switch { 0 => "bg-primary", 1 => "bg-success", 2 => "bg-orange", 3 => "bg-danger", _ => "bg-secondary" };
+                            var tenKH = hoaDon.KhachHangNavigation?.TenKH ?? "---";
+                            <tr data-mahd="@hoaDon.MaHD"
+                                data-url="@Url.Action("Details", "DonHang", new { id = hoaDon.MaHD })"
+                                data-ngaylap="@(ngayLap?.ToString("yyyy-MM-dd", invariant) ?? "")"
+                                data-tongtien="@tongTien.ToString(invariant)" data-thanhtoan="@thanhToan.ToString(invariant)" data-hoantra="@hoanTra.ToString(invariant)" data-tienthua="@tienThua.ToString(invariant)" data-giatri="@giaTri.ToString(invariant)" data-trangthai="@hoaDon.TrangThai">
+                                <td class="text-center fw-semibold text-muted">@stt</td>
+                                <td class="fw-bold text-success text-nowrap">@hoaDon.MaHD</td>
+                                <td class="text-nowrap"
+                                    data-order="@(ngayLap?.ToString("yyyy-MM-ddTHH:mm:ss", invariant) ?? "")">
+                                    @HienThiGio(hoaDon.NgayLap)
+                                </td>
+                                <td>@tenKH</td>
+                                <td class="text-end fw-bold text-primary text-nowrap"
+                                    data-order="@tongTien.ToString(invariant)">
+                                    @HienThiTien(tongTien)
+                                </td>
+                                <td class="text-end text-nowrap">@HienThiTien(thanhToan)</td>
+                                <td class="text-end text-nowrap">@HienThiTien(hoanTra)</td>
+                                <td class="text-end text-nowrap">@HienThiTien(tienThua)</td>
+                                <td class="text-end fw-bold text-nowrap @(giaTri < 0 ? "text-danger" : "text-success")">@HienThiTien(giaTri)</td>
+                                <td class="text-center"><span class="badge @mau">@tt</span></td>
+                            </tr>
+                            stt++;
+                        }
+                    </tbody>
+                    <!-- 5.4. TỔNG CỘNG -->
+                    <tfoot>
+                        <tr class="table-light fw-bold">
+                            <td colspan="4" class="text-end text-dark">
+                                Tổng cộng:
+                            </td>
+                            <td class="text-end text-success text-nowrap" id="sum-tongtien"></td>
+                            <td class="text-end text-success text-nowrap" id="sum-thanhtoan"></td>
+                            <td class="text-end text-success text-nowrap" id="sum-hoantra"></td>
+                            <td class="text-end text-success text-nowrap" id="sum-tienthua"></td>
+                            <td class="text-end text-success text-nowrap" id="sum-giatri"></td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            <!-- 5.5. THỐNG KÊ ĐƠN HÀNG -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center border-top pt-3 mt-3 gap-2">
+                <div class="text-secondary fw-semibold">
+                    <i class="bi bi-receipt me-1 text-success"></i>
+                    Tổng số đơn hàng:
+                    <span class="text-success fw-bold" id="tongSoDonHangDisplay">
+                        @tongSoDonHang
+                    </span>
+                </div>
+                <div class="text-secondary fw-semibold">
+                    Tổng giá trị đơn hàng:
+                    <span class="text-success fw-bold fs-5" id="tongGiaTriDonHangDisplay">
+                        @HienThiTien(tongGiaTriDonHang)
+                    </span>
+                </div>
+            </div>
+                </div>
+                <div class="tab-pane fade" id="traHangPane" role="tabpanel" aria-labelledby="traHangTab">
+                    <div class="d-flex justify-content-end mb-3"><button type="button" id="btnXoaBoLocTraHang" class="btn btn-outline-secondary fw-semibold"><i class="bi bi-arrow-counterclockwise me-1"></i> Xóa bộ lọc</button></div>
+                    <div class="table-responsive">
+                        <table id="traHangTable" class="table table-bordered table-hover align-middle w-100">
+                            <thead class="table-light text-secondary"><tr><th>STT</th><th>Mã Phiếu Trả</th><th>Mã Đơn Hàng</th><th>Ngày Trả</th><th>Nhân Viên</th><th>Loại Trả Hàng</th><th class="text-end">Tổng Tiền Trả</th><th>Lý Do Trả</th></tr>
+                            <tr class="filter-row">
+                                <th></th>
+                                <th><input type="text" class="form-control form-control-sm tra-column-search" data-col="1" placeholder="Tìm kiếm..." aria-label="Lọc cột 1" /></th>
+                                <th><input type="text" class="form-control form-control-sm tra-column-search" data-col="2" placeholder="Tìm kiếm..." aria-label="Lọc cột 2" /></th>
+                                <th><div class="date-range-row"><div class="date-range-item"><label for="traNgayTu">Từ</label><input id="traNgayTu" type="date" class="form-control form-control-sm tra-date-range" data-bound="min" /></div><div class="date-range-item"><label for="traNgayDen">Đến</label><input id="traNgayDen" type="date" class="form-control form-control-sm tra-date-range" data-bound="max" /></div></div></th>
+                                <th><input type="text" class="form-control form-control-sm tra-column-search" data-col="4" placeholder="Tìm kiếm..." aria-label="Lọc cột 4" /></th>
+                                <th><select id="traLoai" class="form-select form-select-sm" aria-label="Loại trả hàng"><option value="">Tất cả</option><option value="0">Trả một phần</option><option value="2">Trả toàn bộ</option></select></th>
+                                <th><div class="price-range-row"><div class="price-range-item"><label for="traTienTu">Từ</label><input id="traTienTu" type="text" class="form-control form-control-sm tra-price-range" data-bound="min" /></div><div class="price-range-item"><label for="traTienDen">Đến</label><input id="traTienDen" type="text" class="form-control form-control-sm tra-price-range" data-bound="max" /></div></div></th>
+                                <th><input type="text" class="form-control form-control-sm tra-column-search" data-col="7" placeholder="Tìm kiếm..." aria-label="Lọc cột 7" /></th>
+                            </tr></thead>
+                            <tbody>
+                                @foreach (var phieu in dsTraHang)
+                                {
+                                    <tr data-url="@Url.Action("Details", "TraHang", new { id = phieu.MaTH })" data-ngaytra="@(phieu.NgayTra?.ToString("yyyy-MM-dd", invariant) ?? "")" data-loai="@phieu.LoaiTraHang" data-tien="@((phieu.TongTienTra ?? 0m).ToString(invariant))">
+                                        <td></td><td class="fw-bold text-success">@phieu.MaTH</td><td>@phieu.MaHD</td>
+                                        <td data-order="@(phieu.NgayTra?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "")">@(phieu.NgayTra?.ToString("dd/MM/yyyy HH:mm") ?? "---")</td>
+                                        <td>@(phieu.NhanVien?.HoTen ?? phieu.MaNV ?? "---")</td>
+                                        <td>@(phieu.LoaiTraHang == 0 ? "Trả một phần" : phieu.LoaiTraHang == 2 ? "Trả toàn bộ" : "Không xác định")</td>
+                                        <td class="text-end text-danger" data-order="@((phieu.TongTienTra ?? 0m).ToString(invariant))">@HienThiTien(phieu.TongTienTra ?? 0m)</td><td>@phieu.LyDoTra</td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot><tr class="table-light fw-bold"><td colspan="6">Tổng cộng</td><td id="sumTraHang" class="text-end text-danger"></td><td></td></tr></tfoot>
+                        </table>
+                    </div>
+                    <div class="fw-semibold mt-3">Tổng số phiếu trả: <span id="countTraHang">@dsTraHang.Count()</span></div>
+                </div>
+                <!-- 5.6. LỊCH SỬ CẤP TIỀN -->
+                <div class="tab-pane fade" id="capTienPane" role="tabpanel" aria-labelledby="capTienTab">
+                    <h5 class="fw-bold text-success mb-3"><i class="bi bi-cash-stack me-2"></i>Lịch Sử Cấp Tiền</h5>
+                    <div class="table-responsive">
+                        <table id="capTienTable" class="table table-bordered table-hover align-middle w-100">
+                            <thead class="table-light text-secondary">
+                                <tr><th>STT</th><th>Mã Giao Dịch</th><th>Thời Gian</th><th>Loại</th><th>Nhân Viên Cấp</th><th>Nhân Viên Nhận</th><th class="text-end">Số Tiền</th><th>Ghi Chú</th><th>Trạng Thái</th><th>Nhân Viên Hủy</th><th>Thời Gian Hủy</th><th>Lý Do Hủy</th></tr>
+                            </thead>
+                            <tbody>
+                                @{ int sttCapTien = 1; }
+                                @foreach (var giaoDich in dsTienDauCa)
+                                {
+                                    <tr>
+                                        <td>@sttCapTien</td>
+                                        <td class="fw-bold text-success">@giaoDich.MaTDC</td>
+                                        <td class="text-nowrap" data-order="@giaoDich.ThoiGian.ToString("yyyy-MM-ddTHH:mm:ss", invariant)">@HienThiGio(giaoDich.ThoiGian)</td>
+                                        <td>@(giaoDich.Loai == 0 ? "Đầu ca" : giaoDich.Loai == 1 ? "Bổ sung" : "Không xác định")</td>
+                                        <td>@(giaoDich.NhanVienCapTien?.HoTen ?? giaoDich.MaNVCapTien)</td>
+                                        <td>@(giaoDich.NhanVienNhanTien?.HoTen ?? giaoDich.MaNVNhanTien)</td>
+                                        <td class="text-end text-nowrap" data-order="@giaoDich.SoTien.ToString(invariant)">@HienThiTien(giaoDich.SoTien)</td>
+                                        <td>@(giaoDich.GhiChu ?? "---")</td>
+                                        <td><span class="badge @(giaoDich.TrangThai == 1 ? "bg-success" : giaoDich.TrangThai == 0 ? "bg-danger" : "bg-secondary")">@(giaoDich.TrangThai == 1 ? "Có hiệu lực" : giaoDich.TrangThai == 0 ? "Đã hủy" : "Không xác định")</span></td>
+                                        <td>@(giaoDich.NhanVienHuy?.HoTen ?? giaoDich.MaNVHuy ?? "---")</td>
+                                        <td class="text-nowrap">@HienThiGio(giaoDich.ThoiGianHuy)</td>
+                                        <td>@(giaoDich.LyDoHuy ?? "---")</td>
+                                    </tr>
+                                    sttCapTien++;
+                                }
+                            </tbody>
+                            <tfoot><tr class="table-light fw-bold"><td colspan="6" class="text-end">Tổng tiền cấp</td><td class="text-end text-success text-nowrap">@HienThiTien(coTienDauCaHopLe ? tongTienCap : (decimal?)null)</td><td colspan="5"></td></tr><tr class="table-light fw-bold"><td colspan="6" class="text-end">Tổng tiền hủy</td><td class="text-end text-danger text-nowrap">@HienThiTien(tongTienHuy)</td><td colspan="5"></td></tr></tfoot>
+                        </table>
+                    </div>
+                    @if (!dsTienDauCa.Any())
+                    {
+                        <p class="text-muted">Chưa có lịch sử cấp tiền.</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 6. JAVASCRIPT -->
+@if (choPhepDongCa)
+{
+    <div class="modal fade" id="dongCaModal" tabindex="-1" aria-labelledby="dongCaTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width:600px;">
+            <div class="modal-content border-0 shadow">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold" id="dongCaTitle"><i class="bi bi-lock me-2"></i>Xác Nhận Đóng Ca</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <form asp-controller="CaBanHang" asp-action="DongCa" method="post" asp-antiforgery="true">
+                    <input type="hidden" name="id" value="@Model.MaCa" />
+                    <div class="modal-body p-4">
+                        <p class="fw-semibold"><i class="bi bi-exclamation-triangle text-danger me-2"></i>Bạn có chắc chắn muốn đóng ca bán hàng này?</p>
+                        <div class="small bg-light border rounded-3 p-3">
+                            <div class="mb-2"><strong>Mã Ca:</strong> @Model.MaCa</div>
+                            <div class="mb-2"><strong>Siêu Thị:</strong> @(Model.SieuThi?.TenST ?? Model.MaST)</div>
+                            <div class="mb-2"><strong>Quầy POS:</strong> @tenPOS</div>
+                            <div class="mb-2"><strong>Thu Ngân:</strong> @(Model.NhanVien?.HoTen ?? Model.MaNV)</div>
+                            <div><strong>Thời Gian Mở:</strong> @HienThiGio(Model.ThoiGianMo)</div>
+                            <hr />
+                            <div class="d-flex justify-content-between mb-2"><span>Tổng Số Đơn Hàng</span><strong>@tongSoDonHang</strong></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Tiền Đầu Ca</span><strong class="text-primary">@HienThiTien(tienDauCa)</strong></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Tiền Bổ Sung</span><strong class="text-primary">@HienThiTien(tienBoSung)</strong></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Tổng Tiền Cấp</span><strong class="text-primary">@HienThiTien(tongTienCap)</strong></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Tiền Bán Hàng</span><strong class="text-success">@HienThiTien(tienBanHang)</strong></div>
+                            <div class="d-flex justify-content-between mb-2"><span>Tiền Trả Hàng</span><strong class="text-warning-emphasis">@HienThiTien(tienTraHang)</strong></div>
+                            <hr />
+                            <div class="d-flex justify-content-between fw-bold"><span>Tiền Cuối Ca</span><span class="@(tienCuoiCa < 0 ? "text-danger" : "text-success")">@HienThiTien(tienCuoiCa)</span></div>
+                            <div class="money-breakdown mt-2">
+                                <div><span>Tiền Thanh Toán Online</span><strong>@HienThiTien(tienOnline)</strong></div>
+                                <div><span>Tiền Mặt</span><strong class="@(tienMat < 0 ? "text-danger" : "text-success")">@HienThiTien(coTienDauCaHopLe ? tienMat : (decimal?)null)</strong></div>
+                                @if (tienKhac != 0m) { <div><span>Thanh Toán Khác</span><strong>@HienThiTien(tienKhac)</strong></div> }
+                                @if (chenhLech != 0m) { <div class="text-danger"><span>Chênh Lệch Thanh Toán</span><strong>@HienThiTien(chenhLech)</strong></div> }
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer bg-light">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Hủy bỏ</button>
+                        <button type="submit" class="btn btn-danger fw-semibold"><i class="bi bi-lock me-1"></i>Đóng Ca</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+}
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script>
+        (function () {
+        const $ = Reflect.get(window, 'jQuery');
+        const bootstrap = Reflect.get(window, 'bootstrap');
+        if (!$ || !$.fn || !$.fn.DataTable) return;
+        $(document).ready(function () {
+            const page = document.getElementById('caBanHangDetailsPage');
+            if (!page) return;
+            const xemDonHang = page.getAttribute('data-xem-don-hang') === 'true';
+            const xemTraHang = page.getAttribute('data-xem-tra-hang') === 'true';
+            function thongBaoKhongCoQuyen() {
+                const modal = document.getElementById('permissionErrorModal');
+                if (modal && bootstrap && bootstrap.Modal) {
+                    bootstrap.Modal.getOrCreateInstance(modal).show();
+                } else {
+                    window.alert('Bạn không có quyền xem chi tiết.');
+                }
+            }
+            // 6.1. Xử lý giá trị tiền
+            function parseRawPrice(raw = '') {
+                if (raw === null || raw === undefined) return NaN;
+                const cleaned = String(raw).replace(/[^0-9,-]/g, '').replace(',', '.');
+                if (cleaned === '') return NaN;
+                const num = Number(cleaned);
+                return isNaN(num) ? NaN : num;
+            }
+            function formatDongFilter(num = NaN) {
+                if (isNaN(num)) return '';
+                return num.toLocaleString('vi-VN') + ' ₫';
+            }
+            // 6.2. Bộ lọc khoảng ngày và khoảng tiền
+            $.fn.dataTable.ext.search.push(function (settings = Reflect.get({}, 'settings'), data = Reflect.get({}, 'data'), dataIndex = 0) {
+                if (settings.nTable.id !== 'hoaDonTable') return true;
+                var rowNode = settings.aoData[dataIndex]?.nTr;
+                if (!rowNode) return true;
+                // 6.2.1. Lọc theo khoảng ngày lập
+                var tuNgay = $('#filterNgayLapTu').val();
+                var denNgay = $('#filterNgayLapDen').val();
+                var ngayLap = $(rowNode).attr('data-ngaylap');
+                if (tuNgay || denNgay) {
+                    if (!ngayLap) return false;
+                    if (tuNgay && ngayLap < tuNgay) return false;
+                    if (denNgay && ngayLap > denNgay) return false;
+                }
+                for (const key of ['tongtien', 'thanhtoan', 'hoantra', 'tienthua', 'giatri']) {
+                    const min = parseRawPrice($('#' + key + 'Tu').val());
+                    const max = parseRawPrice($('#' + key + 'Den').val());
+                    const value = Number($(rowNode).attr('data-' + key));
+                    if (!isNaN(min) && value < min) return false;
+                    if (!isNaN(max) && value > max) return false;
+                }
+                const status = $('#filterTrangThai').val();
+                if (status && status !== $(rowNode).attr('data-trangthai')) return false;
+                return true;
+            });
+            // 6.3. Khởi tạo DataTables
+            var table = $('#hoaDonTable').DataTable({
+                "language": {
+                    "url": "//cdn.datatables.net/plug-ins/1.13.6/i18n/vi.json",
+                    "searchPlaceholder": "Nhập tìm kiếm...",
+                    "emptyTable": "Chưa có đơn hàng thuộc ca bán hàng này.",
+                    "zeroRecords": "Không tìm thấy đơn hàng phù hợp."
+                },
+                "orderCellsTop": true,
+                "pageLength": 10,
+                "columnDefs": [
+                    { "orderable": false, "targets": [0, 4, 5, 6, 7, 8] },
+                    { "type": "string", "targets": [2] }
+                ],
+                "order": [[2, 'desc'], [1, 'asc']]
+            });
+            // 6.4. Cập nhật số thứ tự và thống kê
+            function capNhatThongKe() {
+                var start = table.page.info().start;
+                var totals = { tongtien: 0, thanhtoan: 0, hoantra: 0, tienthua: 0, giatri: 0 };
+                var tongSoDonHang = table.rows({ search: 'applied' }).count();
+                table.column(0, { search: 'applied', order: 'applied', page: 'current' })
+                    .nodes().each(function (cell = document.createElement('td'), i = 0) {
+                        cell.textContent = String(start + i + 1);
+                    });
+                table.rows({ search: 'applied' }).nodes().each(function (row = document.createElement('tr')) {
+                    for (const key of Object.keys(totals)) Reflect.set(totals, key, Number(Reflect.get(totals, key)) + (Number($(row).attr('data-' + key)) || 0));
+                });
+                $('#tongSoDonHangDisplay').text(tongSoDonHang);
+                for (const key of Object.keys(totals)) $('#sum-' + key).text(formatDongFilter(Reflect.get(totals, key)));
+                $('#tongGiaTriDonHangDisplay').text(formatDongFilter(totals.giatri));
+            }
+            table.on('draw.dt', function () {
+                capNhatThongKe();
+            });
+            // 6.5. Ngăn sắp xếp khi thao tác bộ lọc
+            $('.filter-row').on('click', 'input, select, label', function (e = new Event('click')) {
+                e.stopPropagation();
+            });
+            // 6.6. Lọc theo nội dung từng cột
+            $('#hoaDonTable .column-search').on('input change', function (event = Reflect.get({}, 'event')) {
+                table.column($(event.currentTarget).data('col')).search(event.currentTarget.value).draw();
+            });
+            // 6.7. Lọc theo khoảng ngày
+            $('#hoaDonTable .date-range').on('change', function (event = Reflect.get({}, 'event')) {
+                var inputTuNgay = $('#filterNgayLapTu');
+                var inputDenNgay = $('#filterNgayLapDen');
+                var tuNgay = inputTuNgay.val();
+                var denNgay = inputDenNgay.val();
+                // Không cho phép ngày bắt đầu lớn hơn ngày kết thúc.
+                if (tuNgay && denNgay && tuNgay > denNgay) {
+                    if ($(event.currentTarget).attr('data-bound') === 'min') {
+                        inputDenNgay.val(tuNgay);
+                    } else {
+                        inputTuNgay.val(denNgay);
+                    }
+                }
+                inputTuNgay.attr('max', inputDenNgay.val() || '');
+                inputDenNgay.attr('min', inputTuNgay.val() || '');
+                table.draw();
+            });
+            // 6.8. Xử lý ô nhập khoảng tiền
+            $('#hoaDonTable .price-range').on('focus', function (event = Reflect.get({}, 'event')) {
+                const num = parseRawPrice($(event.currentTarget).val());
+                $(event.currentTarget).val(isNaN(num) ? '' : String(num).replace('.', ','));
+            });
+            $('#hoaDonTable .price-range').on('input', function (event = Reflect.get({}, 'event')) {
+                const cleaned = String($(event.currentTarget).val()).replace(/[^0-9,-]/g, '');
+                $(event.currentTarget).val(cleaned);
+                table.draw();
+            });
+            $('#hoaDonTable .price-range').on('blur change', function (event = Reflect.get({}, 'event')) {
+                const num = parseRawPrice($(event.currentTarget).val());
+                $(event.currentTarget).val(isNaN(num) ? '' : formatDongFilter(num));
+                table.draw();
+            });
+            $('#filterTrangThai').on('change', function () { table.draw(); });
+            // 6.9. Xóa bộ lọc
+            $('#btnXoaBoLoc').on('click', function () {
+                $('#hoaDonTable .column-search, #filterTrangThai').val('');
+                $('#hoaDonTable .price-range').val('');
+                $('#hoaDonTable .date-range').val('').removeAttr('min max');
+                table.search('').columns().search('');
+                table.draw();
+            });
+            // 6.10. Click vào dòng để xem chi tiết đơn hàng
+            $('#hoaDonTable tbody').on('click', 'tr', function (event = Reflect.get({}, 'event')) {
+                var maHD = $(event.currentTarget).attr('data-mahd');
+                var url = $(event.currentTarget).attr('data-url');
+                if (!maHD || !url) return;
+                if (xemDonHang) {
+                    window.open(url, "_blank", "noopener,noreferrer");
+                }
+                else {
+                    thongBaoKhongCoQuyen();
+                }
+            });
+            // 6.11. Cập nhật dữ liệu mặc định
+            $.fn.dataTable.ext.search.push(function (settings = Reflect.get({}, 'settings'), data = Reflect.get({}, 'data'), dataIndex = 0) {
+                if (settings.nTable.id !== 'traHangTable') return true;
+                const row = $(settings.aoData[dataIndex].nTr);
+                const ngay = row.attr('data-ngaytra');
+                const tu = $('#traNgayTu').val(), den = $('#traNgayDen').val();
+                if ((tu || den) && (!ngay || (tu && ngay < tu) || (den && ngay > den))) return false;
+                const min = parseRawPrice($('#traTienTu').val()), max = parseRawPrice($('#traTienDen').val());
+                const tien = Number(row.attr('data-tien'));
+                if ((!isNaN(min) && tien < min) || (!isNaN(max) && tien > max)) return false;
+                const loai = $('#traLoai').val();
+                return !loai || loai === row.attr('data-loai');
+            });
+            var traHangTable = $('#traHangTable').DataTable({
+                language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/vi.json', emptyTable: 'Chưa có đơn trả hàng trong ca.' },
+                orderCellsTop: true, pageLength: 10, order: [[3, 'desc'], [1, 'asc']], columnDefs: [{ orderable: false, targets: [0] }]
+            });
+            function capNhatTraHang() {
+                    var api = traHangTable;
+                    var start = api.page.info().start;
+                    api.column(0, { page: 'current' }).nodes().each(function (cell = document.createElement('td'), i = 0) { cell.textContent = String(start + i + 1); });
+                    var total = 0;
+                    api.rows({ search: 'applied' }).nodes().each(function (row = document.createElement('tr')) { total += Number($(row).attr('data-tien')) || 0; });
+                    $('#sumTraHang').text(formatDongFilter(total));
+                    $('#countTraHang').text(api.rows({ search: 'applied' }).count());
+            }
+            traHangTable.on('draw.dt', capNhatTraHang);
+            capNhatTraHang();
+            $('.tra-column-search').on('input change', function (event = Reflect.get({}, 'event')) {
+                traHangTable.column($(event.currentTarget).data('col')).search(event.currentTarget.value).draw();
+            });
+            $('.tra-date-range').on('change', function (event = Reflect.get({}, 'event')) {
+                const tu = $('#traNgayTu'), den = $('#traNgayDen');
+                if (tu.val() && den.val() && tu.val() > den.val()) {
+                    if ($(event.currentTarget).data('bound') === 'min') den.val(tu.val());
+                    else tu.val(den.val());
+                }
+                tu.attr('max', den.val() || '');
+                den.attr('min', tu.val() || '');
+                traHangTable.draw();
+            });
+            $('.tra-price-range').on('focus', function (event = Reflect.get({}, 'event')) {
+                const num = parseRawPrice(event.currentTarget.value);
+                event.currentTarget.value = isNaN(num) ? '' : String(num).replace('.', ',');
+            }).on('input', function (event = Reflect.get({}, 'event')) {
+                event.currentTarget.value = event.currentTarget.value.replace(/[^0-9,-]/g, '');
+                traHangTable.draw();
+            }).on('blur change', function (event = Reflect.get({}, 'event')) {
+                const num = parseRawPrice(event.currentTarget.value);
+                event.currentTarget.value = isNaN(num) ? '' : formatDongFilter(num);
+                traHangTable.draw();
+            });
+            $('#traLoai').on('change', function () { traHangTable.draw(); });
+            $('#btnXoaBoLocTraHang').on('click', function () {
+                $('#traHangTable .tra-column-search, #traLoai, .tra-price-range').val('');
+                $('.tra-date-range').val('').removeAttr('min max');
+                traHangTable.search('').columns().search('').draw();
+            });
+            $('button[data-bs-toggle="tab"]').on('shown.bs.tab', function (event = Reflect.get({}, 'event')) { $.fn.dataTable.tables({ visible: true, api: true }).columns.adjust(); });
+            $('#traHangTable tbody').on('click', 'tr[data-url]', function (event = Reflect.get({}, 'event')) {
+                if (xemTraHang) {
+                    window.open($(event.currentTarget).attr('data-url'), '_blank', 'noopener,noreferrer');
+                }
+                else {
+                    thongBaoKhongCoQuyen();
+                }
+            });
+            table.draw();
+            traHangTable.draw();
+        });
+        })();
+    </script>
+}

@@ -1,0 +1,1256 @@
+@model IEnumerable<MiniMart.Web.Models.TraHang>
+
+@using MiniMart.Web.Models
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Danh sách trả hàng";
+
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");
+    var invariant = CultureInfo.InvariantCulture;
+
+    bool xemTraHang = ViewBag.XemTraHang as bool? == true;
+    bool gioiHanSieuThi = ViewBag.GioiHanSieuThi as bool? == true;
+
+    string? selectedMaST = ViewBag.SelectedMaST as string;
+
+    var dsSieuThi = ViewBag.DanhSachSieuThi as IEnumerable<SieuThi>
+        ?? Enumerable.Empty<SieuThi>();
+
+    bool khoDuLieuChuaSanSang =
+        ViewData["KhoDuLieuChuaSanSang"] as bool? == true;
+
+    // Định dạng tiền tệ
+    string HienThiTien(decimal? soTien)
+    {
+        return soTien.HasValue
+            ? $"{soTien.Value.ToString("#,0.##", viVN)} ₫"
+            : "---";
+    }
+
+    // Giá trị tiền dùng để sắp xếp và lọc
+    string GiaTriTien(decimal? soTien)
+    {
+        return soTien?.ToString(invariant) ?? "";
+    }
+}
+
+
+<!-- ====================================================== -->
+<!-- 1. CSS                                                 -->
+<!-- ====================================================== -->
+@section Styles {
+
+    <link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/css/dataTables.bootstrap5.min.css"
+          rel="stylesheet" />
+
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css"
+          rel="stylesheet" />
+
+    <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css"
+          rel="stylesheet" />
+
+    <style>
+
+        /* Khung bộ lọc siêu thị */
+        .top-filter-bar {
+            background-color: #f8f9fa;
+            border: 1px solid #eef0f2;
+            border-radius: 10px;
+            padding: 14px 18px;
+        }
+
+        .top-filter-col {
+            width: 380px;
+            max-width: 100%;
+        }
+
+            .top-filter-col .select2-container--bootstrap-5
+            .select2-selection--single .select2-selection__rendered {
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+
+        /* Bảng danh sách trả hàng */
+        #traHangTable {
+            font-size: 14px;
+        }
+
+            #traHangTable thead th {
+                vertical-align: middle;
+            }
+
+            #traHangTable tbody tr[data-url]:not([data-url=""]) {
+                cursor: pointer;
+            }
+
+                #traHangTable tbody tr[data-url]:not([data-url=""]):hover {
+                    background-color: #f1f8f4;
+                }
+
+            /* Bộ lọc theo cột */
+            #traHangTable thead .filter-row th {
+                cursor: default;
+                padding: 6px !important;
+                background-color: #f8f9fa;
+            }
+
+                #traHangTable thead .filter-row th::before,
+                #traHangTable thead .filter-row th::after {
+                    display: none !important;
+                }
+
+        .filter-row .form-control,
+        .filter-row .form-select {
+            font-size: 13px;
+            min-width: 100px;
+        }
+
+        /* Bộ lọc khoảng tiền */
+        .price-range {
+            min-width: 100px;
+        }
+
+        /* Loại trả hàng */
+        .badge-loai-tra {
+            font-size: 12px;
+            font-weight: 500;
+            padding: 6px 9px;
+            white-space: nowrap;
+        }
+
+        /* Khoảng cách DataTables */
+        .dataTables_wrapper .dataTables_length,
+        .dataTables_wrapper .dataTables_filter {
+            margin-bottom: 12px;
+        }
+
+        .dataTables_wrapper .dataTables_info,
+        .dataTables_wrapper .dataTables_paginate {
+            margin-top: 12px;
+        }
+    </style>
+}
+
+
+<div class="container-fluid px-4 mt-3">
+
+    <!-- ================================================== -->
+    <!-- 2. TIÊU ĐỀ TRANG                                    -->
+    <!-- ================================================== -->
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+
+        <div>
+
+            <h3 class="fw-bold mb-1 text-success"
+                style="color: #198754 !important;">
+
+                <i class="bi bi-arrow-counterclockwise me-2"></i>
+
+                Danh Sách Trả Hàng
+
+            </h3>
+
+            <p class="text-success fw-bold small mb-0">
+
+                @if (gioiHanSieuThi)
+                {
+                    <span>
+                        Quản lý và tra cứu phiếu trả hàng thuộc siêu thị của bạn
+                    </span>
+                }
+                else
+                {
+                    <span>
+                        Quản lý và tra cứu phiếu trả hàng trên toàn hệ thống
+                    </span>
+                }
+
+            </p>
+
+        </div>
+
+
+        <!-- Nút xóa bộ lọc -->
+        <div class="d-flex flex-wrap gap-2">
+
+            <button type="button"
+                    id="btnXoaBoLoc"
+                    class="btn btn-outline-secondary fw-semibold bg-white shadow-sm">
+
+                <i class="bi bi-arrow-counterclockwise me-1"></i>
+
+                Xóa bộ lọc
+
+            </button>
+
+        </div>
+
+    </div>
+
+    <hr />
+
+
+    <!-- ================================================== -->
+    <!-- 3. THÔNG BÁO KHO DỮ LIỆU CHƯA SẴN SÀNG             -->
+    <!-- ================================================== -->
+    @if (khoDuLieuChuaSanSang)
+    {
+        <div class="alert alert-warning d-flex align-items-center gap-2"
+             role="alert">
+
+            <i class="bi bi-exclamation-triangle-fill"></i>
+
+            <div>
+
+                Kho dữ liệu trả hàng chưa sẵn sàng.
+                Vui lòng liên hệ quản trị viên hoặc thử lại sau.
+
+            </div>
+
+        </div>
+    }
+
+
+    <!-- ================================================== -->
+    <!-- 4. BỘ LỌC SIÊU THỊ                                  -->
+    <!-- ================================================== -->
+
+    <div class="top-filter-bar mb-4">
+
+        <div class="d-flex flex-wrap align-items-end gap-4">
+
+            <div class="top-filter-col">
+
+                <label for="filterTopSieuThi"
+                       class="form-label fw-semibold small text-dark mb-1">
+
+                    <i class="bi bi-shop-window text-success me-1"></i>
+
+                    Siêu Thị
+
+                </label>
+
+                @if (gioiHanSieuThi)
+                {
+                    var tenSTHienTai = dsSieuThi
+                        .FirstOrDefault(st => st.MaST == selectedMaST)?.TenST
+                        ?? selectedMaST;
+
+                    <!-- Nhân viên bị giới hạn theo siêu thị -->
+                    <select id="filterTopSieuThi"
+                            class="form-select form-select-sm bg-white select2-top"
+                            disabled>
+
+                        <option value="@selectedMaST" selected>
+
+                            @tenSTHienTai (@selectedMaST)
+
+                        </option>
+
+                    </select>
+                }
+                else
+                {
+                    <!-- Nhân viên được xem tất cả siêu thị -->
+                    <select id="filterTopSieuThi"
+                            class="form-select form-select-sm bg-white select2-top">
+
+                        <option value="">
+
+                            Tất cả siêu thị
+
+                        </option>
+
+                        @foreach (var st in dsSieuThi)
+                        {
+                            <option value="@st.MaST"
+                                    selected="@(st.MaST == selectedMaST)">
+
+                                @st.TenST (@st.MaST)
+
+                            </option>
+                        }
+
+                    </select>
+                }
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================================== -->
+    <!-- 5. DANH SÁCH PHIẾU TRẢ HÀNG                        -->
+    <!-- ================================================== -->
+
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-5">
+
+        <div class="card-body p-3">
+
+            <div class="table-responsive">
+
+                <table id="traHangTable"
+                       class="table table-hover table-bordered align-middle w-100">
+
+                    <!-- ================================== -->
+                    <!-- 5.1. TIÊU ĐỀ CỘT                   -->
+                    <!-- ================================== -->
+
+                    <thead class="table-light text-secondary text-nowrap">
+
+                        <tr>
+
+                            <th class="text-center">STT</th>
+
+                            <th>Mã siêu thị</th>
+
+                            <th>Mã phiếu trả</th>
+
+                            <th>Mã hóa đơn gốc</th>
+
+                            <th>Ngày trả</th>
+
+                            <th>Khách hàng</th>
+
+                            <th>Nhân viên xử lý</th>
+
+                            <th>Siêu thị</th>
+
+                            <th class="text-end">Tiền trước thuế</th>
+
+                            <th class="text-end">Tiền thuế</th>
+
+                            <th class="text-end">Tổng tiền hoàn</th>
+
+                            <th class="text-center">Loại trả hàng</th>
+
+                        </tr>
+
+
+                        <!-- ============================== -->
+                        <!-- 5.2. BỘ LỌC THEO CỘT           -->
+                        <!-- ============================== -->
+
+                        <tr class="filter-row">
+
+                            <!-- STT -->
+                            <th></th>
+
+                            <!-- Mã siêu thị -->
+                            <th></th>
+
+
+                            <!-- Mã phiếu trả -->
+                            <th>
+
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="2"
+                                       aria-label="Lọc mã phiếu trả"
+                                       placeholder="Mã phiếu trả..." />
+
+                            </th>
+
+
+                            <!-- Mã hóa đơn gốc -->
+                            <th>
+
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="3"
+                                       aria-label="Lọc mã hóa đơn"
+                                       placeholder="Mã hóa đơn..." />
+
+                            </th>
+
+
+                            <!-- Ngày trả -->
+                            <th>
+
+                                <input type="date"
+                                       id="locNgayTra"
+                                       class="form-control form-control-sm date-search"
+                                       data-col="4"
+                                       aria-label="Lọc ngày trả hàng" />
+
+                            </th>
+
+
+                            <!-- Khách hàng -->
+                            <th>
+
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="5"
+                                       aria-label="Lọc khách hàng"
+                                       placeholder="Khách hàng..." />
+
+                            </th>
+
+
+                            <!-- Nhân viên xử lý -->
+                            <th>
+
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="6"
+                                       aria-label="Lọc nhân viên"
+                                       placeholder="Nhân viên..." />
+
+                            </th>
+
+
+                            <!-- Siêu thị -->
+                            <th></th>
+
+
+                            <!-- Tiền trước thuế -->
+                            <th>
+
+                                <div class="d-flex flex-column gap-1">
+
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           class="form-control form-control-sm price-range"
+                                           data-field="tientruocthue"
+                                           data-bound="min"
+                                           aria-label="Tiền trước thuế tối thiểu"
+                                           placeholder="Từ..." />
+
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           class="form-control form-control-sm price-range"
+                                           data-field="tientruocthue"
+                                           data-bound="max"
+                                           aria-label="Tiền trước thuế tối đa"
+                                           placeholder="Đến..." />
+
+                                </div>
+
+                            </th>
+
+
+                            <!-- Tiền thuế -->
+                            <th>
+
+                                <div class="d-flex flex-column gap-1">
+
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           class="form-control form-control-sm price-range"
+                                           data-field="tienthue"
+                                           data-bound="min"
+                                           aria-label="Tiền thuế tối thiểu"
+                                           placeholder="Từ..." />
+
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           class="form-control form-control-sm price-range"
+                                           data-field="tienthue"
+                                           data-bound="max"
+                                           aria-label="Tiền thuế tối đa"
+                                           placeholder="Đến..." />
+
+                                </div>
+
+                            </th>
+
+
+                            <!-- Tổng tiền hoàn -->
+                            <th>
+
+                                <div class="d-flex flex-column gap-1">
+
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           class="form-control form-control-sm price-range"
+                                           data-field="tongtientra"
+                                           data-bound="min"
+                                           aria-label="Tổng tiền hoàn tối thiểu"
+                                           placeholder="Từ..." />
+
+                                    <input type="text"
+                                           inputmode="numeric"
+                                           class="form-control form-control-sm price-range"
+                                           data-field="tongtientra"
+                                           data-bound="max"
+                                           aria-label="Tổng tiền hoàn tối đa"
+                                           placeholder="Đến..." />
+
+                                </div>
+
+                            </th>
+
+
+                            <!-- Loại trả hàng -->
+                            <th>
+
+                                <select class="form-select form-select-sm select2-filter"
+                                        data-col="11"
+                                        aria-label="Lọc loại trả hàng">
+
+                                    <option value="">
+                                        Tất cả
+                                    </option>
+
+                                    <option value="Trả một phần">
+                                        Trả một phần
+                                    </option>
+
+                                    <option value="Trả toàn phần">
+                                        Trả toàn phần
+                                    </option>
+
+                                    <option value="Chưa xác định">
+                                        Chưa xác định
+                                    </option>
+
+                                </select>
+
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <!-- ================================== -->
+                    <!-- 5.3. DỮ LIỆU PHIẾU TRẢ HÀNG       -->
+                    <!-- ================================== -->
+
+                    <tbody>
+
+                        @if (Model != null && Model.Any())
+                        {
+                            int chiSo = 1;
+
+                            foreach (var item in Model)
+                            {
+                                // Thông tin ca bán hàng thực hiện trả hàng
+                                var caBanHang = item.CaBanHangNavigation;
+
+                                // Mã siêu thị
+                                var maST = caBanHang?.MaST ?? "";
+
+                                // Tên siêu thị
+                                var tenST = caBanHang?.SieuThi?.TenST
+                                    ?? caBanHang?.MaST
+                                    ?? "---";
+
+                                // Tên khách hàng từ hóa đơn gốc
+                                var tenKH = item.HoaDonNavigation?
+                                    .KhachHangNavigation?.TenKH
+                                    ?? "---";
+
+                                // Tên nhân viên thực hiện trả hàng
+                                var tenNV = item.NhanVien?.HoTen
+                                    ?? item.MaNV
+                                    ?? "---";
+
+                                // Ngày trả dùng để sắp xếp và lọc
+                                var ngayTraSort = item.NgayTra?
+                                    .ToString("yyyy-MM-ddTHH:mm:ss.fffffff", invariant)
+                                    ?? "";
+
+                                // Ngày trả hiển thị
+                                var ngayTraHienThi = item.NgayTra?
+                                    .ToString("dd/MM/yyyy HH:mm:ss", viVN)
+                                    ?? "---";
+
+                                // Loại trả hàng theo Database
+                                // 0: Trả một phần
+                                // 2: Trả toàn phần
+                                var loaiTraHang = item.LoaiTraHang switch
+                                {
+                                    0 => "Trả một phần",
+                                    2 => "Trả toàn phần",
+                                    _ => "Chưa xác định"
+                                };
+
+                                <tr data-math="@item.MaTH"
+                                    data-tientruocthue="@GiaTriTien(item.TongTienTruocThue)"
+                                    data-tienthue="@GiaTriTien(item.TongTienThue)"
+                                    data-tongtientra="@GiaTriTien(item.TongTienTra)"
+                                    data-url="@(xemTraHang ? Url.Action("Details", "TraHang", new { id = item.MaTH }) : null)">
+
+                                    <!-- STT -->
+                                    <td class="text-center fw-semibold text-muted">
+
+                                        @chiSo
+
+                                    </td>
+
+
+                                    <!-- Mã siêu thị - Cột ẩn -->
+                                    <td>
+
+                                        @maST
+
+                                    </td>
+
+
+                                    <!-- Mã phiếu trả hàng -->
+                                    <td class="fw-bold text-success">
+
+                                        @item.MaTH
+
+                                    </td>
+
+
+                                    <!-- Mã hóa đơn gốc -->
+                                    <td class="fw-semibold">
+
+                                        @item.MaHD
+
+                                    </td>
+
+
+                                    <!-- Ngày trả -->
+                                    <td class="text-nowrap"
+                                        data-order="@ngayTraSort"
+                                        data-search="@ngayTraSort @ngayTraHienThi">
+
+                                        @ngayTraHienThi
+
+                                    </td>
+
+
+                                    <!-- Khách hàng -->
+                                    <td>
+
+                                        @tenKH
+
+                                    </td>
+
+
+                                    <!-- Nhân viên xử lý -->
+                                    <td>
+
+                                        @tenNV
+
+                                    </td>
+
+
+                                    <!-- Siêu thị -->
+                                    <td class="fw-semibold text-dark">
+
+                                        @tenST
+
+                                    </td>
+
+
+                                    <!-- Tiền trước thuế -->
+                                    <td class="text-end text-nowrap"
+                                        data-order="@GiaTriTien(item.TongTienTruocThue)">
+
+                                        @HienThiTien(item.TongTienTruocThue)
+
+                                    </td>
+
+
+                                    <!-- Tiền thuế -->
+                                    <td class="text-end text-nowrap"
+                                        data-order="@GiaTriTien(item.TongTienThue)">
+
+                                        @HienThiTien(item.TongTienThue)
+
+                                    </td>
+
+
+                                    <!-- Tổng tiền hoàn -->
+                                    <td class="text-end text-nowrap fw-bold text-primary"
+                                        data-order="@GiaTriTien(item.TongTienTra)">
+
+                                        @HienThiTien(item.TongTienTra)
+
+                                    </td>
+
+
+                                    <!-- Loại trả hàng -->
+                                    <td class="text-center"
+                                        data-search="@loaiTraHang">
+
+                                        @if (item.LoaiTraHang == 2)
+                                        {
+                                            <span class="badge badge-loai-tra bg-danger-subtle text-danger border border-danger-subtle">
+
+                                                Trả toàn phần
+
+                                            </span>
+                                        }
+                                        else if (item.LoaiTraHang == 0)
+                                        {
+                                            <span class="badge badge-loai-tra bg-warning-subtle text-warning-emphasis border border-warning-subtle">
+
+                                                Trả một phần
+
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge badge-loai-tra bg-secondary-subtle text-secondary border border-secondary-subtle">
+
+                                                Chưa xác định
+
+                                            </span>
+                                        }
+
+                                    </td>
+
+                                </tr>
+
+                                chiSo++;
+                            }
+                        }
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ====================================================== -->
+<!-- 6. JAVASCRIPT                                          -->
+<!-- ====================================================== -->
+@section Scripts {
+
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.6/js/jquery.dataTables.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/js/dataTables.bootstrap5.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script>
+
+        $(document).ready(function () {
+
+            const bang = $('#traHangTable');
+
+            const oLocCot = bang.find('.column-search');
+
+            const oLocNgay = bang.find('.date-search');
+
+            const oKhoangTien = bang.find('.price-range');
+
+            const oLocLoaiTra = bang.find('.select2-filter');
+
+            const escapeRegex = $.fn.dataTable.util.escapeRegex;
+
+
+            // ==================================================
+            // 6.1. XỬ LÝ GIÁ TRỊ TIỀN TỆ
+            // ==================================================
+
+            function parseRawPrice(raw) {
+
+                if (raw === null || raw === undefined) {
+
+                    return NaN;
+
+                }
+
+                const cleaned = String(raw).replace(/\D/g, '');
+
+                if (cleaned === '') {
+
+                    return NaN;
+
+                }
+
+                const num = parseInt(cleaned, 10);
+
+                return isNaN(num) ? NaN : num;
+
+            }
+
+
+            function formatDongFilter(num) {
+
+                if (isNaN(num)) {
+
+                    return '';
+
+                }
+
+                return num.toLocaleString('vi-VN') + ' ₫';
+
+            }
+
+
+            // ==================================================
+            // 6.2. BỘ LỌC KHOẢNG TIỀN
+            // ==================================================
+
+            $.fn.dataTable.ext.search.push(
+
+                function (settings, data, dataIndex) {
+
+                    // Chỉ áp dụng cho bảng trả hàng
+                    if (settings.nTable.id !== 'traHangTable') {
+
+                        return true;
+
+                    }
+
+                    const rowNode = settings.aoData[dataIndex]?.nTr;
+
+                    if (!rowNode) {
+
+                        return true;
+
+                    }
+
+                    const fields = [
+
+                        'tientruocthue',
+
+                        'tienthue',
+
+                        'tongtientra'
+
+                    ];
+
+                    for (const field of fields) {
+
+                        const minVal = parseRawPrice(
+
+                            oKhoangTien.filter(
+
+                                '[data-field="' + field + '"][data-bound="min"]'
+
+                            ).val()
+
+                        );
+
+                        const maxVal = parseRawPrice(
+
+                            oKhoangTien.filter(
+
+                                '[data-field="' + field + '"][data-bound="max"]'
+
+                            ).val()
+
+                        );
+
+                        // Không có điều kiện lọc
+                        if (isNaN(minVal) && isNaN(maxVal)) {
+
+                            continue;
+
+                        }
+
+                        const cellVal = parseFloat(
+
+                            $(rowNode).attr('data-' + field)
+
+                        );
+
+                        // Không có giá trị tiền
+                        if (isNaN(cellVal)) {
+
+                            return false;
+
+                        }
+
+                        // Kiểm tra giá trị tối thiểu
+                        if (!isNaN(minVal) && cellVal < minVal) {
+
+                            return false;
+
+                        }
+
+                        // Kiểm tra giá trị tối đa
+                        if (!isNaN(maxVal) && cellVal > maxVal) {
+
+                            return false;
+
+                        }
+
+                    }
+
+                    return true;
+
+                }
+
+            );
+
+
+            // ==================================================
+            // 6.3. KHỞI TẠO DATATABLES
+            // ==================================================
+
+            const table = bang.DataTable({
+
+                language: {
+
+                    url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/vi.json',
+
+                    searchPlaceholder: 'Nhập tìm kiếm...',
+
+                    emptyTable: 'Chưa có dữ liệu phiếu trả hàng.',
+
+                    zeroRecords: 'Không tìm thấy phiếu trả hàng phù hợp.'
+
+                },
+
+                orderCellsTop: true,
+
+                pageLength: 10,
+
+                lengthMenu: [10, 25, 50, 100],
+
+                autoWidth: false,
+
+                columnDefs: [
+
+                    // Không sắp xếp và tìm kiếm theo STT
+                    {
+                        targets: [0],
+                        orderable: false,
+                        searchable: false
+                    },
+
+                    // Ẩn cột mã siêu thị
+                    {
+                        targets: [1],
+                        visible: false
+                    },
+
+                    // Sắp xếp ngày trả theo chuỗi ISO
+                    {
+                        targets: [4],
+                        type: 'string'
+                    },
+
+                    // Sắp xếp các cột tiền theo giá trị số
+                    {
+                        targets: [8, 9, 10],
+                        type: 'num'
+                    }
+
+                ],
+
+                // Sắp xếp phiếu trả hàng mới nhất trước
+                order: [
+
+                    [4, 'desc'],
+
+                    [2, 'asc']
+
+                ],
+
+                // Cập nhật STT sau khi lọc hoặc chuyển trang
+                drawCallback: function () {
+
+                    const api = this.api();
+
+                    const batDau = api.page.info().start;
+
+                    api.column(0, {
+
+                        page: 'current'
+
+                    }).nodes().each(function (cell, i) {
+
+                        cell.textContent = batDau + i + 1;
+
+                    });
+
+                },
+
+                // Áp dụng bộ lọc sau khi DataTables tải xong
+                initComplete: function () {
+
+                    const api = this.api();
+
+                    apDungBoLocSieuThi(api);
+
+                    api.draw();
+
+                }
+
+            });
+
+
+            // ==================================================
+            // 6.4. KHỞI TẠO SELECT2
+            // ==================================================
+
+            $('.select2-top, .select2-filter').select2({
+
+                theme: 'bootstrap-5',
+
+                width: '100%',
+
+                minimumResultsForSearch: 0
+
+            });
+
+
+            // ==================================================
+            // 6.5. NGĂN SẮP XẾP KHI THAO TÁC BỘ LỌC
+            // ==================================================
+
+            bang.find('.filter-row').on(
+
+                'click',
+
+                'input, select, .select2, .select2-selection',
+
+                function (e) {
+
+                    e.stopPropagation();
+
+                }
+
+            );
+
+
+            // ==================================================
+            // 6.6. LỌC THEO SIÊU THỊ
+            // ==================================================
+
+            function apDungBoLocSieuThi(api) {
+
+                const maST = $('#filterTopSieuThi').val();
+
+                const regex = maST
+
+                    ? '^\\s*' + escapeRegex(maST) + '\\s*$'
+
+                    : '';
+
+                api.column(1).search(regex, true, false);
+
+            }
+
+
+            $('#filterTopSieuThi').on('change', function () {
+
+                apDungBoLocSieuThi(table);
+
+                table.draw();
+
+            });
+
+
+            // ==================================================
+            // 6.7. LỌC THEO NỘI DUNG TỪNG CỘT
+            // ==================================================
+
+            oLocCot.on('input change', function () {
+
+                const colIndex = $(this).data('col');
+
+                table.column(colIndex)
+
+                    .search(this.value, false, false)
+
+                    .draw();
+
+            });
+
+
+            // ==================================================
+            // 6.8. LỌC THEO NGÀY TRẢ
+            // ==================================================
+
+            oLocNgay.on('change', function () {
+
+                const colIndex = $(this).data('col');
+
+                const ngay = this.value;
+
+                const regex = ngay
+
+                    ? '^' + escapeRegex(ngay) + 'T'
+
+                    : '';
+
+                table.column(colIndex)
+
+                    .search(regex, true, false)
+
+                    .draw();
+
+            });
+
+
+            // ==================================================
+            // 6.9. LỌC THEO LOẠI TRẢ HÀNG
+            // ==================================================
+
+            oLocLoaiTra.on('change', function () {
+
+                const colIndex = $(this).data('col');
+
+                const giaTri = $(this).val();
+
+                const regex = giaTri
+
+                    ? '^\\s*' + escapeRegex(giaTri) + '\\s*$'
+
+                    : '';
+
+                table.column(colIndex)
+
+                    .search(regex, true, false)
+
+                    .draw();
+
+            });
+
+
+            // ==================================================
+            // 6.10. XỬ LÝ Ô NHẬP KHOẢNG TIỀN
+            // ==================================================
+
+            // Bỏ định dạng tiền khi nhập
+            oKhoangTien.on('focus', function () {
+
+                const num = parseRawPrice($(this).val());
+
+                $(this).val(
+
+                    isNaN(num) ? '' : String(num)
+
+                );
+
+            });
+
+
+            // Chỉ cho phép nhập chữ số
+            oKhoangTien.on('input', function () {
+
+                const cleaned = String($(this).val())
+
+                    .replace(/\D/g, '');
+
+                $(this).val(cleaned);
+
+                table.draw();
+
+            });
+
+
+            // Định dạng tiền khi rời khỏi ô nhập
+            oKhoangTien.on('blur change', function () {
+
+                const num = parseRawPrice($(this).val());
+
+                $(this).val(
+
+                    isNaN(num) ? '' : formatDongFilter(num)
+
+                );
+
+                table.draw();
+
+            });
+
+
+            // ==================================================
+            // 6.11. XÓA TẤT CẢ BỘ LỌC
+            // ==================================================
+
+            $('#btnXoaBoLoc').on('click', function () {
+
+                // Không reset siêu thị nếu bị giới hạn quyền
+                if (!$('#filterTopSieuThi').prop('disabled')) {
+
+                    $('#filterTopSieuThi')
+
+                        .val('')
+
+                        .trigger('change.select2');
+
+                }
+
+                // Xóa bộ lọc nội dung
+                oLocCot.val('');
+
+                // Xóa bộ lọc ngày trả
+                oLocNgay.val('');
+
+                // Xóa bộ lọc khoảng tiền
+                oKhoangTien.val('');
+
+                // Xóa bộ lọc loại trả hàng
+                oLocLoaiTra
+
+                    .val('')
+
+                    .trigger('change.select2');
+
+                // Xóa tìm kiếm chung
+                table.search('');
+
+                // Xóa tìm kiếm theo cột
+                table.columns().search('');
+
+                // Khôi phục thứ tự sắp xếp mặc định
+                table.order([
+
+                    [4, 'desc'],
+
+                    [2, 'asc']
+
+                ]);
+
+                // Áp dụng lại phạm vi siêu thị
+                apDungBoLocSieuThi(table);
+
+                table.draw();
+
+            });
+
+
+            // ==================================================
+            // 6.12. CLICK VÀO DÒNG ĐỂ XEM CHI TIẾT
+            // ==================================================
+
+            $('#traHangTable tbody').on(
+
+                'click',
+
+                'tr[data-url]',
+
+                function (e) {
+
+                    // Giữ hành vi mặc định khi click liên kết
+                    if ($(e.target).closest('a').length) {
+
+                        return;
+
+                    }
+
+                    const url = $(this).attr('data-url');
+
+                    if (!url) {
+
+                        return;
+
+                    }
+
+                    window.location.href = url;
+
+                }
+
+            );
+
+        });
+
+    </script>
+}

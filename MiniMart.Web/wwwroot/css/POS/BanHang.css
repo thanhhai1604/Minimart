@@ -1,0 +1,169 @@
+#posContentBody.sale-mode {padding:0; overflow:auto}
+#posContentBody.sale-mode > :not(#sale){display:none!important}
+#posContentHeader:has(+ .sale-mode){display:none!important}
+#sale{--green:#11784e;--line:#dbe4e1;--muted:#596b68;display:grid;height:100%;min-height:490px;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:14px;color:#1c302b;background:#f3f6f6;font:14px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;container-type:inline-size}
+#sale *,#sale{box-sizing:border-box}
+#sale [hidden],#sale[hidden]{display:none!important}
+#sale :is(button,input,textarea){font:inherit;color:inherit;border:1px solid var(--line);border-radius:9px;background:white;padding:10px 12px;min-width:0}
+#sale button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;font-weight:600;transition:background .13s}
+#sale button:hover:enabled{background:#eef8f2;border-color:#8acbb0}
+#sale button:disabled{opacity:.48;cursor:not-allowed}
+#sale :focus-visible{outline:3px solid #67c6a3;outline-offset:1px}
+#sale svg{width:21px;height:21px;flex:none;vertical-align:middle}
+#sale .s-grid{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,29%,400px);gap:14px;min-height:0}
+#sale .s-card,#sale footer{background:white;border:1px solid var(--line);border-radius:14px;box-shadow:0 2px 6px #18392906;min-width:0}
+#sale .s-left,#sale .s-right{display:flex;flex-direction:column;min-height:0;min-width:0}
+#sale .s-right{gap:12px;overflow:auto}
+#sale .s-pad{padding:18px}
+#sale .s-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#sale h2,#sale h3,#sale p{margin:0}
+#sale h2{font-size:21px;font-weight:700}
+#sale h3{font-size:16px;font-weight:700}
+#sale small,#sale .muted{font-size:13px;color:var(--muted)}
+#sale .s-chip{background:#e8f6ee;color:var(--green);border-radius:7px;padding:5px 10px;font-size:13px;font-weight:600}
+#sale .s-search{display:flex;align-items:center;gap:10px;margin-top:16px}
+#sale .s-input{display:flex;align-items:center;gap:8px;border:1px solid #91c5ae;border-radius:10px;flex:1;padding-left:12px;min-width:0;color:var(--green)}
+#sale .s-input:focus-within{box-shadow:0 0 0 3px #dff4e9;border-color:var(--green)}
+#sale .s-input input{border:none;outline:none;flex:1;color:#162e25;font-size:16px}
+#sale .s-primary{background:var(--green);color:white;border-color:var(--green);font-weight:700}
+#sale .s-primary:hover:enabled{background:#0b603e}
+#sale .s-table{overflow:auto;flex:1;min-height:120px}
+#sale table{width:100%;border-collapse:separate;border-spacing:0;font:inherit;color:inherit}
+#sale th,#sale td{padding:13px 10px;text-align:right;vertical-align:middle;border-bottom:1px solid #e8eeeb;white-space:nowrap}
+#sale th{position:sticky;top:0;background:#f2f6f5;color:#52645f;font-size:12px;font-weight:600;z-index:1}
+#sale :is(th,td):first-child{text-align:left;padding-left:18px;min-width:150px;white-space:normal;overflow-wrap:anywhere}
+#sale tr[data-i]{cursor:pointer}
+#sale tr[data-i]:hover{background:#f6faf7}
+#sale tr[aria-selected=true]{background:#eaf8ef}
+#sale tr[aria-selected=true] td:first-child{box-shadow:inset 4px 0 var(--green)}
+#sale .s-note{color:#975509;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
+#sale td button{padding:6px;color:var(--green)}
+#sale td svg{width:16px;height:16px}
+#sale .s-info{padding:11px 16px;border-top:1px solid var(--line);overflow-wrap:anywhere;max-height:100px;overflow:auto}
+#sale .s-person{display:flex;align-items:center;gap:12px;margin-top:14px;overflow-wrap:anywhere}
+#sale .s-person>span{background:#eaf6f0;color:var(--green);padding:12px;border-radius:50%}
+#sale .s-totals{flex:1;display:flex;flex-direction:column;gap:13px}
+#sale .s-total{font-size:clamp(22px,2.3vw,31px);color:var(--green);font-weight:750;overflow-wrap:anywhere}
+#sale .s-tax{border-top:1px dashed var(--line);padding:12px 0;color:var(--muted);font-size:13px}
+#sale .s-tax .s-row{margin-top:7px}
+#sale .s-pay{margin-top:auto;width:100%;font-size:18px;padding:15px}
+#sale footer{display:grid;grid-template-columns:repeat(5,1fr);padding:8px;gap:6px}
+#sale footer button{border:0;flex-wrap:wrap;padding:10px 4px;font-size:13px}
+#sale footer svg{color:var(--green)}
+#sale kbd{background:#eef2f1;border:1px solid var(--line);border-radius:5px;padding:2px 5px;color:#425a51;font:600 12px "Segoe UI"}
+#sale .s-empty{text-align:center;color:var(--muted);padding:48px 12px}
+#sale .s-empty svg{width:48px;height:48px;margin-bottom:12px;color:#719b87}
+#sale dialog{width:min(460px,95vw);margin:auto;border:0;border-radius:16px;padding:22px;color:#19382a;background:white;box-shadow:0 20px 70px #0a22193d;max-height:90vh;overflow:auto}
+#sale dialog::backdrop{background:#0e231e70}
+#sale dialog form,#sale .s-fields{display:grid;gap:16px}
+#sale dialog label{display:grid;gap:6px;font-weight:600}
+#sale dialog input,#sale textarea{width:100%;font-weight:400}
+#sale dialog input[type=radio]{width:auto;accent-color:var(--green)}
+#sale .s-step{display:grid;grid-template-columns:55px 1fr 55px;gap:6px}
+#sale .s-step>*{font-size:24px;text-align:center}
+#sale .s-error{color:#a72636;background:#fff0f1;padding:10px;border-radius:8px}
+#sale .s-checkout{grid-column:1/-1;overflow:auto;padding:24px}
+#sale .s-checkout>div{max-width:700px;margin:0 auto;display:grid;gap:20px}
+#sale .s-hold{display:flex;flex-direction:column;gap:7px}
+@container(max-width:940px){#sale .s-grid{grid-template-columns:minmax(0,1fr) 265px;gap:8px}#sale .s-pad{padding:12px}#sale td,#sale th{padding:9px 6px}#sale footer button{flex-direction:column;gap:4px}#sale .s-search{gap:5px}#sale .s-input input{font-size:14px}}
+@container(max-width:690px){#sale .s-grid{display:flex;flex-direction:column;overflow:auto}#sale .s-left{min-height:380px}#sale .s-right{overflow:visible;min-height:auto}#sale footer button{font-size:11px}#sale .s-search{flex-wrap:wrap}}
+
+/* Điều khiển bán hàng và hộp thoại */
+#sale footer {grid-template-columns:repeat(6,minmax(0,1fr))}
+#sale footer button {font-size:13px;gap:6px}
+#sale #sF6, #sale #sF6 svg, #sale [data-edit="delete"] {color:#b12838}
+#sale #sF6:hover:enabled,#sale [data-edit="delete"]:hover {background:#fdecef;border-color:#edb6bf}
+#sale .s-counter {display:flex;align-items:stretch;flex:none;background:#f0f7f3;border:1px solid #c2dace;border-radius:9px;overflow:hidden}
+#sale .s-counter button {border:0;color:#126b47;font-size:19px;padding:8px 10px;background:transparent;border-radius:0}
+#sale #sNext {min-width:47px;background:white;font-size:16px;padding:6px}
+#sale .s-counter button:hover:enabled {background:#dcefe5}
+#sale #sCustomer {background:#e4f5ee;color:#096442;border-color:#b8dfcc;white-space:nowrap;padding:7px 11px;font-size:13px}
+#sale #sCustomer:hover {background:#cef0df}
+#sale .s-points {display:inline-block;color:#106d4c;font-size:13px;margin-top:5px}
+#sale .s-tax summary {cursor:pointer;font-weight:600;line-height:24px}
+#sale .s-tax summary strong {float:right;color:#234935}
+#sale .s-danger,#sale .s-risk #sOK {background:#be3040;color:white;border-color:#be3040}
+#sale .s-danger:hover:enabled,#sale .s-risk #sOK:hover {background:#9e1f2e}
+#sale .s-orange {background:#ffb34f;color:#512900;border-color:#f2a33d}
+#sale .s-orange:hover:enabled {background:#ffa432}
+#sale #sVoid {width:100%;padding:12px;font-size:16px}
+#sale .s-right {scrollbar-width:thin}
+#sale .s-right .s-card {flex-shrink:0}
+#sale .s-totals {flex-basis:auto}
+#sale dialog {padding:0;width:min(510px,95vw);overflow:auto}
+#sale dialog form {display:block}
+#sale .s-head {background:#147c51;color:#fff;display:flex;justify-content:space-between;align-items:center;padding:15px 20px;position:sticky;top:0;z-index:2}
+#sale .s-head h2 {font-size:19px}
+#sale .s-risk .s-head {background:#c93243}
+#sale #sClose {background:transparent;color:white;border:0;font-size:25px;padding:0 6px}
+#sale .s-fields {padding:20px;overflow-wrap:anywhere}
+#sale #sActions {padding:14px 20px;background:#f6f9f8;border-top:1px solid var(--line)}
+#sale .s-error {margin:0 20px 16px}
+#sale .s-box {background:#f6f9f8;border:1px solid #dfe9e4;border-radius:10px;padding:14px}
+#sale .s-box h3 {margin-bottom:10px}
+#sale .s-choices {display:grid;gap:8px;grid-template-columns:1fr 1fr}
+#sale .s-choices .s-primary {grid-column:1/-1}
+#sale .s-choices button {padding:13px}
+#sale .s-table td:nth-last-child(-n+2),#sale .s-table th:nth-last-child(-n+2){text-align:center}
+@container(max-width:1150px){#sale footer button{flex-direction:column;gap:4px;font-size:12px}#sale .s-table :is(th,td){padding:10px 6px}#sale .s-table td:first-child{min-width:124px}}
+@container(max-width:840px){#sale footer button{font-size:11px}#sale .s-search{flex-wrap:wrap}#sale .s-input{flex-basis:100%}}
+
+/* Hộp thoại và ghi chú dùng chung */
+#sale .s-order-note {
+    border: 1px solid #ead8ac;
+    background: #fffbf0;
+    color: #563c14;
+    padding: 12px 14px;
+    border-radius: 10px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#sale .s-order-note h3 {display:flex;align-items:center;gap:7px;color:#785117;font-size:14px;margin:0 0 6px}
+#sale .s-order-note svg {width:17px;height:17px}
+#sale .s-order-note p {white-space:pre-wrap;line-height:1.5}
+#sale :is(#sSummary,#sReview) .s-order-note {margin-top:10px}
+#sale .s-box .s-tax {padding-bottom:0}
+#sale .s-box .s-total {font-size:26px}
+#sale .s-head h2 {display:flex;align-items:center;gap:10px;line-height:1.3}
+#sale .s-warning .s-head {background:#bd2d3f}
+#sale .s-warning .s-head h2::before {
+    content:'!';border:2px solid currentColor;border-radius:50%;width:22px;height:22px;
+    display:grid;place-items:center;font-size:15px;flex:none
+}
+#sale .s-warning #sOK {background:#bd2d3f;border-color:#bd2d3f}
+#sale .s-warning #sOK:hover {background:#a42332}
+#sale .s-warning #sActions {justify-content:flex-end}
+#sale .s-message {line-height:1.65;font-size:15px;overflow-wrap:anywhere}
+#sale .s-saving .s-head,#sale .s-saving #sOK {background:#ffb34f;color:#512900;border-color:#ed9d38}
+#sale .s-saving #sClose {color:#512900}
+#sale .s-saving #sOK:hover {background:#ffa32c}
+#sale .s-reminder {line-height:1.5}
+#sale #sActions {justify-content:flex-end;gap:10px}
+#sale #sActions button {min-width:100px}
+#sale #sCancel {background:#fff;color:#394b46}
+#sale #sCancel:hover {background:#eef3f1}
+#sale dialog form {display:flex;flex-direction:column;max-height:90vh}
+#sale dialog .s-fields {overflow:auto;min-height:0;gap:13px}
+#sale dialog .s-head,#sale dialog #sActions {flex:none}
+#sale .s-right {overflow:hidden}
+#sale .s-right .s-totals {min-height:0;flex:1 1 0;gap:10px}
+#sale #sSummary {overflow:auto;min-height:0;scrollbar-width:thin}
+#sale .s-totals > button {flex-shrink:0}
+@container(max-width:690px){
+ #sale .s-right {overflow:visible}
+ #sale .s-right .s-totals {flex:auto}
+}
+@media(max-height:770px){
+ #sale .s-right .s-pad {padding:12px}
+ #sale .s-person {margin-top:6px}
+ #sale .s-pay,#sale #sVoid {padding:9px}
+ #sale .s-right .s-total {font-size:23px}
+ #sale #sSummary > div:nth-child(2) {margin:6px 0!important}
+ #sale .s-right .s-tax {padding:7px 0}
+}
+
+.pos-sales-alert{width:min(460px,94vw);border:none;padding:0;border-radius:12px;color:#26312e}
+.pos-sales-alert::backdrop{background:#12221c73}
+.pos-sales-alert h2{background:#bd2d3f;color:white;font-size:19px;padding:17px 20px;margin:0}
+.pos-sales-alert p{padding:20px;overflow-wrap:anywhere;margin:0}
+.pos-sales-alert button{display:block;margin:0 20px 18px auto;border:0;border-radius:8px;padding:9px 18px;background:#bd2d3f;color:white}

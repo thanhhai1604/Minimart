@@ -1,21 +1,22 @@
 @model MiniMart.Web.Models.LoginViewModel
-
 @{
     ViewData["Title"] = "Đăng Nhập";
-
-    // Dùng _Layout nhưng không hiện menu/banner/footer của layout.
-    // Nhờ vậy popup "Thông báo đăng nhập" (popup 1) chỉ cần định nghĩa một lần trong _Layout.
+    // Sử dụng Layout rút gọn, không hiển thị Menu, Banner và Footer.
     ViewData["BareLayout"] = true;
+    // Kiểm tra trạng thái lỗi kết nối cơ sở dữ liệu.
+    var showDbTimeoutModal = TempData["ShowDbTimeoutModal"] as bool? ?? false;
 }
-
 @section Styles {
     <style>
+        /* ==================================================
+           1. GIAO DIỆN BANNER
+           ================================================== */
         .login-banner-container {
             width: 100%;
             background-color: #ffffff;
             text-align: center;
             border-bottom: 4px solid #ffc107;
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
         }
         .login-banner-img {
             width: 100%;
@@ -25,16 +26,19 @@
             display: block;
             margin: 0 auto;
         }
+        /* ==================================================
+           2. KHUNG ĐĂNG NHẬP
+           ================================================== */
         .login-wrapper {
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 40px 15px 90px 15px; 
+            padding: 40px 15px 90px;
         }
         .login-card {
             background: #ffffff;
             border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
             border: none;
             width: 100%;
             max-width: 480px;
@@ -42,25 +46,50 @@
             position: relative;
             z-index: 5;
         }
-        .btn-success-green {
-            background-color: #198754;
-            color: #ffffff;
-            border: none;
-            transition: background-color 0.2s;
-        }
-        .btn-success-green:hover {
-            background-color: #146c43;
-            color: #ffffff;
+        /* ==================================================
+           3. TRƯỜNG NHẬP LIỆU
+           ================================================== */
+        .form-control {
+            min-height: 44px;
         }
         .form-control:focus {
             border-color: #198754;
             box-shadow: 0 0 0 0.25rem rgba(25, 135, 84, 0.25);
         }
-        .footer-brand {
-            background-color: #ffffff !important;
-            border-top: 1px solid #dee2e6;
-            color: #6c757d;
+        .form-control.is-invalid,
+        .form-control.input-validation-error {
+            border-color: #dc3545;
         }
+        .form-control.is-invalid:focus,
+        .form-control.input-validation-error:focus {
+            border-color: #dc3545;
+            box-shadow: 0 0 0 0.25rem rgba(220, 53, 69, 0.15);
+        }
+        .login-field-error {
+            display: block;
+            margin-top: 5px;
+            font-size: 0.85rem;
+            color: #dc3545;
+        }
+        .login-field-error:empty {
+            display: none;
+        }
+        .validation-summary-valid {
+            display: none;
+        }
+        .validation-summary-errors {
+            background-color: #f8d7da;
+            border: 1px solid #f1aeb5;
+            border-radius: 8px;
+            padding: 12px 15px;
+        }
+        .validation-summary-errors ul {
+            padding-left: 18px;
+            margin-bottom: 0;
+        }
+        /* ==================================================
+           4. NÚT ẨN / HIỆN MẬT KHẨU
+           ================================================== */
         .toggle-password {
             cursor: pointer;
             transition: color 0.2s;
@@ -68,77 +97,871 @@
         .toggle-password:hover {
             color: #198754 !important;
         }
+        .toggle-password:focus-visible {
+            outline: 2px solid #198754;
+            outline-offset: 2px;
+        }
+        /* ==================================================
+           5. NÚT ĐĂNG NHẬP
+           ================================================== */
+        .btn-success-green {
+            background-color: #198754;
+            color: #ffffff;
+            border: none;
+            min-height: 44px;
+            transition: background-color 0.2s;
+        }
+        .btn-success-green:hover {
+            background-color: #146c43;
+            color: #ffffff;
+        }
+        .btn-success-green:disabled {
+            background-color: #198754;
+            color: #ffffff;
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        /* ==================================================
+           6. FOOTER
+           ================================================== */
+        .footer-brand {
+            background-color: #ffffff !important;
+            border-top: 1px solid #dee2e6;
+            color: #6c757d;
+        }
+        /* ==================================================
+           7. LOADING OVERLAY
+           ================================================== */
+        /* 7.1. Lớp phủ toàn màn hình */
+        .login-loading-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 2000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(20, 35, 27, 0.48);
+            backdrop-filter: blur(5px);
+            padding: 20px;
+        }
+        .login-loading-overlay[hidden] {
+            display: none !important;
+        }
+        body.login-loading {
+            overflow: hidden;
+        }
+        /* 7.2. Khung nội dung Loading */
+        .login-loading-card {
+            width: 100%;
+            max-width: 460px;
+            padding: 30px 35px;
+            background: #ffffff;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.18);
+            animation: hienThiLoading 0.25s ease-out;
+        }
+        .login-loading-title {
+            margin-top: 15px;
+            margin-bottom: 8px;
+            color: #198754;
+            font-size: 22px;
+            font-weight: 700;
+        }
+        .login-loading-description {
+            color: #6c757d;
+            font-size: 14px;
+            margin-bottom: 20px;
+        }
+        .login-loading-status {
+            margin-top: 14px;
+            margin-bottom: 0;
+            color: #6c757d;
+            font-size: 13px;
+        }
+        /* ==================================================
+           8. ANIMATION GIỎ HÀNG
+           ================================================== */
+        /* 8.1. Khu vực hiển thị giỏ hàng */
+        .login-cart-scene {
+            position: relative;
+            width: 280px;
+            max-width: 100%;
+            height: 180px;
+            margin: 0 auto;
+            overflow: hidden;
+        }
+        /* 8.2. Giỏ hàng */
+        .login-cart {
+            position: absolute;
+            width: 180px;
+            height: 130px;
+            left: 50%;
+            bottom: 18px;
+            transform: translateX(-50%);
+            animation: chuyenDongGioHang 0.8s ease-in-out infinite;
+        }
+        /* 8.3. Khung giỏ hàng */
+        .login-cart-frame {
+            fill: #e8f5e9;
+            stroke: #198754;
+            stroke-width: 4;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .login-cart-line {
+            fill: none;
+            stroke: #198754;
+            stroke-width: 3;
+            stroke-linecap: round;
+        }
+        /* 8.4. Bánh xe giỏ hàng */
+        .login-cart-wheel {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: xoayBanhXe 0.7s linear infinite;
+        }
+        /* 8.5. Các sản phẩm rơi vào giỏ hàng */
+        .login-cart-product {
+            position: absolute;
+            top: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            font-size: 25px;
+            opacity: 0;
+            animation: sanPhamRoi 2.4s ease-in infinite;
+        }
+        .login-cart-product.product-1 {
+            left: 31%;
+            background: #fff3cd;
+            animation-delay: 0s;
+        }
+        .login-cart-product.product-2 {
+            left: 44%;
+            background: #d1e7dd;
+            animation-delay: 0.6s;
+        }
+        .login-cart-product.product-3 {
+            left: 57%;
+            background: #cfe2ff;
+            animation-delay: 1.2s;
+        }
+        .login-cart-product.product-4 {
+            left: 65%;
+            background: #f8d7da;
+            animation-delay: 1.8s;
+        }
+        /* 8.6. Đường chuyển động phía dưới giỏ hàng */
+        .login-cart-road {
+            position: absolute;
+            bottom: 12px;
+            left: 0;
+            width: 100%;
+            height: 3px;
+            background: repeating-linear-gradient(
+                90deg,
+                #ced4da 0,
+                #ced4da 20px,
+                transparent 20px,
+                transparent 35px
+            );
+            animation: chuyenDongMatDuong 0.6s linear infinite;
+        }
+        /* ==================================================
+           9. THANH LOADING
+           ================================================== */
+        .login-progress-track {
+            position: relative;
+            width: 100%;
+            height: 8px;
+            overflow: hidden;
+            background: #e9ecef;
+            border-radius: 20px;
+        }
+        .login-progress-bar {
+            position: absolute;
+            width: 40%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                #198754,
+                #45c486,
+                #198754
+            );
+            border-radius: 20px;
+            animation: chuyenDongLoading 1.3s ease-in-out infinite;
+        }
+        /* ==================================================
+           10. KEYFRAMES ANIMATION
+           ================================================== */
+        /* 10.1. Hiển thị khung Loading */
+        @@keyframes hienThiLoading {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+        /* 10.2. Chuyển động giỏ hàng */
+        @@keyframes chuyenDongGioHang {
+            0%, 100% {
+                transform: translateX(-50%) translateY(0);
+            }
+            50% {
+                transform: translateX(-50%) translateY(-4px);
+            }
+        }
+        /* 10.3. Xoay bánh xe */
+        @@keyframes xoayBanhXe {
+            from {
+                transform: rotate(0deg);
+            }
+            to {
+                transform: rotate(360deg);
+            }
+        }
+        /* 10.4. Sản phẩm rơi vào giỏ hàng */
+        @@keyframes sanPhamRoi {
+            0% {
+                opacity: 0;
+                transform: translateY(-15px) rotate(-15deg);
+            }
+            10% {
+                opacity: 1;
+            }
+            45% {
+                opacity: 1;
+                transform: translateY(100px) rotate(10deg);
+            }
+            55%, 100% {
+                opacity: 0;
+                transform: translateY(110px) scale(0.7);
+            }
+        }
+        /* 10.5. Chuyển động mặt đường */
+        @@keyframes chuyenDongMatDuong {
+            from {
+                background-position: 0 0;
+            }
+            to {
+                background-position: -35px 0;
+            }
+        }
+        /* 10.6. Chuyển động thanh Loading */
+        @@keyframes chuyenDongLoading {
+            0% {
+                left: -40%;
+            }
+            100% {
+                left: 100%;
+            }
+        }
+        /* ==================================================
+           11. RESPONSIVE
+           ================================================== */
+        @@media (max-width: 576px) {
+            .login-wrapper {
+                padding: 25px 15px 80px;
+            }
+            .login-card {
+                padding: 22px;
+            }
+            .login-loading-card {
+                padding: 25px 20px;
+            }
+            .login-loading-title {
+                font-size: 20px;
+            }
+        }
+        /* ==================================================
+           12. HỖ TRỢ GIẢM CHUYỂN ĐỘNG
+           ================================================== */
+        @@media (prefers-reduced-motion: reduce) {
+            .login-loading-card,
+            .login-cart,
+            .login-cart-wheel,
+            .login-cart-product,
+            .login-cart-road,
+            .login-progress-bar {
+                animation: none !important;
+            }
+            .login-progress-bar {
+                left: 30%;
+            }
+        }
     </style>
 }
-
-    <div class="login-banner-container">
-        <img src="~/Images/Branding/Minimart_Banner.png" class="login-banner-img" alt="MiniMart Banner System" />
-    </div>
-
-    <div class="login-wrapper">
-        <div class="login-card">
-            <h4 class="text-center text-dark fw-bold mb-2">HỆ THỐNG QUẢN LÝ SIÊU THỊ</h4>
-            <p class="text-center text-muted small mb-4">Vui lòng đăng nhập tài khoản nhân sự để tiếp tục</p>
-            
-            <form asp-action="Login" method="post">
-                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
-
-                <div class="mb-3">
-                    <label asp-for="TenDN" class="form-label small fw-bold text-secondary">Tên đăng nhập</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-person text-success"></i></span>
-                        <input asp-for="TenDN" class="form-control bg-light" placeholder="Vui lòng nhập tên đăng nhập..." autocomplete="off" />
-                    </div>
-                    <span asp-validation-for="TenDN" class="text-danger small"></span>
-                </div>
-
-                <div class="mb-4">
-                    <label asp-for="MatKhau" class="form-label small fw-bold text-secondary">Mật khẩu</label>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light border-end-0"><i class="bi bi-lock text-success"></i></span>
-                        <input asp-for="MatKhau" id="txtPassword" type="password" class="form-control border-end-0 bg-light" placeholder="Vui lòng nhập mật khẩu bảo mật..." />
-                        <span class="input-group-text bg-light border-start-0 toggle-password" id="btnTogglePassword">
-                            <i class="bi bi-eye-slash text-muted" id="iconToggle"></i>
-                        </span>
-                    </div>
-                    <span asp-validation-for="MatKhau" class="text-danger small"></span>
-                </div>
-
-                <div class="form-check mb-4 small">
-                    <input asp-for="GhiNho" class="form-check-input" />
-                    <label asp-for="GhiNho" class="form-check-label text-muted">Duy trì đăng nhập</label>
-                </div>
-
-                <button type="submit" class="btn btn-success-green w-100 py-2.5 fw-bold shadow-sm rounded-3">
-                    <i class="bi bi-box-arrow-in-right me-1"></i> ĐĂNG NHẬP
-                </button>
-            </form>
-            
-            <div class="text-center mt-4 pt-3 border-top text-muted" style="font-size: 0.8rem;">
-                <span>Hệ Thống Quản Lý Siêu Thị MiniMart &copy; 2026</span>
+@* ====================================================== *@
+@* 1. BANNER HỆ THỐNG                                     *@
+@* ====================================================== *@
+<div class="login-banner-container">
+    <img src="~/Images/Branding/Minimart_Banner.png"
+         class="login-banner-img"
+         alt="MiniMart Banner System" />
+</div>
+@* ====================================================== *@
+@* 2. FORM ĐĂNG NHẬP                                      *@
+@* ====================================================== *@
+<div class="login-wrapper">
+    <div class="login-card">
+        @* 2.1. Tiêu đề *@
+        <h4 class="text-center text-dark fw-bold mb-2">
+            HỆ THỐNG QUẢN LÝ SIÊU THỊ
+        </h4>
+        <p class="text-center text-muted small mb-4">
+            Vui lòng đăng nhập tài khoản nhân sự để tiếp tục
+        </p>
+        @* 2.2. Form nhập thông tin đăng nhập *@
+        <form id="loginForm"
+              asp-controller="Account"
+              asp-action="Login"
+              method="post"
+              novalidate>
+            @* Thông báo lỗi xác thực từ Server *@
+            <div asp-validation-summary="ModelOnly"
+                 class="text-danger small mb-3">
             </div>
+            @* 2.3. Tên đăng nhập *@
+            <div class="mb-3">
+                <label asp-for="TenDN"
+                       class="form-label small fw-bold text-secondary">
+                    Tên đăng nhập
+                    <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-person text-success"></i>
+                    </span>
+                    <input asp-for="TenDN"
+                           id="txtTenDN"
+                           class="form-control bg-light"
+                           placeholder="Vui lòng nhập tên đăng nhập..."
+                           autocomplete="username"
+                           aria-describedby="tenDNError"
+                           required />
+                </div>
+                <span asp-validation-for="TenDN"
+                      id="tenDNError"
+                      class="login-field-error">
+                </span>
+            </div>
+            @* 2.4. Mật khẩu *@
+            <div class="mb-4">
+                <label asp-for="MatKhau"
+                       for="txtPassword"
+                       class="form-label small fw-bold text-secondary">
+                    Mật khẩu
+                    <span class="text-danger">*</span>
+                </label>
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0">
+                        <i class="bi bi-lock text-success"></i>
+                    </span>
+                    <input asp-for="MatKhau"
+                           id="txtPassword"
+                           type="password"
+                           class="form-control border-end-0 bg-light"
+                           placeholder="Vui lòng nhập mật khẩu bảo mật..."
+                           autocomplete="current-password"
+                           aria-describedby="matKhauError"
+                           required />
+                    @* Nút ẩn / hiện mật khẩu *@
+                    <button type="button"
+                            id="btnTogglePassword"
+                            class="input-group-text bg-light border-start-0 toggle-password"
+                            aria-label="Hiện mật khẩu"
+                            aria-controls="txtPassword"
+                            aria-pressed="false"
+                            title="Hiện mật khẩu">
+                        <i class="bi bi-eye-slash text-muted"
+                           id="iconToggle">
+                        </i>
+                    </button>
+                </div>
+                <span asp-validation-for="MatKhau"
+                      id="matKhauError"
+                      class="login-field-error">
+                </span>
+            </div>
+            @* 2.5. Duy trì đăng nhập *@
+            <div class="form-check mb-4 small">
+                <input asp-for="GhiNho"
+                       class="form-check-input" />
+                <label asp-for="GhiNho"
+                       class="form-check-label text-muted">
+                    Duy trì đăng nhập
+                </label>
+            </div>
+            @* 2.6. Nút đăng nhập *@
+            <button type="submit"
+                    id="btnLogin"
+                    class="btn btn-success-green w-100 py-2 fw-bold shadow-sm rounded-3">
+                <i class="bi bi-box-arrow-in-right me-1"></i>
+                <span id="btnLoginText">
+                    ĐĂNG NHẬP
+                </span>
+            </button>
+        </form>
+        @* 2.7. Thông tin bản quyền *@
+        <div class="text-center mt-4 pt-3 border-top text-muted"
+             style="font-size: 0.8rem;">
+            <span>
+                Hệ Thống Quản Lý Siêu Thị MiniMart &copy; 2026
+            </span>
         </div>
     </div>
-
-    <footer class="border-top footer-brand text-muted bg-white position-fixed bottom-0 w-100 py-2 text-center small">
-        &copy; 2026 - MiniMart System - Nền tảng điều hành chuỗi siêu thị bán lẻ thông minh
-    </footer>
-
+</div>
+@* ====================================================== *@
+@* 3. LOADING ANIMATION GIỎ HÀNG                           *@
+@* ====================================================== *@
+<div id="loginLoadingOverlay"
+     class="login-loading-overlay"
+     role="status"
+     aria-live="polite"
+     aria-atomic="true"
+     hidden>
+    <div class="login-loading-card">
+        @* 3.1. Khu vực Animation *@
+        <div class="login-cart-scene"
+             aria-hidden="true">
+            @* Các sản phẩm rơi vào giỏ hàng *@
+            <div class="login-cart-product product-1">
+                🍎
+            </div>
+            <div class="login-cart-product product-2">
+                🥛
+            </div>
+            <div class="login-cart-product product-3">
+                📦
+            </div>
+            <div class="login-cart-product product-4">
+                🍞
+            </div>
+            @* 3.2. Giỏ hàng SVG *@
+            <svg class="login-cart"
+                 viewBox="0 0 180 130"
+                 xmlns="http://www.w3.org/2000/svg">
+                @* Tay cầm giỏ hàng *@
+                <path class="login-cart-line"
+                      d="M8 15 H25 L42 92 H148" />
+                @* Khung giỏ hàng *@
+                <path class="login-cart-frame"
+                      d="M31 35 H166 L151 78 H40 Z" />
+                @* Các đường ngang trên giỏ hàng *@
+                <path class="login-cart-line"
+                      d="M36 49 H161" />
+                <path class="login-cart-line"
+                      d="M39 63 H156" />
+                @* Các đường dọc trên giỏ hàng *@
+                <path class="login-cart-line"
+                      d="M58 35 L63 78" />
+                <path class="login-cart-line"
+                      d="M85 35 L87 78" />
+                <path class="login-cart-line"
+                      d="M112 35 L110 78" />
+                <path class="login-cart-line"
+                      d="M139 35 L133 78" />
+                @* Bánh xe phía trước *@
+                <g class="login-cart-wheel">
+                    <circle cx="57"
+                            cy="108"
+                            r="11"
+                            fill="#198754" />
+                    <circle cx="57"
+                            cy="108"
+                            r="5"
+                            fill="#ffffff" />
+                    <path d="M57 99 V117 M48 108 H66"
+                          stroke="#ffffff"
+                          stroke-width="2" />
+                </g>
+                @* Bánh xe phía sau *@
+                <g class="login-cart-wheel">
+                    <circle cx="139"
+                            cy="108"
+                            r="11"
+                            fill="#198754" />
+                    <circle cx="139"
+                            cy="108"
+                            r="5"
+                            fill="#ffffff" />
+                    <path d="M139 99 V117 M130 108 H148"
+                          stroke="#ffffff"
+                          stroke-width="2" />
+                </g>
+            </svg>
+            @* Đường chuyển động phía dưới giỏ hàng *@
+            <div class="login-cart-road"></div>
+        </div>
+        @* 3.3. Tiêu đề Loading *@
+        <h4 class="login-loading-title">
+            Đang đăng nhập...
+        </h4>
+        <p class="login-loading-description">
+            Hệ thống đang xác thực thông tin tài khoản của bạn.
+        </p>
+        @* 3.4. Thanh Loading không xác định phần trăm *@
+        <div class="login-progress-track"
+             aria-hidden="true">
+            <div class="login-progress-bar"></div>
+        </div>
+        @* 3.5. Thông báo trạng thái *@
+        <p class="login-loading-status">
+            Vui lòng chờ trong giây lát.
+        </p>
+    </div>
+</div>
+@* ====================================================== *@
+@* 4. THÔNG BÁO LỖI KẾT NỐI DỰ PHÒNG                      *@
+@* ====================================================== *@
+<div id="loginDbTimeoutFallback"
+     class="alert alert-warning position-fixed top-0 start-50 translate-middle-x mt-3 shadow"
+     style="z-index: 1060; width: calc(100% - 30px); max-width: 500px;"
+     role="alert"
+     hidden>
+    <div class="d-flex align-items-start gap-2">
+        <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+        <div class="flex-grow-1">
+            <strong>Không thể kết nối hệ thống!</strong>
+            <p class="small mb-2 mt-1">
+                Vui lòng kiểm tra kết nối và thử đăng nhập lại.
+            </p>
+            <button type="button"
+                    id="loginDbFallbackClose"
+                    class="btn btn-sm btn-secondary">
+                Đóng
+            </button>
+            <button type="button"
+                    id="loginDbFallbackRetry"
+                    class="btn btn-sm btn-warning fw-bold">
+                <i class="bi bi-arrow-clockwise me-1"></i>
+                Thử lại
+            </button>
+        </div>
+    </div>
+</div>
+@* ====================================================== *@
+@* 5. FOOTER                                              *@
+@* ====================================================== *@
+<footer class="border-top footer-brand text-muted bg-white position-fixed bottom-0 w-100 py-2 text-center small">
+    &copy; 2026 - MiniMart System - Nền tảng điều hành chuỗi siêu thị bán lẻ thông minh
+</footer>
 @section Scripts {
     <script>
-        document.getElementById('btnTogglePassword').addEventListener('click', function () {
-            const passwordInput = document.getElementById('txtPassword');
+        (() => {
+            'use strict';
+            // ==================================================
+            // 1. KHAI BÁO CÁC THÀNH PHẦN GIAO DIỆN
+            // ==================================================
+            const loginForm = document.getElementById('loginForm');
+            const txtTenDN = document.getElementById('txtTenDN');
+            const txtPassword = document.getElementById('txtPassword');
+            const tenDNError = document.getElementById('tenDNError');
+            const matKhauError = document.getElementById('matKhauError');
+            const btnLogin = document.getElementById('btnLogin');
+            const btnLoginText = document.getElementById('btnLoginText');
+            const btnTogglePassword = document.getElementById('btnTogglePassword');
             const iconToggle = document.getElementById('iconToggle');
-            
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                iconToggle.classList.remove('bi-eye-slash');
-                iconToggle.classList.add('bi-eye');
-            } else {
-                passwordInput.type = 'password';
-                iconToggle.classList.remove('bi-eye');
-                iconToggle.classList.add('bi-eye-slash');
+            const loadingOverlay = document.getElementById('loginLoadingOverlay');
+            const dbTimeoutFallback = document.getElementById('loginDbTimeoutFallback');
+            // Trạng thái xử lý đăng nhập.
+            let dangDangNhap = false;
+            // ==================================================
+            // 2. ẨN / HIỆN MẬT KHẨU
+            // ==================================================
+            function hienThiMatKhau(hienThi) {
+                txtPassword.type = hienThi
+                    ? 'text'
+                    : 'password';
+                iconToggle.classList.toggle(
+                    'bi-eye',
+                    hienThi
+                );
+                iconToggle.classList.toggle(
+                    'bi-eye-slash',
+                    !hienThi
+                );
+                const noiDung = hienThi
+                    ? 'Ẩn mật khẩu'
+                    : 'Hiện mật khẩu';
+                btnTogglePassword.setAttribute(
+                    'aria-label',
+                    noiDung
+                );
+                btnTogglePassword.setAttribute(
+                    'aria-pressed',
+                    String(hienThi)
+                );
+                btnTogglePassword.title = noiDung;
             }
-        });
+            btnTogglePassword.addEventListener('click', function () {
+                hienThiMatKhau(
+                    txtPassword.type === 'password'
+                );
+            });
+            // ==================================================
+            // 3. KIỂM TRA DỮ LIỆU NHẬP
+            // ==================================================
+            // 3.1. Hiển thị lỗi của trường nhập liệu.
+            function hienThiLoi(truongNhap, thongBaoLoi, noiDung) {
+                truongNhap.classList.add('is-invalid');
+                truongNhap.setAttribute(
+                    'aria-invalid',
+                    'true'
+                );
+                thongBaoLoi.textContent = noiDung;
+            }
+            // 3.2. Xóa trạng thái lỗi.
+            function xoaLoi(truongNhap, thongBaoLoi) {
+                truongNhap.classList.remove(
+                    'is-invalid',
+                    'input-validation-error'
+                );
+                truongNhap.removeAttribute('aria-invalid');
+                thongBaoLoi.textContent = '';
+            }
+            // 3.3. Kiểm tra tên đăng nhập.
+            function kiemTraTenDN() {
+                if (!txtTenDN.value.trim()) {
+                    hienThiLoi(
+                        txtTenDN,
+                        tenDNError,
+                        'Vui lòng nhập tên đăng nhập!'
+                    );
+                    return false;
+                }
+                xoaLoi(
+                    txtTenDN,
+                    tenDNError
+                );
+                return true;
+            }
+            // 3.4. Kiểm tra mật khẩu.
+            function kiemTraMatKhau() {
+                if (!txtPassword.value.trim()) {
+                    hienThiLoi(
+                        txtPassword,
+                        matKhauError,
+                        'Vui lòng nhập mật khẩu!'
+                    );
+                    return false;
+                }
+                xoaLoi(
+                    txtPassword,
+                    matKhauError
+                );
+                return true;
+            }
+            // 3.5. Kiểm tra toàn bộ Form.
+            function kiemTraForm() {
+                const tenDNHopLe = kiemTraTenDN();
+                const matKhauHopLe = kiemTraMatKhau();
+                if (!tenDNHopLe) {
+                    txtTenDN.focus();
+                } else if (!matKhauHopLe) {
+                    txtPassword.focus();
+                }
+                return tenDNHopLe && matKhauHopLe;
+            }
+            // 3.6. Tự động xóa lỗi khi người dùng nhập lại.
+            txtTenDN.addEventListener('input', function () {
+                if (txtTenDN.value.trim()) {
+                    xoaLoi(
+                        txtTenDN,
+                        tenDNError
+                    );
+                }
+            });
+            txtPassword.addEventListener('input', function () {
+                if (txtPassword.value.trim()) {
+                    xoaLoi(
+                        txtPassword,
+                        matKhauError
+                    );
+                }
+            });
+            // ==================================================
+            // 4. QUẢN LÝ LOADING ANIMATION
+            // ==================================================
+            // 4.1. Hiển thị Loading.
+            function hienThiLoading() {
+                dangDangNhap = true;
+                // Khóa nút đăng nhập để tránh gửi nhiều request.
+                btnLogin.disabled = true;
+                btnTogglePassword.disabled = true;
+                btnLoginText.textContent = 'ĐANG ĐĂNG NHẬP...';
+                // Ẩn mật khẩu trước khi gửi request.
+                hienThiMatKhau(false);
+                // Hiển thị lớp phủ Loading.
+                loadingOverlay.hidden = false;
+                document.body.classList.add('login-loading');
+                loginForm.setAttribute(
+                    'aria-busy',
+                    'true'
+                );
+            }
+            // 4.2. Ẩn Loading và khôi phục giao diện.
+            function anLoading() {
+                dangDangNhap = false;
+                loadingOverlay.hidden = true;
+                document.body.classList.remove('login-loading');
+                btnLogin.disabled = false;
+                btnTogglePassword.disabled = false;
+                btnLoginText.textContent = 'ĐĂNG NHẬP';
+                loginForm.removeAttribute('aria-busy');
+            }
+            // ==================================================
+            // 5. XỬ LÝ ĐĂNG NHẬP
+            // ==================================================
+            loginForm.addEventListener('submit', function (event) {
+                // Ngăn gửi request nhiều lần.
+                if (dangDangNhap) {
+                    event.preventDefault();
+                    return;
+                }
+                // Kiểm tra dữ liệu trước khi gửi request.
+                if (!kiemTraForm()) {
+                    event.preventDefault();
+                    return;
+                }
+                // Tạm dừng submit để trình duyệt hiển thị Loading.
+                event.preventDefault();
+                // Hiển thị Loading Animation giỏ hàng.
+                hienThiLoading();
+                // Chờ trình duyệt render Loading trước khi POST.
+                // Không tạo phần trăm tiến trình giả.
+                // Không sử dụng thời gian chờ cố định.
+                requestAnimationFrame(function () {
+                    requestAnimationFrame(function () {
+                        try {
+                            // Sử dụng POST Form hiện tại.
+                            // Giữ nguyên Anti-Forgery Token.
+                            // AccountController chịu trách nhiệm xác thực,
+                            // kiểm tra phân quyền và điều hướng.
+                            HTMLFormElement.prototype.submit.call(
+                                loginForm
+                            );
+                        } catch (error) {
+                            anLoading();
+                            console.error(
+                                'Không thể gửi yêu cầu đăng nhập:',
+                                error
+                            );
+                            hienThiLoiKetNoi();
+                        }
+                    });
+                });
+            });
+            // ==================================================
+            // 6. XỬ LÝ LỖI KẾT NỐI CƠ SỞ DỮ LIỆU
+            // ==================================================
+            const canHienThiLoiKetNoi =
+                @showDbTimeoutModal.ToString().ToLowerInvariant();
+            const dbTimeoutModal = document.getElementById(
+                'dbTimeoutErrorModal'
+            );
+            const dbTimeoutRetryBtn = document.getElementById(
+                'dbTimeoutRetryBtn'
+            );
+            // 6.1. Hiển thị thông báo lỗi kết nối.
+            function hienThiLoiKetNoi() {
+                anLoading();
+                // Ưu tiên sử dụng Popup dùng chung nếu tồn tại.
+                if (dbTimeoutModal &&
+                    typeof bootstrap !== 'undefined' &&
+                    typeof bootstrap.Modal !== 'undefined') {
+                    bootstrap.Modal
+                        .getOrCreateInstance(dbTimeoutModal)
+                        .show();
+                    return;
+                }
+                // Sử dụng thông báo dự phòng nếu Popup chưa tồn tại.
+                dbTimeoutFallback.hidden = false;
+            }
+            // 6.2. Thử đăng nhập lại.
+            function thuLaiDangNhap() {
+                if (dangDangNhap) {
+                    return;
+                }
+                dbTimeoutFallback.hidden = true;
+                // Đóng Popup trước khi thực hiện đăng nhập lại.
+                if (dbTimeoutModal &&
+                    typeof bootstrap !== 'undefined') {
+                    const modal = bootstrap.Modal.getInstance(
+                        dbTimeoutModal
+                    );
+                    if (modal &&
+                        dbTimeoutModal.classList.contains('show')) {
+                        dbTimeoutModal.addEventListener(
+                            'hidden.bs.modal',
+                            function () {
+                                loginForm.requestSubmit();
+                            },
+                            { once: true }
+                        );
+                        modal.hide();
+                        return;
+                    }
+                }
+                // requestSubmit() giúp chạy lại Validate và Loading.
+                loginForm.requestSubmit();
+            }
+            // 6.3. Sự kiện nút Thử lại của Shared Popup.
+            if (dbTimeoutRetryBtn) {
+                dbTimeoutRetryBtn.addEventListener(
+                    'click',
+                    thuLaiDangNhap
+                );
+            }
+            // 6.4. Sự kiện nút Thử lại của thông báo dự phòng.
+            document.getElementById('loginDbFallbackRetry')
+                .addEventListener(
+                    'click',
+                    thuLaiDangNhap
+                );
+            // 6.5. Đóng thông báo dự phòng.
+            document.getElementById('loginDbFallbackClose')
+                .addEventListener('click', function () {
+                    dbTimeoutFallback.hidden = true;
+                });
+            // ==================================================
+            // 7. KHỞI TẠO MÀN HÌNH ĐĂNG NHẬP
+            // ==================================================
+            function khoiTaoDangNhap() {
+                // Khôi phục trạng thái giao diện.
+                anLoading();
+                hienThiMatKhau(false);
+                // Hiển thị lỗi kết nối do Server trả về.
+                if (canHienThiLoiKetNoi) {
+                    hienThiLoiKetNoi();
+                }
+            }
+            // Khởi tạo sau khi DOM được tải.
+            if (document.readyState === 'loading') {
+                document.addEventListener(
+                    'DOMContentLoaded',
+                    khoiTaoDangNhap,
+                    { once: true }
+                );
+            } else {
+                khoiTaoDangNhap();
+            }
+            // ==================================================
+            // 8. KHÔI PHỤC KHI QUAY LẠI TRANG
+            // ==================================================
+            // Tránh trường hợp trình duyệt khôi phục trang từ Cache
+            // nhưng Loading vẫn hiển thị và nút đăng nhập bị khóa.
+            window.addEventListener('pageshow', function () {
+                anLoading();
+                hienThiMatKhau(false);
+            });
+        })();
     </script>
 }

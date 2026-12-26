@@ -1,0 +1,34 @@
+--- a/MiniMart.Web/Controllers/DonHangController.cs
++++ b/MiniMart.Web/Controllers/DonHangController.cs
+@@ -412,7 +412,12 @@
+ 
+                 decimal tongChiTietThanhToan = dsThanhToan.Sum(ct => ct.SoTienThanhToan);
+ 
+-                if (dsThanhToan.Count == 0 || tongChiTietThanhToan != tongTien)
++                decimal tienMat = dsThanhToan.Where(ct => ct.MaPTTT == "TIENMAT")
++                    .Sum(ct => ct.SoTienThanhToan);
++                decimal tienThua = tongChiTietThanhToan - tongTien;
++                if (!dsThanhToan.Any(ct => ct.MaPTTT == "COD" && ct.SoTienThanhToan > 0)
++                    || dsThanhToan.Any(ct => ct.SoTienThanhToan <= 0)
++                    || tienThua < 0 || tienThua > tienMat)
+                 {
+                     TempData["ErrorMessage"] = "Thông tin thanh toán COD chưa đầy đủ hoặc không khớp với tổng tiền đơn hàng.";
+                     return RedirectToAction(nameof(Details), new { id });
+@@ -420,9 +425,14 @@
+ 
+                 // 7.6. Cập nhật trạng thái và thời gian hoàn thành
+                 hoaDon.TrangThai = 1;
+-                hoaDon.NgayHoanThanh = DateTime.SpecifyKind(DateTime.Now, DateTimeKind.Unspecified);
+-                hoaDon.TongTienThanhToan = tongTien;
+-                hoaDon.TienThua = 0;
++                hoaDon.NgayHoanThanh = DateTime.SpecifyKind(DateTime.UtcNow.AddHours(7), DateTimeKind.Unspecified);
++                hoaDon.TongTienThanhToan = tongChiTietThanhToan;
++                hoaDon.TienThua = tienThua;
++                var sanPhamDaGiao = await _context.ChiTietHoaDons
++                    .Where(ct => ct.MaHD == hoaDon.MaHD && ct.TrangThai == 0)
++                    .ToListAsync(cancellationToken);
++                foreach (var ct in sanPhamDaGiao) ct.TrangThai = 1;
++                // PostgreSQL đối soát điểm khi HOADON chuyển trạng thái.
+ 
+                 // 7.7. Ghi nhận doanh thu vào ca bán hàng gốc (kể cả ca đã đóng)
+                 hoaDon.CaBanHangNavigation.TongTienBan += tongTien;

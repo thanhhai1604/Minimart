@@ -7,41 +7,46 @@
 }
 
 <style>
-    /* ===== Menu trái: màu khi chọn ===== */
+    /* ===== 1. Menu trái: màu khi chọn ===== */
     #roleTabList .list-group-item {
         color: #495057;
         background-color: transparent;
         transition: background-color .15s, color .15s;
     }
+
     #roleTabList .list-group-item:hover {
         background-color: #f1f8f4;
         color: #198754;
     }
+
     #roleTabList .list-group-item.active {
         background-color: #e8f5e9;
         color: #146c43;
         box-shadow: inset 4px 0 0 #198754;
     }
+
     #roleTabList .list-group-item.active i {
         color: #198754 !important;
     }
 
-    /* ===== Tab nền tảng (Back Office / POS) ===== */
+    /* ===== 2. Tab nền tảng (Back Office / POS) ===== */
     #platformTab .nav-link {
         color: #495057;
         background-color: #f1f3f5;
     }
+
     #platformTab .nav-link:hover {
         background-color: #e8f5e9;
         color: #198754 !important;
     }
+
     #platformTab .nav-link.active,
     #platformTab .nav-link.active:hover {
         background-color: #198754;
         color: #ffffff !important;
     }
 
-    /* ===== Giới hạn chiều cao TreeView (~30 dòng) có scrollbar riêng ===== */
+    /* ===== 3. Giới hạn chiều cao TreeView ===== */
     .treeview-scroll-box {
         max-height: 450px;
         overflow-y: auto;
@@ -56,7 +61,7 @@
     <form asp-action="Create" method="post" id="vaiTroForm">
         @Html.AntiForgeryToken()
 
-        <!-- Tiêu đề và nút Quay lại -->
+        <!-- 1. Tiêu đề và nút Quay lại -->
         <div class="d-flex justify-content-between align-items-center mb-3">
             <div>
                 <h3 class="fw-bold mb-0 text-success" style="color: #198754 !important;">
@@ -65,7 +70,6 @@
                 <p class="text-success fw-bold small mb-0">Thiết lập thông tin vai trò và phân quyền hệ thống</p>
             </div>
             <div class="d-flex gap-2">
-                <!-- Nút Xóa nhập liệu kích hoạt Popup số 5 từ Layout chung -->
                 <button type="button" class="btn btn-outline-secondary fw-semibold shadow-sm" id="btnXoaNhapLieu">
                     <i class="bi bi-eraser me-1"></i> Xóa nhập liệu
                 </button>
@@ -77,7 +81,7 @@
         <hr />
 
         <div class="row">
-            <!-- LEFT SIDE PANEL -->
+            <!-- 2. Menu bên trái -->
             <div class="col-md-3 mb-4">
                 <div class="card border-0 shadow-sm rounded-3">
                     <div class="card-body p-2">
@@ -93,32 +97,40 @@
                 </div>
             </div>
 
-            <!-- RIGHT CONTENT AREA -->
+            <!-- 3. Nội dung bên phải -->
             <div class="col-md-9">
                 <div class="tab-content">
 
-                    <!-- TAB 1: THÔNG TIN VAI TRÒ -->
+                    <!-- 3.1. Tab thông tin vai trò -->
                     <div class="tab-pane fade show active" id="content-thong-tin" role="tabpanel">
                         <div class="card border-0 shadow-sm rounded-3 mb-4">
                             <div class="card-header bg-white py-3 border-0">
-                                <h5 class="fw-bold text-dark mb-0"><i class="bi bi-card-text me-2 text-success"></i> Thông tin chung</h5>
+                                <h5 class="fw-bold text-dark mb-0">
+                                    <i class="bi bi-card-text me-2 text-success"></i> Thông tin chung
+                                </h5>
                             </div>
                             <div class="card-body px-4 pb-4 pt-0">
                                 <div class="row">
                                     <div class="col-md-6 mb-3">
-                                        <label asp-for="MaVaiTro" class="form-label fw-semibold small text-secondary">Mã Vai Trò <span class="text-danger">*</span></label>
+                                        <label asp-for="MaVaiTro" class="form-label fw-semibold small text-secondary">
+                                            Mã Vai Trò <span class="text-danger">*</span>
+                                        </label>
                                         <input asp-for="MaVaiTro" class="form-control bg-light" placeholder="Nhập mã vai trò (VD: VT_QL)..." autocomplete="off" />
                                         <span asp-validation-for="MaVaiTro" class="text-danger small"></span>
                                     </div>
                                     <div class="col-md-6 mb-3">
-                                        <label asp-for="TenVaiTro" class="form-label fw-semibold small text-secondary">Tên Vai Trò <span class="text-danger">*</span></label>
+                                        <label asp-for="TenVaiTro" class="form-label fw-semibold small text-secondary">
+                                            Tên Vai Trò <span class="text-danger">*</span>
+                                        </label>
                                         <input asp-for="TenVaiTro" class="form-control bg-light" placeholder="Nhập tên vai trò..." autocomplete="off" />
                                         <span asp-validation-for="TenVaiTro" class="text-danger small"></span>
                                     </div>
                                 </div>
                                 <div class="row">
                                     <div class="col-md-12 mb-2">
-                                        <label asp-for="MoTa" class="form-label fw-semibold small text-secondary">Mô Tả Vai Trò</label>
+                                        <label asp-for="MoTa" class="form-label fw-semibold small text-secondary">
+                                            Mô Tả Vai Trò
+                                        </label>
                                         <textarea asp-for="MoTa" class="form-control bg-light" rows="3" placeholder="Nhập mô tả chi tiết về chức năng, quyền hạn của vai trò này..."></textarea>
                                     </div>
                                 </div>
@@ -126,7 +138,7 @@
                         </div>
                     </div>
 
-                    <!-- TAB 2: PHÂN QUYỀN VAI TRÒ -->
+                    <!-- 3.2. Tab phân quyền vai trò -->
                     <div class="tab-pane fade" id="content-phan-quyen" role="tabpanel">
                         <div class="card border-0 shadow-sm rounded-3 mb-4">
                             <div class="card-header bg-white py-3 border-0">
@@ -143,16 +155,16 @@
                                     </li>
                                 </ul>
                             </div>
+
                             <div class="card-body px-4 pb-4">
                                 <div class="tab-content" id="platformTabContent">
 
-                                    <!-- TAB PANE BACK OFFICE -->
+                                    <!-- 3.2.1. Phân quyền Back Office -->
                                     <div class="tab-pane fade show active" id="backoffice-pane" role="tabpanel">
                                         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                                             <div class="alert alert-light border small text-muted mb-0 py-2">
                                                 <i class="bi bi-info-circle text-primary me-1"></i> Tích chọn các quyền hạn cho phép nền tảng Back Office.
                                             </div>
-                                            <!-- Cụm nút điều khiển tách biệt cho Back Office -->
                                             <div class="d-flex align-items-center gap-2">
                                                 <div class="btn-group btn-group-sm shadow-sm" role="group">
                                                     <button type="button" class="btn btn-outline-success fw-semibold" id="btnSelectAllWeb">
@@ -163,7 +175,8 @@
                                                     </button>
                                                 </div>
                                                 <button type="button" class="btn btn-outline-dark btn-sm fw-semibold shadow-sm px-3" id="btnToggleExpandWeb" title="Thu gọn / Mở rộng">
-                                                    <i class="bi bi-arrows-expand me-1" id="iconExpandWeb"></i> <span id="textExpandWeb">Mở rộng</span>
+                                                    <i class="bi bi-arrows-collapse me-1" id="iconExpandWeb"></i>
+                                                    <span id="textExpandWeb">Thu gọn</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -172,13 +185,12 @@
                                         </div>
                                     </div>
 
-                                    <!-- TAB PANE POS -->
+                                    <!-- 3.2.2. Phân quyền POS -->
                                     <div class="tab-pane fade" id="pos-pane" role="tabpanel">
                                         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                                             <div class="alert alert-light border small text-muted mb-0 py-2">
                                                 <i class="bi bi-info-circle text-primary me-1"></i> Tích chọn các quyền hạn cho phép nền tảng POS bán hàng.
                                             </div>
-                                            <!-- Cụm nút điều khiển tách biệt cho POS -->
                                             <div class="d-flex align-items-center gap-2">
                                                 <div class="btn-group btn-group-sm shadow-sm" role="group">
                                                     <button type="button" class="btn btn-outline-success fw-semibold" id="btnSelectAllPos">
@@ -189,7 +201,8 @@
                                                     </button>
                                                 </div>
                                                 <button type="button" class="btn btn-outline-dark btn-sm fw-semibold shadow-sm px-3" id="btnToggleExpandPos" title="Thu gọn / Mở rộng">
-                                                    <i class="bi bi-arrows-expand me-1" id="iconExpandPos"></i> <span id="textExpandPos">Mở rộng</span>
+                                                    <i class="bi bi-arrows-collapse me-1" id="iconExpandPos"></i>
+                                                    <span id="textExpandPos">Thu gọn</span>
                                                 </button>
                                             </div>
                                         </div>
@@ -205,7 +218,7 @@
 
                 </div>
 
-                <!-- CTA BUTTON BAR -->
+                <!-- 4. Thanh nút chức năng -->
                 <div class="card border-0 shadow-sm rounded-3 mb-5">
                     <div class="card-body d-flex justify-content-end align-items-center py-3">
                         <button type="submit" class="btn btn-success px-4 fw-bold shadow-sm">
@@ -213,7 +226,6 @@
                         </button>
                     </div>
                 </div>
-
             </div>
         </div>
     </form>
@@ -222,62 +234,170 @@
 @section Scripts {
     <script>
         $(document).ready(function () {
-            // Lấy instance của Popup số 5 từ Layout chung (id="clearFormConfirmModal")
-            var clearModal = bootstrap.Modal.getOrCreateInstance(document.getElementById('clearFormConfirmModal'));
+            const $form = $('#vaiTroForm');
+            const quyenMacDinh = ['WEB_HETHONG', 'WEB_HT_TAIKHOAN'];
 
-            // Khi bấm nút "Xóa nhập liệu" ở trang Create thì bật Modal từ Layout lên
-            $('#btnXoaNhapLieu').on('click', function () {
-                clearModal.show();
-            });
+            // ==========================================================
+            // 1. BẢO TOÀN HAI QUYỀN MẶC ĐỊNH
+            // ==========================================================
+            function baoToanQuyenMacDinh() {
+                quyenMacDinh.forEach(function (maPQ) {
+                    const $checkbox = $form.find('input[type="checkbox"][name="SelectedQuyenIds"]').filter(function () {
+                        return this.value === maPQ;
+                    });
 
-            // Khi người dùng bấm nút xác nhận "Xóa nhập liệu" trên Modal chung
-            $('#clearFormConfirmOk').on('click', function () {
-                clearModal.hide();
-                var $form = $('#vaiTroForm');
-                $form.find('input[type="text"], textarea').val('');
-                $form.find('input[type="checkbox"]').prop('checked', false);
-                $form.find('.text-danger.field-validation-error').empty();
-                $form.find('.input-validation-error').removeClass('input-validation-error');
-                bootstrap.Tab.getOrCreateInstance(document.getElementById('tab-thong-tin')).show();
-                $form.find('input[name="MaVaiTro"]').trigger('focus');
-            });
+                    // Luôn chọn và khóa quyền mặc định.
+                    $checkbox.prop('checked', true)
+                        .prop('disabled', true)
+                        .prop('indeterminate', false)
+                        .attr('data-quyen-mac-dinh', 'true');
 
-            // Chọn tất cả / Bỏ chọn độc lập cho từng tab TreeView
+                    // Checkbox disabled không được gửi khi submit.
+                    // Bổ sung hidden input nếu Partial chưa tạo.
+                    const $hidden = $form.find('input[type="hidden"][name="SelectedQuyenIds"]').filter(function () {
+                        return this.value === maPQ;
+                    });
+
+                    if ($hidden.length === 0) {
+                        $('<input>', {
+                            type: 'hidden',
+                            name: 'SelectedQuyenIds',
+                            value: maPQ
+                        }).appendTo($form);
+                    }
+                });
+            }
+
+            // Khóa hai quyền mặc định khi tải trang.
+            baoToanQuyenMacDinh();
+
+            // ==========================================================
+            // 2. XÓA NHẬP LIỆU
+            // ==========================================================
+            const clearModalEl = document.getElementById('clearFormConfirmModal');
+
+            if (clearModalEl) {
+                const clearModal = bootstrap.Modal.getOrCreateInstance(clearModalEl);
+
+                $('#btnXoaNhapLieu').on('click', function () {
+                    clearModal.show();
+                });
+
+                $('#clearFormConfirmOk').on('click', function () {
+                    clearModal.hide();
+
+                    // Xóa thông tin nhập liệu.
+                    $form.find('input[type="text"], textarea').val('');
+
+                    // Bỏ chọn các quyền thông thường.
+                    $form.find('input[type="checkbox"]:not(:disabled)')
+                        .prop('checked', false)
+                        .prop('indeterminate', false);
+
+                    // Giữ lại hai quyền mặc định.
+                    baoToanQuyenMacDinh();
+
+                    // Xóa thông báo validation.
+                    $form.find('.text-danger.field-validation-error').empty();
+                    $form.find('.input-validation-error').removeClass('input-validation-error');
+
+                    // Quay về tab thông tin vai trò.
+                    bootstrap.Tab.getOrCreateInstance(document.getElementById('tab-thong-tin')).show();
+                    $form.find('input[name="MaVaiTro"]').trigger('focus');
+                });
+            }
+
+            // ==========================================================
+            // 3. CHỌN TẤT CẢ / BỎ CHỌN QUYỀN
+            // ==========================================================
+            function chonPhanQuyen(paneId, trangThai) {
+                $(paneId).find('input[type="checkbox"]:not(:disabled)')
+                    .prop('checked', trangThai)
+                    .prop('indeterminate', false);
+
+                baoToanQuyenMacDinh();
+            }
+
+            // Phân quyền Back Office.
             $('#btnSelectAllWeb').on('click', function () {
-                $('#backoffice-pane input[type="checkbox"]').prop('checked', true).trigger('change');
+                chonPhanQuyen('#backoffice-pane', true);
             });
+
             $('#btnDeselectAllWeb').on('click', function () {
-                $('#backoffice-pane input[type="checkbox"]').prop('checked', false).trigger('change');
+                chonPhanQuyen('#backoffice-pane', false);
             });
 
+            // Phân quyền POS.
             $('#btnSelectAllPos').on('click', function () {
-                $('#pos-pane input[type="checkbox"]').prop('checked', true).trigger('change');
-            });
-            $('#btnDeselectAllPos').on('click', function () {
-                $('#pos-pane input[type="checkbox"]').prop('checked', false).trigger('change');
+                chonPhanQuyen('#pos-pane', true);
             });
 
-            // Toggle Expand / Collapse độc lập
+            $('#btnDeselectAllPos').on('click', function () {
+                chonPhanQuyen('#pos-pane', false);
+            });
+
+            // ==========================================================
+            // 4. THU GỌN / MỞ RỘNG TỪNG NHÁNH PHÂN QUYỀN
+            // ==========================================================
+            $(document).on('click', '.btn-node-toggle', function () {
+                const targetSelector = $(this).data('target');
+                const $target = $(targetSelector);
+                const $icon = $(this).find('i');
+
+                if ($target.is(':visible')) {
+                    $target.hide();
+                    $icon.removeClass('bi-caret-down-fill').addClass('bi-caret-right-fill');
+                } else {
+                    $target.show();
+                    $icon.removeClass('bi-caret-right-fill').addClass('bi-caret-down-fill');
+                }
+            });
+
+            // ==========================================================
+            // 5. THU GỌN / MỞ RỘNG TOÀN BỘ CÂY PHÂN QUYỀN
+            // ==========================================================
             function setupToggleExpand(btnId, boxId, iconId, textId) {
                 let isExpanded = true;
+                const $box = $(boxId);
 
-                $(btnId).on('click', function () {
-                    isExpanded = !isExpanded;
-                    let $box = $(boxId);
+                function applyState() {
                     if (isExpanded) {
-                        $box.find('.collapse, .submenu, ul').addClass('show show-sub').css('display', 'block');
+                        $box.find('.pos-child-group').show();
+                        $box.find('.btn-node-toggle i').removeClass('bi-caret-right-fill').addClass('bi-caret-down-fill');
                         $(iconId).removeClass('bi-arrows-expand').addClass('bi-arrows-collapse');
                         $(textId).text('Thu gọn');
                     } else {
-                        $box.find('.collapse, .submenu, ul').removeClass('show show-sub').css('display', 'none');
+                        $box.find('.pos-child-group').hide();
+                        $box.find('.btn-node-toggle i').removeClass('bi-caret-down-fill').addClass('bi-caret-right-fill');
                         $(iconId).removeClass('bi-arrows-collapse').addClass('bi-arrows-expand');
                         $(textId).text('Mở rộng');
                     }
+                }
+
+                applyState();
+
+                $(btnId).on('click', function () {
+                    isExpanded = !isExpanded;
+                    applyState();
                 });
             }
 
             setupToggleExpand('#btnToggleExpandWeb', '#treeBoxWeb', '#iconExpandWeb', '#textExpandWeb');
             setupToggleExpand('#btnToggleExpandPos', '#treeBoxPos', '#iconExpandPos', '#textExpandPos');
+
+            // ==========================================================
+            // 6. BẢO TOÀN QUYỀN MẶC ĐỊNH KHI THAY ĐỔI
+            // ==========================================================
+            $form.on('change', 'input[type="checkbox"]', function () {
+                baoToanQuyenMacDinh();
+            });
+
+            // ==========================================================
+            // 7. BẢO TOÀN QUYỀN MẶC ĐỊNH TRƯỚC KHI LƯU
+            // ==========================================================
+            $form.on('submit', function () {
+                baoToanQuyenMacDinh();
+            });
         });
     </script>
 }

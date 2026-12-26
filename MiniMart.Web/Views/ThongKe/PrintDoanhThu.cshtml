@@ -1,0 +1,917 @@
+﻿@model MiniMart.Web.DTOs.ThongKeDoanhThuDTO
+@using System.Globalization
+
+@{
+    Layout = null;
+    ViewData["Title"] = "In báo cáo thống kê doanh thu";
+
+    var thoiGianLapBaoCao = DateTime.UtcNow.AddHours(7);
+    var vanHoa = CultureInfo.GetCultureInfo("vi-VN");
+
+    string DinhDangTien(decimal giaTri) => giaTri.ToString("N0", vanHoa);
+    string DinhDangSo(int giaTri) => giaTri.ToString("N0", vanHoa);
+
+    var tenCachThongKe = Model.BoLoc.ThongKeTheo switch
+    {
+        "NGAY" => "Theo ngày",
+        "THANG" => "Theo tháng",
+        "QUY" => "Theo quý",
+        "NAM" => "Theo năm",
+        _ => "Theo ngày"
+    };
+
+    var tenCotThoiGian = Model.BoLoc.ThongKeTheo switch
+    {
+        "NGAY" => "Ngày",
+        "THANG" => "Tháng",
+        "QUY" => "Quý",
+        "NAM" => "Năm",
+        _ => "Ngày"
+    };
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MiniMart</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <style>
+        /* ==================================================
+           1. THIẾT LẬP CHUNG
+           ================================================== */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #e9ecef;
+            color: #000;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            line-height: 1.4;
+        }
+
+        /* ==================================================
+           2. THANH CÔNG CỤ
+           ================================================== */
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 25px;
+            background: #fff;
+            border-bottom: 1px solid #d6d6d6;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, .08);
+            font-family: Arial, sans-serif;
+        }
+
+        .toolbar-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #198754;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toolbar-button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border: 1px solid;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color .15s, color .15s;
+        }
+
+        .toolbar-button svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        .btn-print {
+            background: #198754;
+            border-color: #198754;
+            color: #fff;
+        }
+
+        .btn-print:hover {
+            background: #157347;
+            border-color: #157347;
+        }
+
+        .btn-close-print {
+            background: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+        }
+
+        .btn-close-print:hover {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        /* ==================================================
+           3. KHỔ GIẤY A4
+           ================================================== */
+        .print-container {
+            padding: 25px 15px;
+            overflow-x: auto;
+        }
+
+        .print-paper {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 15mm;
+            background: #fff;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+        }
+
+        /* ==================================================
+           4. THÔNG TIN ĐẦU BÁO CÁO
+           ================================================== */
+        .report-header {
+            padding-bottom: 12px;
+            border-bottom: 1px solid #000;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 18px;
+        }
+
+        .brand-name {
+            margin: 0;
+            color: #198754;
+            font-family: Arial, sans-serif;
+            font-size: 25pt;
+            font-weight: 700;
+        }
+
+        .brand-description {
+            margin-top: 2px;
+            font-size: 10pt;
+            color: #555;
+        }
+
+        .report-title {
+            margin: 22px 0 5px;
+            font-size: 17pt;
+            line-height: 1.4;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .report-subtitle {
+            margin-bottom: 20px;
+            font-size: 12pt;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .report-information {
+            width: 100%;
+            margin-bottom: 20px;
+            border: 1px solid #000;
+            border-collapse: collapse;
+            break-inside: avoid;
+        }
+
+        .report-information td {
+            padding: 5px 10px;
+            vertical-align: top;
+        }
+
+        .report-information .info-label {
+            width: 205px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        /* ==================================================
+           5. TIÊU ĐỀ CÁC PHẦN
+           ================================================== */
+        .section-title {
+            margin: 20px 0 9px;
+            font-size: 12pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        .unit-text {
+            margin-bottom: 5px;
+            text-align: right;
+            font-size: 10pt;
+            font-style: italic;
+        }
+
+        /* ==================================================
+           6. ĐỊNH DẠNG BẢNG
+           ================================================== */
+        .report-table {
+            width: 100%;
+            margin-bottom: 15px;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 11pt;
+        }
+
+        .report-table th,
+        .report-table td {
+            border: 1px solid #777;
+            padding: 6px 7px;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+        }
+
+        .report-table thead th {
+            background: #e9f2ec;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .report-table tbody tr {
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .report-table .text-left {
+            text-align: left;
+        }
+
+        .report-table .text-center {
+            text-align: center;
+        }
+
+        .report-table .text-right {
+            text-align: right;
+        }
+
+        .report-table .total-row td {
+            background: #e9f2ec;
+            font-weight: 700;
+        }
+
+        .report-table .group-row td {
+            background: #f1f1f1;
+            font-weight: 700;
+        }
+
+        .report-table .indent-label {
+            padding-left: 20px;
+        }
+
+        .report-table .empty-row td {
+            padding: 15px 8px;
+            text-align: center;
+            font-style: italic;
+            color: #666;
+        }
+
+        /* ==================================================
+           7. BẢNG TỔNG HỢP
+           ================================================== */
+        .summary-table .col-stt {
+            width: 9%;
+        }
+
+        .summary-table .col-noidung {
+            width: 61%;
+        }
+
+        .summary-table .col-giatri {
+            width: 30%;
+        }
+
+        .summary-table .main-value td {
+            font-size: 12pt;
+            font-weight: 700;
+        }
+
+        /* ==================================================
+           8. BẢNG CHI TIẾT THUẾ
+           ================================================== */
+        .tax-table {
+            font-size: 10.5pt;
+        }
+
+        .tax-table .col-thue {
+            width: 25%;
+        }
+
+        .tax-table .col-thuesuat {
+            width: 12%;
+        }
+
+        .tax-table .col-tienthue {
+            width: 21%;
+        }
+
+        /* ==================================================
+           9. BẢNG CHI TIẾT DOANH THU
+           ================================================== */
+        .detail-table {
+            font-size: 10pt;
+        }
+
+        .detail-table th,
+        .detail-table td {
+            padding: 6px 4px;
+        }
+
+        .detail-table .col-thoigian {
+            width: 16%;
+        }
+
+        .detail-table .col-sodon {
+            width: 8%;
+        }
+
+        .detail-table .col-tien {
+            width: 15.2%;
+        }
+
+        .detail-table .total-row td {
+            font-size: 11pt;
+            font-weight: 700;
+        }
+
+        /* ==================================================
+           10. KHU VỰC CHỮ KÝ
+           ================================================== */
+        .signature-section {
+            margin-top: 25px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .signature-date {
+            text-align: right;
+            font-style: italic;
+            margin-bottom: 12px;
+        }
+
+        .signature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            text-align: center;
+        }
+
+        .signature-title {
+            font-size: 12pt;
+            font-weight: 700;
+        }
+
+        .signature-description {
+            font-size: 11pt;
+            font-style: italic;
+        }
+
+        .signature-space {
+            height: 75px;
+        }
+
+        .signature-name {
+            font-weight: 700;
+            font-size: 12pt;
+        }
+
+        /* ==================================================
+           11. THIẾT LẬP KHI IN
+           ================================================== */
+        @@page {
+            size: A4 portrait;
+            margin: 15mm;
+
+            @@bottom-center {
+                content: "Trang " counter(page) " / " counter(pages);
+                font-family: "Times New Roman", Times, serif;
+                font-size: 10pt;
+            }
+        }
+
+        @@media print {
+            html,
+            body {
+                width: auto;
+                height: auto;
+                margin: 0;
+                padding: 0;
+                background: #fff;
+                font-family: "Times New Roman", Times, serif;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .print-toolbar {
+                display: none !important;
+            }
+
+            .print-container {
+                margin: 0;
+                padding: 0;
+                overflow: visible;
+            }
+
+            .print-paper {
+                width: 100%;
+                min-height: 0;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border: none;
+            }
+
+            .report-table thead {
+                display: table-header-group;
+            }
+
+            .report-table tbody {
+                display: table-row-group;
+            }
+
+            .report-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .section-title {
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .signature-section {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .report-header {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ==================================================
+         1. THANH CÔNG CỤ IN BÁO CÁO
+         ================================================== -->
+    <div class="print-toolbar">
+        <div class="toolbar-actions">
+            <button type="button" class="toolbar-button btn-print" onclick="inBaoCao()">In báo cáo</button>
+            <button type="button" class="toolbar-button btn-close-print" onclick="dongBaoCao()">Đóng</button>
+            <span style="font-size: 12px; color: #666;">A4 - Portrait (210 × 297 mm)</span>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         2. NỘI DUNG BÁO CÁO KHỔ A4
+         ================================================== -->
+    <main class="print-container">
+        <article class="print-paper">
+
+            <!-- 2.1. Thông tin thương hiệu -->
+            <header class="report-header">
+                <img src="~/Images/Branding/Minimart_Back Office_Logo_2.png" alt="MiniMart Back Office" style="width: 34mm; height: auto; filter: grayscale(100%);" />
+                <div style="flex: 1;">
+                    @if (Model.BoLoc.MaST == "ALL")
+                    {
+                        <strong style="font-size: 14pt;">HỆ THỐNG QUẢN LÝ SIÊU THỊ MINIMART</strong>
+                    }
+                    else
+                    {
+                        <strong style="font-size: 14pt;">@Model.TenSieuThi.ToUpperInvariant()</strong>
+                        <div>Điện thoại: @ViewBag.DienThoaiSieuThi</div>
+                        <div>Địa chỉ: @ViewBag.DiaChiSieuThi</div>
+                    }
+                </div>
+            </header>
+
+            <!-- 2.2. Tiêu đề báo cáo -->
+            <h1 class="report-title">
+                BÁO CÁO THỐNG KÊ DOANH THU TỔNG HỢP
+            </h1>
+
+            <div class="report-subtitle">
+                Từ ngày @Model.BoLoc.TuNgay.ToString("dd/MM/yyyy")
+                đến ngày @Model.BoLoc.DenNgay.ToString("dd/MM/yyyy")
+            </div>
+
+            <!-- 2.3. Thông tin thống kê -->
+            <h2 class="section-title">I. THÔNG TIN CHUNG</h2>
+            <table class="report-information">
+                <tbody>
+                    <tr>
+                        <td class="info-label">Siêu thị:</td>
+                        <td>@Model.TenSieuThi</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Thiết bị POS:</td>
+                        <td>@Model.TenPOS</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Đơn vị tiền tệ:</td>
+                        <td>VNĐ</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Dữ liệu thống kê đến:</td>
+                        <td>
+                            @(Model.ThoiGianThongKe.ToString("HH:mm:ss 'ngày' dd/MM/yyyy"))
+                        </td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Thời gian lập báo cáo:</td>
+                        <td>@(thoiGianLapBaoCao.ToString("HH:mm:ss 'ngày' dd/MM/yyyy"))</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Người lập báo cáo:</td>
+                        <td>@Model.NguoiLapBaoCao</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================================================
+                 3. TỔNG HỢP DOANH THU
+                 ================================================== -->
+            <h2 class="section-title">
+                II. TỔNG HỢP DOANH THU
+            </h2>
+
+
+            <table class="report-table summary-table">
+                <colgroup>
+                    <col class="col-stt" />
+                    <col class="col-noidung" />
+                    <col class="col-giatri" />
+                </colgroup>
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Nội dung</th>
+                        <th>Giá trị</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <!-- 3.1. Doanh thu -->
+                    <tr class="group-row">
+                        <td class="text-center">1</td>
+                        <td colspan="2">DOANH THU</td>
+                    </tr>
+
+                    <tr class="main-value">
+                        <td class="text-center">1.1</td>
+                        <td class="indent-label">Doanh thu thuần</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.DoanhThu.DoanhThuThuan)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">1.2</td>
+                        <td class="indent-label">Doanh thu trước thuế</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.DoanhThu.DoanhThuTruocThue)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">1.3</td>
+                        <td class="indent-label">Tiền thuế</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.DoanhThu.TienThue)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">1.4</td>
+                        <td class="indent-label">Giá trị đơn hàng trung bình</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.DoanhThu.GiaTriDonHangTrungBinh)
+                        </td>
+                    </tr>
+
+                    <!-- 3.2. Bán hàng -->
+                    <tr class="group-row">
+                        <td class="text-center">2</td>
+                        <td colspan="2">BÁN HÀNG</td>
+                    </tr>
+
+                    <tr class="main-value">
+                        <td class="text-center">2.1</td>
+                        <td class="indent-label">Tổng tiền bán hàng</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.BanHang.TongTienBanHang)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">2.2</td>
+                        <td class="indent-label">Tiền hàng trước thuế</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.BanHang.TienTruocThue)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">2.3</td>
+                        <td class="indent-label">Tiền thuế bán hàng</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.BanHang.TienThue)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">2.4</td>
+                        <td class="indent-label">Số đơn hàng đã thanh toán</td>
+                        <td class="text-right">
+                            @DinhDangSo(Model.BanHang.SoDonHang)
+                        </td>
+                    </tr>
+
+                    <!-- 3.3. Trả hàng -->
+                    <tr class="group-row">
+                        <td class="text-center">3</td>
+                        <td colspan="2">TRẢ HÀNG</td>
+                    </tr>
+
+                    <tr class="main-value">
+                        <td class="text-center">3.1</td>
+                        <td class="indent-label">Tổng tiền trả hàng</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TraHang.TongTienTraHang)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">3.2</td>
+                        <td class="indent-label">Tiền hàng trả trước thuế</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TraHang.TienTruocThue)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">3.3</td>
+                        <td class="indent-label">Tiền thuế hoàn trả</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TraHang.TienThue)
+                        </td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">3.4</td>
+                        <td class="indent-label">Số phiếu trả hàng</td>
+                        <td class="text-right">
+                            @DinhDangSo(Model.TraHang.SoPhieuTraHang)
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================================================
+                 4. CHI TIẾT TIỀN THUẾ
+                 ================================================== -->
+            <h2 class="section-title">
+                III. CHI TIẾT TIỀN THUẾ
+            </h2>
+
+
+            <table class="report-table tax-table">
+                <colgroup>
+                    <col class="col-thue" />
+                    <col class="col-thuesuat" />
+                    <col class="col-tienthue" />
+                    <col class="col-tienthue" />
+                    <col class="col-tienthue" />
+                </colgroup>
+
+                <thead>
+                    <tr>
+                        <th>Loại thuế</th>
+                        <th>Thuế suất</th>
+                        <th>Thuế bán hàng</th>
+                        <th>Thuế trả hàng</th>
+                        <th>Thuế doanh thu</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.DoanhThu.ChiTietThue.Count > 0)
+                    {
+                        foreach (var thue in Model.DoanhThu.ChiTietThue)
+                        {
+                            <tr>
+                                <td class="text-left">
+                                    @thue.TenThue
+                                </td>
+                                <td class="text-center">
+                                    @(thue.ThueSuat.ToString("0.##", vanHoa))%
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(thue.TienThueBanHang)
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(thue.TienThueTraHang)
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(thue.TienThueDoanhThu)
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr class="empty-row">
+                            <td colspan="5">
+                                Không có dữ liệu tiền thuế trong kỳ thống kê.
+                            </td>
+                        </tr>
+                    }
+
+                    <tr class="total-row">
+                        <td colspan="2">TỔNG CỘNG</td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.BanHang.TienThue)
+                        </td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TraHang.TienThue)
+                        </td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.DoanhThu.TienThue)
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================================================
+                 5. THỐNG KÊ DOANH THU CHI TIẾT
+                 ================================================== -->
+            <h2 class="section-title">
+                IV. THỐNG KÊ DOANH THU CHI TIẾT @tenCachThongKe.ToUpperInvariant()
+            </h2>
+
+
+            <table class="report-table detail-table">
+                <colgroup>
+                    <col class="col-thoigian" />
+                    <col class="col-sodon" />
+                    <col class="col-tien" />
+                    <col class="col-tien" />
+                    <col class="col-tien" />
+                    <col class="col-tien" />
+                    <col class="col-tien" />
+                </colgroup>
+
+                <thead>
+                    <tr>
+                        <th>@tenCotThoiGian</th>
+                        <th>Số đơn</th>
+                        <th>Tiền bán hàng</th>
+                        <th>Tiền trả hàng</th>
+                        <th>DT trước thuế</th>
+                        <th>Tiền thuế</th>
+                        <th>Doanh thu thuần</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.ChiTiet.Count > 0)
+                    {
+                        foreach (var dong in Model.ChiTiet)
+                        {
+                            <tr>
+                                <td class="text-left">
+                                    @dong.KyThongKe
+                                </td>
+                                <td class="text-center">
+                                    @DinhDangSo(dong.SoDonHang)
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(dong.TienBanHang)
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(dong.TienTraHang)
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(dong.DoanhThuTruocThue)
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(dong.TienThue)
+                                </td>
+                                <td class="text-right">
+                                    @DinhDangTien(dong.DoanhThuThuan)
+                                </td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr class="empty-row">
+                            <td colspan="7">
+                                Không có dữ liệu trong kỳ thống kê.
+                            </td>
+                        </tr>
+                    }
+
+                    <tr class="total-row">
+                        <td class="text-left">TỔNG CỘNG</td>
+                        <td class="text-center">
+                            @DinhDangSo(Model.TongCong.SoDonHang)
+                        </td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TongCong.TienBanHang)
+                        </td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TongCong.TienTraHang)
+                        </td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TongCong.DoanhThuTruocThue)
+                        </td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TongCong.TienThue)
+                        </td>
+                        <td class="text-right">
+                            @DinhDangTien(Model.TongCong.DoanhThuThuan)
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================================================
+                 6. CHỮ KÝ XÁC NHẬN
+                 ================================================== -->
+            <section class="signature-section">
+                <div class="signature-date">
+                    ................., ngày .... tháng .... năm ........
+                </div>
+
+                <div class="signature-grid">
+                    <div>
+                        <div class="signature-title">
+                            NGƯỜI LẬP BÁO CÁO
+                        </div>
+                        <div class="signature-description">
+                            (Ký và ghi rõ họ tên)
+                        </div>
+                        <div class="signature-space"></div>
+                        <div class="signature-name">
+                            @Model.NguoiLapBaoCao
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="signature-title">
+                            NGƯỜI PHÊ DUYỆT
+                        </div>
+                        <div class="signature-description">
+                            (Ký và ghi rõ họ tên)
+                        </div>
+                        <div class="signature-space"></div>
+                    </div>
+                </div>
+            </section>
+        </article>
+    </main>
+
+    <script>
+        // 1. Mở hộp thoại in của trình duyệt
+        function inBaoCao() {
+            window.print();
+        }
+
+        // 2. Đóng trang xem trước báo cáo
+        function dongBaoCao() {
+            window.close();
+
+            setTimeout(function () {
+                if (!window.closed) {
+                    window.location.replace('@Url.Action("DoanhThu", "ThongKe")');
+                }
+            }, 200);
+        }
+    </script>
+</body>
+</html>

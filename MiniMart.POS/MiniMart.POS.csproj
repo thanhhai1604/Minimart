@@ -1,0 +1,37 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<!-- 1. CẤU HÌNH PROJECT -->
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net10.0-windows</TargetFramework>
+		<Nullable>enable</Nullable>
+		<UseWindowsForms>true</UseWindowsForms>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<ApplicationIcon>Assets\images\branding\MiniMart_POS.ico</ApplicationIcon>
+		<NoWarn>$(NoWarn);MSB3277</NoWarn>
+	</PropertyGroup>
+	<!-- 2. KHAI BÁO THƯ VIỆN -->
+	<ItemGroup>
+		<PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
+	</ItemGroup>
+	<!-- 3. LOẠI BỎ KHAI BÁO NONE MẶC ĐỊNH CỦA TÀI NGUYÊN -->
+	<ItemGroup>
+		<None Remove="Assets\**\*" />
+		<None Remove="OfflinePOS\**\*" />
+	</ItemGroup>
+	<!-- 4. ĐÓNG GÓI TOÀN BỘ TÀI NGUYÊN ASSETS -->
+	<ItemGroup>
+		<Content Include="Assets\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+		</Content>
+	</ItemGroup>
+	<!-- 5. ĐÓNG GÓI TOÀN BỘ GIAO DIỆN OFFLINE POS -->
+	<ItemGroup>
+		<Content Include="OfflinePOS\**\*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+			<CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+			<ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+		</Content>
+	</ItemGroup>
+</Project>

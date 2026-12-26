@@ -4,39 +4,46 @@ using Microsoft.EntityFrameworkCore;
 using MiniMart.Web.Data;
 using MiniMart.Web.Helpers;
 using MiniMart.Web.Models;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace MiniMart.Web.Controllers
 {
     public class DanhMucController(MiniMartDbContext context) : Controller
     {
-        private bool CheckPermission(string parentPermission, string childPermission = "")
+        // ==========================================================
+        // 1. KIỂM TRA PHÂN QUYỀN
+        // ==========================================================
+        private bool CoQuyen(string maPQ)
         {
-            var userPermissions = HttpContext.Session.GetString("UserPermissions") ?? "";
-            bool isAdmin = HttpContext.Session.GetString("ChucVu") == "Admin";
+            if (string.IsNullOrEmpty(HttpContext.Session.GetString("MaNV")))
+                return false;
 
-            bool hasPerm = isAdmin || userPermissions.Contains(parentPermission) || (!string.IsNullOrEmpty(childPermission) && userPermissions.Contains(childPermission));
+            var danhSachQuyen = HttpContext.Session.GetObjectFromJson<List<string>>("UserPermissions");
 
-            if (!hasPerm)
-            {
-                HttpContext.Session.SetString("ShowDirectLinkError", "true");
-            }
-            return hasPerm;
+            return danhSachQuyen != null
+                && danhSachQuyen.Contains("WEB")
+                && danhSachQuyen.Contains(maPQ);
         }
 
-        // 1. INDEX: Danh sách danh mục kèm số lượng sản phẩm
-        public async Task<IActionResult> Index()
+        // Chặn truy cập trực tiếp khi chưa đăng nhập hoặc không có quyền.
+        private IActionResult ChanDirectLink()
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
+            HttpContext.Session.SetString("ShowDirectLinkError", "true");
+
+            if (string.IsNullOrEmpty(HttpContext.Session.GetString("MaNV")))
                 return RedirectToAction("Login", "Account");
 
-            if (!CheckPermission("WEB_HH_DANHMUC", "WEB_HH_DM_XEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            return RedirectToAction("Profile", "Account");
+        }
 
-            // Dùng .Include để nạp danh sách sản phẩm giúp đếm chính xác số lượng
+        // ==========================================================
+        // 2. INDEX - DANH SÁCH DANH MỤC
+        // ==========================================================
+        public async Task<IActionResult> Index()
+        {
+            if (!CoQuyen("WEB_HH_DANHMUC"))
+                return ChanDirectLink();
+
+            // Nạp danh sách danh mục kèm sản phẩm để đếm số lượng.
             var danhMucs = await context.DanhMucs
                 .Include(dm => dm.SanPhams)
                 .ToListAsync();
@@ -44,31 +51,28 @@ namespace MiniMart.Web.Controllers
             return View(danhMucs);
         }
 
-        // 2. CREATE (GET): Hiển thị form thêm mới
+        // ==========================================================
+        // 3. CREATE - THÊM MỚI DANH MỤC
+        // ==========================================================
+        // 3.1. Hiển thị trang thêm mới (GET).
         [HttpGet]
         public IActionResult Create()
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
-                return RedirectToAction("Login", "Account");
-
-            if (!CheckPermission("WEB_HH_DM_THEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_DANHMUC") || !CoQuyen("WEB_HH_DM_THEM"))
+                return ChanDirectLink();
 
             return View();
         }
 
-        // CREATE (POST): Xử lý lưu dữ liệu thêm mới
+        // 3.2. Xử lý thêm mới (POST).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(DanhMuc danhMuc)
         {
-            if (!CheckPermission("WEB_HH_DM_THEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_DANHMUC") || !CoQuyen("WEB_HH_DM_THEM"))
+                return ChanDirectLink();
 
+            // Kiểm tra mã danh mục đã tồn tại.
             if (await context.DanhMucs.AnyAsync(d => d.MaDM == danhMuc.MaDM))
             {
                 ModelState.AddModelError("MaDM", "Mã danh mục này đã tồn tại trên hệ thống!");
@@ -78,30 +82,34 @@ namespace MiniMart.Web.Controllers
             {
                 context.DanhMucs.Add(danhMuc);
                 await context.SaveChangesAsync();
+
                 TempData["SuccessMessage"] = "Thêm mới danh mục thành công!";
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(danhMuc);
         }
 
-        // 3. EDIT (GET): Hiển thị form chỉnh sửa & danh sách sản phẩm thuộc danh mục
+        // ==========================================================
+        // 4. EDIT - XEM VÀ CẬP NHẬT DANH MỤC
+        // ==========================================================
+        // 4.1. Hiển thị thông tin danh mục (GET).
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
-                return RedirectToAction("Login", "Account");
+            if (!CoQuyen("WEB_HH_DANHMUC") || !CoQuyen("WEB_HH_DM_XEM"))
+                return ChanDirectLink();
 
-            if (!CheckPermission("WEB_HH_DANHMUC", "WEB_HH_DM_XEM") && !CheckPermission("WEB_HH_DM_SUA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
-
-            if (string.IsNullOrEmpty(id)) return NotFound();
+            if (string.IsNullOrEmpty(id))
+                return NotFound();
 
             var danhMuc = await context.DanhMucs.FindAsync(id);
-            if (danhMuc == null) return NotFound();
 
-            // Nạp danh sách sản phẩm kèm thông tin thuế của từng sản phẩm
+            if (danhMuc == null)
+                return NotFound();
+
+            // Nạp danh sách sản phẩm kèm thông tin thuế.
             ViewBag.DanhSachSanPham = await context.SanPhams
                 .Where(sp => sp.MaDM == id)
                 .Include(sp => sp.ThueNavigation)
@@ -110,17 +118,16 @@ namespace MiniMart.Web.Controllers
             return View(danhMuc);
         }
 
-        // EDIT (POST): Xử lý cập nhật thông tin danh mục
+        // 4.2. Xử lý cập nhật thông tin (POST).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, DanhMuc danhMuc)
         {
-            if (!CheckPermission("WEB_HH_DM_SUA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_DANHMUC") || !CoQuyen("WEB_HH_DM_XEM") || !CoQuyen("WEB_HH_DM_SUA"))
+                return ChanDirectLink();
 
-            if (id != danhMuc.MaDM) return NotFound();
+            if (id != danhMuc.MaDM)
+                return NotFound();
 
             if (ModelState.IsValid)
             {
@@ -128,17 +135,21 @@ namespace MiniMart.Web.Controllers
                 {
                     context.Update(danhMuc);
                     await context.SaveChangesAsync();
+
                     TempData["SuccessMessage"] = "Cập nhật thông tin danh mục thành công!";
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!context.DanhMucs.Any(e => e.MaDM == danhMuc.MaDM)) return NotFound();
-                    else throw;
+                    if (!await context.DanhMucs.AnyAsync(e => e.MaDM == danhMuc.MaDM))
+                        return NotFound();
+
+                    throw;
                 }
+
                 return RedirectToAction(nameof(Index));
             }
 
-            // Nếu lỗi model, nạp lại danh sách sản phẩm để render view
+            // Nạp lại danh sách sản phẩm khi validation thất bại.
             ViewBag.DanhSachSanPham = await context.SanPhams
                 .Where(sp => sp.MaDM == id)
                 .Include(sp => sp.ThueNavigation)
@@ -147,21 +158,24 @@ namespace MiniMart.Web.Controllers
             return View(danhMuc);
         }
 
-        // 4. DELETE (POST): Xóa danh mục (kiểm tra nếu đang chứa sản phẩm thì chặn)
+        // ==========================================================
+        // 5. DELETE - XÓA DANH MỤC
+        // ==========================================================
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            if (!CheckPermission("WEB_HH_DM_XOA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_DANHMUC") || !CoQuyen("WEB_HH_DM_XOA"))
+                return ChanDirectLink();
 
             var danhMuc = await context.DanhMucs.FindAsync(id);
+
             if (danhMuc != null)
             {
-                bool hasSanPham = await context.SanPhams.AnyAsync(sp => sp.MaDM == id);
-                if (hasSanPham)
+                // Không cho phép xóa danh mục đang chứa sản phẩm.
+                bool coSanPham = await context.SanPhams.AnyAsync(sp => sp.MaDM == id);
+
+                if (coSanPham)
                 {
                     TempData["ErrorMessage"] = "Không thể xóa danh mục đang chứa sản phẩm!";
                     return RedirectToAction(nameof(Index));
@@ -169,8 +183,10 @@ namespace MiniMart.Web.Controllers
 
                 context.DanhMucs.Remove(danhMuc);
                 await context.SaveChangesAsync();
+
                 TempData["SuccessMessage"] = "Xóa danh mục thành công!";
             }
+
             return RedirectToAction(nameof(Index));
         }
     }

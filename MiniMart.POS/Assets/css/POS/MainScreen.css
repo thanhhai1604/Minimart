@@ -1,0 +1,838 @@
+/* ==========================================
+   1. KHAI BÁO BIẾN GIAO DIỆN
+   ========================================== */
+:root {
+    --pos-primary: #198754;
+    --pos-primary-hover: #157347;
+    --pos-primary-light: #e8f5ee;
+    --pos-white: #ffffff;
+    --pos-background: #f4f6f9;
+    --pos-text: #212529;
+    --pos-text-secondary: #6c757d;
+    --pos-border: #dee2e6;
+    --pos-danger: #dc3545;
+    --pos-warning: #ffc107;
+    --pos-sidebar-width: 260px;
+    --pos-sidebar-collapsed-width: 64px;
+    --pos-header-height: 64px;
+    --pos-transition: 0.2s ease;
+    --pos-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+/* ==========================================
+   2. CẤU HÌNH GIAO DIỆN CHUNG
+   ========================================== */
+* {
+    box-sizing: border-box;
+}
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    color: var(--pos-text);
+    background-color: var(--pos-background);
+}
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+button {
+    cursor: pointer;
+}
+    button:disabled {
+        cursor: not-allowed;
+    }
+[hidden] {
+    display: none !important;
+}
+/* ==========================================
+   3. MAIN LAYOUT
+   ========================================== */
+.pos-app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+.pos-workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+/* ==========================================
+   4. HEADER
+   ========================================== */
+.pos-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    width: 100%;
+    height: var(--pos-header-height);
+    padding: 0 16px;
+    gap: 16px;
+    background-color: var(--pos-white);
+    border-bottom: 1px solid var(--pos-border);
+    box-shadow: var(--pos-shadow);
+    z-index: 1030;
+}
+.pos-header-left,
+.pos-header-center,
+.pos-header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+.pos-header-left,
+.pos-header-right {
+    flex-shrink: 0;
+}
+.pos-header-center {
+    flex: 1;
+    justify-content: center;
+}
+.pos-header-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--pos-primary);
+    font-size: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+    .pos-header-brand img {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+    }
+.pos-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--pos-primary);
+    font-size: 24px;
+    transition: background-color var(--pos-transition);
+}
+    .pos-sidebar-toggle:hover {
+        background-color: var(--pos-primary-light);
+    }
+/* ==========================================
+   5. THÔNG TIN SIÊU THỊ VÀ POS
+   ========================================== */
+.pos-device-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+.pos-device-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+    .pos-device-item i {
+        color: var(--pos-primary);
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+.pos-device-label {
+    color: var(--pos-text-secondary);
+    white-space: nowrap;
+}
+.pos-device-value {
+    overflow: hidden;
+    color: var(--pos-text);
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.pos-header-divider {
+    width: 1px;
+    height: 28px;
+    flex-shrink: 0;
+    background-color: var(--pos-border);
+}
+/* ==========================================
+   6. TRẠNG THÁI KẾT NỐI
+   ========================================== */
+.pos-connection {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 38px;
+    padding: 8px 15px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.pos-connection svg {
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+}
+.pos-connection .pos-connection-online,
+.pos-connection .pos-connection-offline,
+.pos-connection .pos-connection-checking {
+    display: none;
+}
+.pos-connection.is-online .pos-connection-online,
+.pos-connection.is-offline .pos-connection-offline,
+.pos-connection.is-checking .pos-connection-checking {
+    display: block;
+}
+.pos-connection.is-online {
+    color: #198754;
+    background-color: #e8f5ee;
+}
+.pos-connection.is-offline {
+    color: #dc3545;
+    background-color: #fff1f2;
+}
+.pos-connection.is-checking {
+    color: #6c757d;
+    background-color: #f8f9fa;
+}
+/* ==========================================
+   7. THÔNG TIN NHÂN VIÊN
+   ========================================== */
+.pos-account {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.pos-account-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 8px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--pos-text);
+    transition: background-color var(--pos-transition);
+}
+    .pos-account-button:hover {
+        background-color: var(--pos-primary-light);
+    }
+.pos-account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--pos-primary-light);
+    color: var(--pos-primary);
+    font-size: 20px;
+}
+.pos-account-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    line-height: 1.4;
+}
+.pos-account-name {
+    max-width: 180px;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.pos-account-role {
+    max-width: 180px;
+    overflow: hidden;
+    color: var(--pos-text-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.pos-account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 240px;
+    padding: 8px;
+    border: 1px solid var(--pos-border);
+    border-radius: 8px;
+    background-color: var(--pos-white);
+    box-shadow: var(--pos-shadow);
+    z-index: 1040;
+}
+.pos-account-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 5px;
+    background-color: transparent;
+    color: var(--pos-text);
+    text-align: left;
+}
+    .pos-account-dropdown-item:hover {
+        background-color: var(--pos-primary-light);
+        color: var(--pos-primary);
+    }
+    .pos-account-dropdown-item.is-logout {
+        color: var(--pos-danger);
+    }
+        .pos-account-dropdown-item.is-logout:hover {
+            background-color: #fce8eb;
+        }
+/* ==========================================
+   8. SIDEBAR
+   ========================================== */
+.pos-sidebar {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: var(--pos-sidebar-width);
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--pos-white);
+    border-right: 1px solid var(--pos-border);
+    transition: width var(--pos-transition);
+}
+.pos-sidebar-navigation {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+.pos-sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.pos-menu-item {
+    width: 100%;
+}
+.pos-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--pos-text);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--pos-transition), color var(--pos-transition);
+}
+    .pos-menu-link:hover {
+        background-color: var(--pos-primary-light);
+        color: var(--pos-primary);
+    }
+    .pos-menu-link.is-active {
+        background-color: var(--pos-primary);
+        color: var(--pos-white);
+        font-weight: 600;
+    }
+    .pos-menu-link:disabled,
+    .pos-menu-link.is-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+.pos-menu-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    font-size: 20px;
+}
+.pos-menu-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pos-menu-arrow {
+    flex-shrink: 0;
+    font-size: 12px;
+    transition: transform var(--pos-transition);
+}
+.pos-menu-link.is-expanded .pos-menu-arrow {
+    transform: rotate(180deg);
+}
+/* ==========================================
+   9. SIDEBAR SUBMENU
+   ========================================== */
+.pos-submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0;
+    padding: 0 0 0 24px;
+    list-style: none;
+}
+    .pos-submenu .pos-menu-link {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    .pos-submenu .pos-menu-icon {
+        font-size: 16px;
+    }
+/* ==========================================
+   10. SIDEBAR FOOTER
+   ========================================== */
+.pos-sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 6px;
+    min-height: 90px;
+    padding: 12px 8px;
+    overflow: hidden;
+    border-top: 1px solid var(--pos-border);
+    background-color: var(--pos-white);
+}
+.pos-footer-logo {
+    display: block;
+    width: 150px;
+    max-height: 48px;
+    object-fit: contain;
+}
+.pos-footer-name {
+    color: var(--pos-primary);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.pos-footer-version {
+    color: var(--pos-text-secondary);
+    font-size: 11px;
+    white-space: nowrap;
+}
+/* ==========================================
+   11. SIDEBAR THU GỌN
+   ========================================== */
+.pos-app.is-sidebar-collapsed .pos-sidebar {
+    width: var(--pos-sidebar-collapsed-width);
+}
+.pos-app.is-sidebar-collapsed .pos-sidebar-navigation {
+    padding: 12px 6px;
+}
+.pos-app.is-sidebar-collapsed .pos-menu-link {
+    justify-content: center;
+    gap: 0;
+    padding: 10px 0;
+}
+.pos-app.is-sidebar-collapsed .pos-menu-text,
+.pos-app.is-sidebar-collapsed .pos-menu-arrow,
+.pos-app.is-sidebar-collapsed .pos-submenu,
+.pos-app.is-sidebar-collapsed .pos-footer-name {
+    display: none;
+}
+.pos-app.is-sidebar-collapsed .pos-footer-logo {
+    width: 42px;
+    height: 42px;
+}
+.pos-app.is-sidebar-collapsed .pos-footer-version {
+    font-size: 10px;
+}
+/* ==========================================
+   12. MAIN CONTENT
+   ========================================== */
+.pos-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--pos-background);
+}
+.pos-content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--pos-border);
+    background-color: var(--pos-white);
+}
+.pos-content-title {
+    margin: 0;
+    color: var(--pos-primary);
+    font-size: 22px;
+    font-weight: 700;
+}
+.pos-content-description {
+    margin: 4px 0 0;
+    color: var(--pos-text-secondary);
+    font-size: 13px;
+}
+.pos-content-body {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 20px;
+    overflow: auto;
+}
+.pos-content-panel {
+    padding: 20px;
+    border: 1px solid var(--pos-border);
+    border-radius: 8px;
+    background-color: var(--pos-white);
+    box-shadow: var(--pos-shadow);
+}
+/* ==========================================
+   13. MÀN HÌNH CHÀO MỪNG
+   ========================================== */
+.pos-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 30px;
+    text-align: center;
+}
+.pos-welcome-logo {
+    width: 220px;
+    max-width: 80%;
+    max-height: 140px;
+    margin-bottom: 24px;
+    object-fit: contain;
+}
+.pos-welcome-title {
+    margin: 0 0 10px;
+    color: var(--pos-primary);
+    font-size: 26px;
+    font-weight: 700;
+}
+.pos-welcome-description {
+    margin: 0;
+    color: var(--pos-text-secondary);
+    font-size: 15px;
+}
+/* ==========================================
+   14. MÀN HÌNH THÔNG BÁO NGHIỆP VỤ
+   ========================================== */
+.pos-message-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 24px;
+}
+.pos-message-card {
+    width: 100%;
+    max-width: 520px;
+    padding: 32px;
+    border: 1px solid var(--pos-border);
+    border-radius: 12px;
+    background-color: var(--pos-white);
+    box-shadow: var(--pos-shadow);
+    text-align: center;
+}
+.pos-message-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    font-size: 40px;
+}
+    .pos-message-icon.is-danger {
+        background-color: #fce8eb;
+        color: var(--pos-danger);
+    }
+    .pos-message-icon.is-warning {
+        background-color: #fff3cd;
+        color: #997404;
+    }
+    .pos-message-icon.is-success {
+        background-color: var(--pos-primary-light);
+        color: var(--pos-primary);
+    }
+.pos-message-title {
+    margin: 0 0 12px;
+    font-size: 22px;
+    font-weight: 700;
+}
+.pos-message-description {
+    margin: 0 0 24px;
+    color: var(--pos-text-secondary);
+    font-size: 15px;
+    line-height: 1.6;
+}
+.pos-message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+/* ==========================================
+   15. LOADING OVERLAY
+   ========================================== */
+.pos-loading-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(3px);
+    z-index: 2000;
+}
+.pos-loading-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 280px;
+    max-width: calc(100% - 32px);
+    padding: 24px 20px;
+    border: 1px solid var(--pos-border);
+    border-radius: 14px;
+    background-color: var(--pos-white);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+.pos-loading-logo {
+    display: block;
+    width: 180px;
+    max-width: 100%;
+    height: 65px;
+    object-fit: contain;
+}
+.pos-loading-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--pos-primary-light);
+    border-top-color: var(--pos-primary);
+    border-radius: 50%;
+    animation: pos-spin 0.8s linear infinite;
+}
+.pos-loading-text {
+    color: var(--pos-primary);
+    font-size: 15px;
+    font-weight: 600;
+}
+@keyframes pos-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+/* ==========================================
+   16. NÚT BẤM DÙNG CHUNG
+   ========================================== */
+.pos-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 18px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--pos-transition);
+}
+.pos-button-primary {
+    border-color: var(--pos-primary);
+    background-color: var(--pos-primary);
+    color: var(--pos-white);
+}
+    .pos-button-primary:hover {
+        border-color: var(--pos-primary-hover);
+        background-color: var(--pos-primary-hover);
+        color: var(--pos-white);
+    }
+.pos-button-secondary {
+    border-color: var(--pos-border);
+    background-color: var(--pos-white);
+    color: var(--pos-text-secondary);
+}
+    .pos-button-secondary:hover {
+        background-color: #e9ecef;
+        color: var(--pos-text);
+    }
+.pos-button-danger {
+    border-color: var(--pos-danger);
+    background-color: var(--pos-danger);
+    color: var(--pos-white);
+}
+    .pos-button-danger:hover {
+        border-color: #bb2d3b;
+        background-color: #bb2d3b;
+        color: var(--pos-white);
+    }
+.pos-button:disabled {
+    opacity: 0.6;
+}
+/* ==========================================
+   17. THANH CUỘN
+   ========================================== */
+.pos-sidebar-navigation::-webkit-scrollbar,
+.pos-content-body::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.pos-sidebar-navigation::-webkit-scrollbar-track,
+.pos-content-body::-webkit-scrollbar-track {
+    background-color: transparent;
+}
+.pos-sidebar-navigation::-webkit-scrollbar-thumb,
+.pos-content-body::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background-color: #ced4da;
+}
+    .pos-sidebar-navigation::-webkit-scrollbar-thumb:hover,
+    .pos-content-body::-webkit-scrollbar-thumb:hover {
+        background-color: #adb5bd;
+    }
+/* ==========================================
+   18. HỖ TRỢ ĐIỀU HƯỚNG BẰNG BÀN PHÍM
+   ========================================== */
+.pos-button:focus-visible,
+.pos-menu-link:focus-visible,
+.pos-sidebar-toggle:focus-visible,
+.pos-account-button:focus-visible,
+.pos-account-dropdown-item:focus-visible {
+    outline: 2px solid var(--pos-primary);
+    outline-offset: 2px;
+}
+.pos-menu-link.is-active:focus-visible {
+    outline-offset: -4px;
+    outline-color: var(--pos-white);
+}
+/* ==========================================
+   19. RESPONSIVE
+   ========================================== */
+@media (max-width: 1200px) {
+    .pos-header {
+        gap: 10px;
+        padding: 0 12px;
+    }
+    .pos-header-left,
+    .pos-header-center,
+    .pos-header-right {
+        gap: 10px;
+    }
+    .pos-device-info {
+        gap: 10px;
+    }
+    .pos-device-label {
+        display: none;
+    }
+    .pos-account-name {
+        max-width: 140px;
+    }
+}
+@media (max-width: 992px) {
+    :root {
+        --pos-sidebar-width: 240px;
+    }
+    .pos-header-brand {
+        font-size: 17px;
+    }
+        .pos-header-brand img {
+            width: 30px;
+            height: 30px;
+        }
+    .pos-account-role {
+        display: none;
+    }
+    .pos-content-body {
+        padding: 12px;
+    }
+    .pos-content-header {
+        padding: 12px 16px;
+    }
+}
+@media (max-width: 768px) {
+    .pos-header-brand span,
+    .pos-account-info {
+        display: none;
+    }
+    .pos-header {
+        gap: 8px;
+        padding: 0 8px;
+    }
+    .pos-header-divider {
+        display: none;
+    }
+    .pos-device-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+    .pos-device-value {
+        max-width: 140px;
+        font-size: 12px;
+    }
+    .pos-device-item i {
+        font-size: 14px;
+    }
+    .pos-connection {
+        padding: 5px 8px;
+        font-size: 11px;
+    }
+    .pos-content-title {
+        font-size: 18px;
+    }
+    .pos-message-card {
+        padding: 20px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pos-sidebar,
+    .pos-menu-link,
+    .pos-menu-arrow,
+    .pos-button {
+        transition: none;
+    }
+    .pos-connection.is-checking .pos-connection-checking {
+        animation: none;
+    }
+}

@@ -1,1730 +1,2126 @@
 ﻿@{
-    ViewData["Title"] = "Dashboard - MiniMart Back Office";
+    ViewData["Title"] = "TỔNG QUAN KINH DOANH";
 }
 
+<!-- ==================================================
+     1. CSS DASHBOARD
+     ================================================== -->
 <style>
-    .dashboard {
-        color: #344054;
+    #dashboard {
+        --mm-green: #198754;
+        --mm-orange: #f39c12;
+        --mm-red: #dc3545;
+        --mm-blue: #3498db;
+        --mm-muted: #7b8794;
+        --mm-border: #e5ebe7;
+        color: #26352e;
+        font-family: 'Segoe UI', sans-serif;
     }
 
-    .dashboard-header {
+    #dashboard .dashboard-header {
         display: flex;
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 12px;
-        margin-bottom: 22px;
+        gap: 15px;
+        margin-bottom: 20px;
     }
 
-    .dashboard-title {
-        color: #198754;
-        font-weight: 800;
-        margin-bottom: 4px;
+    #dashboard .dashboard-title {
+        font-size: 26px;
+        font-weight: 750;
+        color: var(--mm-green);
+        margin-bottom: 5px;
     }
 
-    .dashboard-subtitle {
-        color: #8a94a6;
+    #dashboard .dashboard-subtitle {
         font-size: 13px;
+        color: var(--mm-muted);
         margin: 0;
     }
 
-    .dashboard-card {
+    #dashboard .filter-panel {
         background: #fff;
-        border: 1px solid #edf0f2;
-        border-radius: 13px;
-        box-shadow: 0 3px 12px rgba(0,0,0,.035);
-        height: 100%;
+        border: 1px solid var(--mm-border);
+        border-radius: 12px;
+        padding: 16px;
+        margin-bottom: 20px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.025);
     }
 
-    .dashboard-card-header {
-        padding: 17px 18px 10px;
+    #dashboard .filter-label {
+        font-size: 12px;
+        font-weight: 650;
+        color: #68766e;
+        margin-bottom: 6px;
+    }
+
+    #dashboard .form-select,
+    #dashboard .form-control {
+        min-height: 40px;
+        font-size: 13px;
+        border-color: #dce5df;
+        border-radius: 7px;
+    }
+
+    #dashboard .form-select:focus,
+    #dashboard .form-control:focus {
+        border-color: #198754;
+        box-shadow: 0 0 0 3px rgba(25,135,84,.1);
+    }
+
+    #dashboard .section-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #24533c;
+        margin: 25px 0 13px;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+    }
+
+    #dashboard .section-title i {
+        color: var(--mm-green);
+    }
+
+    #dashboard .metric-card {
+        background: #fff;
+        border: 1px solid var(--mm-border);
+        border-radius: 12px;
+        padding: 18px;
+        height: 100%;
+        min-height: 132px;
+        box-shadow: 0 3px 12px rgba(0,0,0,.025);
+        transition: transform .2s, box-shadow .2s;
+    }
+
+    #dashboard .metric-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 7px 20px rgba(25,135,84,.08);
+    }
+
+    #dashboard .metric-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        flex-wrap: wrap;
         gap: 10px;
     }
 
-    .dashboard-card-title {
-        font-size: 15px;
-        font-weight: 750;
-        color: #263238;
-        margin: 0;
-    }
-
-    .dashboard-card-body {
-        padding: 15px 18px 18px;
-    }
-
-    .section-icon {
-        width: 34px;
-        height: 34px;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        border-radius: 9px;
-        background: #e8f5ee;
-        color: #198754;
-        margin-right: 8px;
-        font-size: 17px;
-    }
-
-    .stat-card {
-        padding: 19px;
-        position: relative;
-        overflow: hidden;
-        min-height: 125px;
-    }
-
-    .stat-label {
-        color: #7b8794;
+    #dashboard .metric-label {
         font-size: 13px;
         font-weight: 600;
+        color: #6b786f;
     }
 
-    .stat-value {
-        font-size: 23px;
-        font-weight: 800;
-        color: #263238;
-        margin-top: 12px;
-        white-space: nowrap;
-    }
-
-    .stat-icon {
-        position: absolute;
-        right: 17px;
-        top: 18px;
-        width: 43px;
-        height: 43px;
-        border-radius: 12px;
-        display: flex;
+    #dashboard .metric-icon {
+        width: 39px;
+        height: 39px;
+        border-radius: 10px;
+        display: inline-flex;
         align-items: center;
         justify-content: center;
-        font-size: 21px;
+        font-size: 19px;
+        flex-shrink: 0;
     }
 
-    .stat-note {
-        font-size: 12px;
-        margin-top: 8px;
+    #dashboard .icon-green {
+        background: #e7f5ec;
         color: #198754;
     }
 
-    .green-bg {
-        background: #e7f6ed;
-        color: #198754;
+    #dashboard .icon-orange {
+        background: #fff3df;
+        color: #e99513;
     }
 
-    .blue-bg {
-        background: #eaf2ff;
-        color: #3975d7;
+    #dashboard .icon-blue {
+        background: #e8f2ff;
+        color: #3485d1;
     }
 
-    .orange-bg {
-        background: #fff3e5;
-        color: #e58b20;
+    #dashboard .icon-red {
+        background: #fdebec;
+        color: #dc3545;
     }
 
-    .purple-bg {
-        background: #f1ebff;
-        color: #805ad5;
+    #dashboard .icon-purple {
+        background: #f0eafd;
+        color: #8257ce;
     }
 
-    .period-filter {
-        display: inline-flex;
-        gap: 3px;
-        background: #f1f4f6;
-        padding: 4px;
-        border-radius: 8px;
+    #dashboard .metric-value {
+        font-size: clamp(20px, 1.8vw, 29px);
+        font-weight: 750;
+        line-height: 1.3;
+        margin-top: 10px;
+        overflow-wrap: anywhere;
     }
 
-    .period-filter button {
-        border: none;
-        border-radius: 6px;
-        padding: 6px 11px;
-        background: transparent;
-        color: #687586;
-        font-size: 12px;
-        font-weight: 650;
+    #dashboard .metric-note {
+        font-size: 11px;
+        color: #87928b;
+        margin-top: 5px;
     }
 
-    .period-filter button.active {
-        background: #198754;
-        color: white;
-        box-shadow: 0 2px 5px rgba(25,135,84,.2);
+    #dashboard .value-green {
+        color: var(--mm-green);
     }
 
-    .revenue-summary {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 12px;
+    #dashboard .value-orange {
+        color: #dc901d;
+    }
+
+    #dashboard .value-red {
+        color: var(--mm-red);
+    }
+
+    #dashboard .value-blue {
+        color: #3485d1;
+    }
+
+    #dashboard .dashboard-card {
+        background: #fff;
+        border: 1px solid var(--mm-border);
+        border-radius: 12px;
+        padding: 18px;
+        height: 100%;
+        box-shadow: 0 3px 12px rgba(0,0,0,.025);
+    }
+
+    #dashboard .card-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 8px;
         margin-bottom: 18px;
     }
 
-    .revenue-box {
-        border: 1px solid #edf0f2;
-        border-radius: 10px;
-        padding: 13px;
-        background: #fcfdfd;
+    #dashboard .card-title {
+        font-size: 15px;
+        font-weight: 700;
+        margin: 0;
+        color: #34483c;
     }
 
-    .revenue-box span {
-        display: block;
-        color: #7b8794;
-        font-size: 12px;
-        margin-bottom: 7px;
+    #dashboard .card-title i {
+        color: var(--mm-green);
+        margin-right: 6px;
     }
 
-    .revenue-box strong {
-        font-size: 18px;
-        color: #198754;
-        font-weight: 800;
+    #dashboard .card-description {
+        font-size: 11px;
+        color: var(--mm-muted);
     }
 
-    .revenue-box.tax strong {
-        color: #e58b20;
-    }
-
-    .revenue-box.before-tax strong {
-        color: #3975d7;
-    }
-
-    .chart-container {
+    #dashboard .chart-container {
         position: relative;
-        height: 285px;
+        height: 280px;
         width: 100%;
     }
 
-    .table-dashboard {
-        margin-bottom: 0;
+    #dashboard .chart-container-small {
+        position: relative;
+        height: 240px;
+        width: 100%;
+    }
+
+    #dashboard .table {
         font-size: 13px;
+        margin-bottom: 0;
         vertical-align: middle;
     }
 
-    .table-dashboard thead th {
-        background: #f7f9fa;
-        color: #718096;
+    #dashboard .table thead th {
+        background: #f5f8f6;
+        color: #65766b;
         font-size: 12px;
-        font-weight: 700;
-        border-bottom: 1px solid #edf0f2;
+        font-weight: 650;
         white-space: nowrap;
         padding: 12px 10px;
+        border-bottom: 1px solid #e4ebe6;
     }
 
-    .table-dashboard tbody td {
-        padding: 11px 10px;
-        border-color: #f0f2f4;
+    #dashboard .table tbody td {
+        padding: 12px 10px;
+        border-bottom: 1px solid #edf1ee;
     }
 
-    .table-dashboard tbody tr:hover {
-        background: #f8fcf9;
+    #dashboard .table tbody tr:last-child td {
+        border-bottom: 0;
     }
 
-    .rank-badge {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 25px;
-        height: 25px;
-        border-radius: 7px;
-        background: #f0f2f4;
-        color: #657080;
-        font-weight: 750;
-        font-size: 12px;
+    #dashboard .table tbody tr:hover {
+        background: #f7fbf8;
     }
 
-    .rank-1 {
-        background: #fff1c9;
-        color: #bd8510;
-    }
-
-    .rank-2 {
-        background: #e8edf3;
-        color: #65758b;
-    }
-
-    .rank-3 {
-        background: #fbe8dc;
-        color: #b76a37;
-    }
-
-    .product-name {
-        font-weight: 700;
-        color: #344054;
-    }
-
-    .product-code {
-        font-size: 11px;
-        color: #98a2b3;
-    }
-
-    .money {
-        color: #198754;
-        font-weight: 750;
+    #dashboard .table-money {
+        font-weight: 650;
         white-space: nowrap;
+        text-align: right;
     }
 
-    .store-progress {
-        height: 7px;
-        border-radius: 20px;
-        background: #edf1f3;
-        overflow: hidden;
-        margin-top: 7px;
-    }
-
-    .store-progress-bar {
-        height: 100%;
-        background: #198754;
-        border-radius: 20px;
-    }
-
-    .store-item {
-        padding: 14px 0;
-        border-bottom: 1px solid #f0f2f4;
-    }
-
-    .store-item:last-child {
-        border-bottom: none;
-    }
-
-    .store-name {
-        font-weight: 750;
-        font-size: 13px;
-    }
-
-    .store-rank {
-        width: 32px;
-        height: 32px;
-        border-radius: 9px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        background: #e8f5ee;
-        color: #198754;
-        font-weight: 800;
-        margin-right: 10px;
-    }
-
-    .customer-avatar {
-        width: 34px;
-        height: 34px;
+    #dashboard .rank-number {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        border-radius: 50%;
-        background: #e8f5ee;
-        color: #198754;
-        font-weight: 750;
-        margin-right: 8px;
-    }
-
-    .category-item {
-        margin-bottom: 17px;
-    }
-
-    .category-name {
-        font-size: 13px;
-        font-weight: 700;
-    }
-
-    .category-percent {
+        width: 26px;
+        height: 26px;
+        border-radius: 7px;
         font-size: 12px;
-        color: #7b8794;
+        font-weight: 700;
+        background: #f0f3f1;
+        color: #738078;
     }
 
-    .category-bar {
-        height: 9px;
-        background: #edf1f3;
-        border-radius: 20px;
-        margin-top: 7px;
-        overflow: hidden;
+    #dashboard .rank-1 {
+        background: #fff0c7;
+        color: #b88400;
     }
 
-    .category-bar div {
-        height: 100%;
-        background: #198754;
-        border-radius: 20px;
+    #dashboard .rank-2 {
+        background: #e9edf1;
+        color: #64748b;
     }
 
-    .payment-item {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 13px 0;
-        border-bottom: 1px solid #f0f2f4;
-        font-size: 13px;
+    #dashboard .rank-3 {
+        background: #f9e5d6;
+        color: #b46b32;
     }
 
-    .payment-item:last-child {
-        border-bottom: none;
-    }
-
-    .payment-dot {
-        width: 10px;
-        height: 10px;
+    #dashboard .status-badge {
         display: inline-block;
-        border-radius: 50%;
-        margin-right: 8px;
+        padding: 5px 9px;
+        border-radius: 6px;
+        font-size: 11px;
+        font-weight: 600;
+        white-space: nowrap;
     }
 
-    .stock-alert {
+    #dashboard .status-success {
+        background: #e5f5eb;
+        color: #198754;
+    }
+
+    #dashboard .status-warning {
+        background: #fff2dc;
+        color: #c18413;
+    }
+
+    #dashboard .status-danger {
+        background: #fdebec;
+        color: #dc3545;
+    }
+
+    #dashboard .status-info {
+        background: #e8f2ff;
+        color: #2877c3;
+    }
+
+    #dashboard .status-secondary {
+        background: #edf0f2;
+        color: #68747e;
+    }
+
+    #dashboard .operation-row {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: 10px;
-        padding: 12px 0;
-        border-bottom: 1px solid #f0f2f4;
+        gap: 12px;
+        padding: 13px 0;
+        border-bottom: 1px solid #edf1ee;
     }
 
-    .stock-alert:last-child {
-        border-bottom: none;
+    #dashboard .operation-row:last-child {
+        border-bottom: 0;
     }
 
-    .stock-warning {
-        background: #fff3e5;
-        color: #d98219;
-        padding: 5px 9px;
-        border-radius: 6px;
-        font-size: 11px;
+    #dashboard .operation-label {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        font-size: 13px;
+        color: #65736a;
+    }
+
+    #dashboard .operation-value {
+        font-size: 16px;
         font-weight: 700;
+        color: #34483c;
+    }
+
+    #dashboard .operation-icon {
+        width: 33px;
+        height: 33px;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 15px;
+    }
+
+    #dashboard .branch-item {
+        margin-bottom: 18px;
+    }
+
+    #dashboard .branch-item:last-child {
+        margin-bottom: 0;
+    }
+
+    #dashboard .branch-info {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        font-size: 13px;
+        margin-bottom: 8px;
+    }
+
+    #dashboard .branch-name {
+        font-weight: 600;
+        color: #53645a;
+    }
+
+    #dashboard .branch-value {
+        font-weight: 700;
+        color: #198754;
         white-space: nowrap;
     }
 
-    .stock-danger {
-        background: #feecec;
-        color: #d63939;
-        padding: 5px 9px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 700;
-        white-space: nowrap;
+    #dashboard .branch-progress {
+        height: 9px;
+        border-radius: 10px;
+        background: #edf3ef;
+        overflow: hidden;
     }
 
-    .dashboard-select {
-        border: 1px solid #e1e6eb;
-        border-radius: 7px;
-        padding: 7px 10px;
+    #dashboard .branch-progress-bar {
+        height: 100%;
+        border-radius: 10px;
+        background: linear-gradient(90deg, #198754, #4fbb79);
+        transition: width .5s;
+    }
+
+    #dashboard .empty-state {
+        text-align: center;
+        padding: 30px 10px;
+        color: #9aa69e;
+        font-size: 13px;
+    }
+
+    #dashboard .empty-state i {
+        display: block;
+        font-size: 30px;
+        margin-bottom: 8px;
+        color: #c3cec6;
+    }
+
+    #dashboard .dashboard-footer {
         font-size: 12px;
-        color: #475467;
-        background: white;
-        outline: none;
+        color: #8b978f;
+        text-align: right;
+        padding: 20px 0 5px;
     }
 
-    .text-muted-small {
-        color: #98a2b3;
-        font-size: 11px;
+    #dashboard .loading-panel {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        background: rgba(255,255,255,.78);
+        backdrop-filter: blur(2px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
     }
 
-    .dashboard-footer-note {
-        color: #98a2b3;
-        font-size: 11px;
-        margin-top: 12px;
+    #dashboard .loading-box {
+        background: #fff;
+        padding: 30px 45px;
+        border: 1px solid #e3ebe5;
+        border-radius: 15px;
+        box-shadow: 0 10px 35px rgba(0,0,0,.08);
+        text-align: center;
+    }
+
+    #dashboard .loading-box p {
+        font-size: 14px;
+        color: #198754;
+        font-weight: 600;
+        margin: 15px 0 0;
+    }
+
+    #dashboard .chart-empty {
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #9aa69e;
+        font-size: 13px;
     }
 
     @@media (max-width: 768px) {
-        .revenue-summary {
-            grid-template-columns: 1fr;
+        #dashboard .dashboard-title {
+            font-size: 22px;
         }
 
-        .stat-value {
-            font-size: 19px;
+        #dashboard .metric-card {
+            padding: 13px;
+            min-height: 120px;
         }
 
-        .period-filter {
-            width: 100%;
-            overflow-x: auto;
+        #dashboard .metric-value {
+            font-size: 20px;
         }
 
-        .period-filter button {
-            white-space: nowrap;
+        #dashboard .dashboard-card {
+            padding: 14px;
+        }
+
+        #dashboard .chart-container {
+            height: 230px;
         }
     }
+
+    #dashboard .revenue-box { min-width: 0; height: 100%; border: 1px solid var(--group-color); border-radius: 12px; background: #fff; padding: 12px 16px 16px; }
+    #dashboard .revenue-box legend { float: none; width: auto; padding: 0 9px; margin: 0; font-size: 15px; font-weight: 750; color: var(--group-color); }
+    #dashboard .revenue-total { font-size: clamp(20px, 2vw, 30px); font-weight: 750; color: var(--group-color); overflow-wrap: anywhere; margin: 5px 0 14px; }
+    #dashboard .revenue-line { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 9px 0; border-top: 1px solid var(--mm-border); font-size: 13px; }
+    #dashboard .revenue-line strong { text-align: right; overflow-wrap: anywhere; }
+    #dashboard .tax-toggle { display: flex; align-items: center; gap: 6px; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; }
+    #dashboard .tax-toggle:not(:disabled) { cursor: pointer; }
+    #dashboard .tax-toggle[aria-expanded="true"] i { transform: rotate(180deg); }
+    #dashboard .tax-detail { padding-left: 14px; color: var(--mm-muted); }
+    #dashboard .tax-detail .revenue-line { border: 0; padding: 5px 0; }
 </style>
 
+<div id="dashboard" class="container-fluid px-2 py-2">
 
-<div class="dashboard container-fluid px-3 px-lg-4 py-3">
-
-    <!-- TIÊU ĐỀ -->
+    <!-- ==================================================
+         2. TIÊU ĐỀ DASHBOARD
+         ================================================== -->
     <div class="dashboard-header">
-
         <div>
             <h3 class="dashboard-title">
-                <i class="bi bi-grid-1x2-fill me-2"></i>
-                Tổng Quan Hệ Thống
+                <i class="bi bi-grid-1x2-fill me-2"></i>TỔNG QUAN KINH DOANH
             </h3>
-
             <p class="dashboard-subtitle">
-                Theo dõi tình hình kinh doanh toàn hệ thống MiniMart
+                Theo dõi doanh thu, đơn hàng, khách hàng và hoạt động siêu thị
             </p>
         </div>
 
-        <div class="d-flex align-items-center gap-2 flex-wrap">
-
-            <select class="dashboard-select" id="storeFilter">
-                <option value="all">Tất cả siêu thị</option>
-                <option value="dbp">MiniMart Điện Biên Phủ</option>
-                <option value="bth">MiniMart Ba Tháng Hai</option>
-            </select>
-
-            <span class="text-muted-small">
-                <i class="bi bi-calendar3 me-1"></i>
-                Dữ liệu minh họa
+        <div class="d-flex align-items-center gap-2">
+            <span class="status-badge status-secondary" id="trangThaiDashboard">
+                <i class="bi bi-circle-fill me-1"></i>Đang tải dữ liệu
             </span>
-
+            <button type="button" class="btn btn-outline-success btn-sm px-3" id="btnLamMoi">
+                <i class="bi bi-arrow-clockwise me-1"></i>Làm mới
+            </button>
         </div>
-
     </div>
 
-
-    <!-- 1. TỔNG QUAN -->
-    <div class="row g-3 mb-4">
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-card stat-card">
-
-                <div class="stat-label">Tổng Doanh Thu</div>
-
-                <div class="stat-icon green-bg">
-                    <i class="bi bi-currency-dollar"></i>
-                </div>
-
-                <div class="stat-value" id="overviewRevenue">
-                    1.285.600.000 ₫
-                </div>
-
-                <div class="stat-note">
-                    <i class="bi bi-graph-up-arrow me-1"></i>
-                    +12,8% so với kỳ trước
-                </div>
-
-            </div>
-        </div>
-
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-card stat-card">
-
-                <div class="stat-label">Tổng Đơn Hàng</div>
-
-                <div class="stat-icon blue-bg">
-                    <i class="bi bi-receipt"></i>
-                </div>
-
-                <div class="stat-value" id="overviewOrders">
-                    8.426
-                </div>
-
-                <div class="stat-note text-primary">
-                    <i class="bi bi-graph-up-arrow me-1"></i>
-                    +8,5% so với kỳ trước
-                </div>
-
-            </div>
-        </div>
-
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-card stat-card">
-
-                <div class="stat-label">Tổng Khách Hàng</div>
-
-                <div class="stat-icon orange-bg">
-                    <i class="bi bi-people"></i>
-                </div>
-
-                <div class="stat-value" id="overviewCustomers">
-                    3.215
-                </div>
-
-                <div class="stat-note" style="color:#e58b20">
-                    <i class="bi bi-person-plus me-1"></i>
-                    186 khách hàng mới
-                </div>
-
-            </div>
-        </div>
-
-
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="dashboard-card stat-card">
-
-                <div class="stat-label">Siêu Thị Hoạt Động</div>
-
-                <div class="stat-icon purple-bg">
-                    <i class="bi bi-shop"></i>
-                </div>
-
-                <div class="stat-value">02</div>
-
-                <div class="stat-note" style="color:#805ad5">
-                    <i class="bi bi-check-circle me-1"></i>
-                    2/2 siêu thị đang hoạt động
-                </div>
-
-            </div>
-        </div>
-
-    </div>
-
-
-    <!-- 2. DOANH THU HỆ THỐNG -->
-    <div class="dashboard-card mb-4">
-
-        <div class="dashboard-card-header">
-
-            <h5 class="dashboard-card-title">
-                <span class="section-icon">
-                    <i class="bi bi-bar-chart-line-fill"></i>
-                </span>
-                Doanh Thu Hệ Thống
-            </h5>
-
-            <div class="period-filter" data-target="revenue">
-                <button class="active" data-period="day">Ngày</button>
-                <button data-period="week">Tuần</button>
-                <button data-period="month">Tháng</button>
-                <button data-period="year">Năm</button>
-            </div>
-
-        </div>
-
-        <div class="dashboard-card-body">
-
-            <div class="revenue-summary">
-
-                <div class="revenue-box">
-                    <span>Doanh Thu</span>
-                    <strong id="revenueTotal">1.285.600.000 ₫</strong>
-                </div>
-
-                <div class="revenue-box before-tax">
-                    <span>Doanh Thu Trước Thuế</span>
-                    <strong id="revenueBeforeTax">1.190.370.370 ₫</strong>
-                </div>
-
-                <div class="revenue-box tax">
-                    <span>Tiền Thuế</span>
-                    <strong id="revenueTax">95.229.630 ₫</strong>
-                </div>
-
-            </div>
-
-            <div class="chart-container">
-                <canvas id="revenueChart"></canvas>
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- 3. SIÊU THỊ VÀ KHÁCH HÀNG -->
-    <div class="row g-3 mb-4">
-
-        <!-- SIÊU THỊ DOANH THU CAO -->
-        <div class="col-12 col-xl-6">
-
-            <div class="dashboard-card">
-
-                <div class="dashboard-card-header">
-
-                    <h5 class="dashboard-card-title">
-                        <span class="section-icon">
-                            <i class="bi bi-shop-window"></i>
-                        </span>
-                        Siêu Thị Có Doanh Thu Cao Nhất
-                    </h5>
-
-                    <div class="period-filter" data-target="store">
-                        <button class="active" data-period="day">Ngày</button>
-                        <button data-period="week">Tuần</button>
-                        <button data-period="month">Tháng</button>
-                        <button data-period="year">Năm</button>
-                    </div>
-
-                </div>
-
-                <div class="dashboard-card-body">
-
-                    <div class="table-responsive">
-
-                        <table class="table table-dashboard">
-
-                            <thead>
-                                <tr>
-                                    <th>Hạng</th>
-                                    <th>Siêu Thị</th>
-                                    <th>Doanh Thu</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="storeRankingBody"></tbody>
-
-                        </table>
-
-                    </div>
-
-                    <div class="mt-3">
-
-                        <div class="revenue-box mb-2">
-                            <span>Doanh Thu Trước Thuế</span>
-                            <strong id="storeBeforeTax">650.000.000 ₫</strong>
-                        </div>
-
-                        <div class="revenue-box tax">
-                            <span>Tiền Thuế</span>
-                            <strong id="storeTax">48.148.148 ₫</strong>
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- KHÁCH HÀNG MUA NHIỀU -->
-        <div class="col-12 col-xl-6">
-
-            <div class="dashboard-card">
-
-                <div class="dashboard-card-header">
-
-                    <h5 class="dashboard-card-title">
-                        <span class="section-icon">
-                            <i class="bi bi-person-hearts"></i>
-                        </span>
-                        Khách Hàng Mua Hàng Nhiều Nhất
-                    </h5>
-
-                    <div class="period-filter" data-target="customer">
-                        <button class="active" data-period="day">Ngày</button>
-                        <button data-period="week">Tuần</button>
-                        <button data-period="month">Tháng</button>
-                        <button data-period="year">Năm</button>
-                    </div>
-
-                </div>
-
-                <div class="dashboard-card-body">
-
-                    <div class="table-responsive">
-
-                        <table class="table table-dashboard">
-
-                            <thead>
-                                <tr>
-                                    <th>Hạng</th>
-                                    <th>Khách Hàng</th>
-                                    <th>Số Đơn</th>
-                                    <th>Doanh Thu</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="customerRankingBody"></tbody>
-
-                        </table>
-
-                    </div>
-
-                    <div class="mt-3">
-
-                        <div class="revenue-box mb-2">
-                            <span>Doanh Thu Trước Thuế</span>
-                            <strong id="customerBeforeTax">42.500.000 ₫</strong>
-                        </div>
-
-                        <div class="revenue-box tax">
-                            <span>Tiền Thuế</span>
-                            <strong id="customerTax">3.148.148 ₫</strong>
-                        </div>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-    </div>
-
-
-    <!-- 4. TOP SẢN PHẨM -->
-    <div class="row g-3 mb-4">
-
-        <!-- TOP 10 SẢN PHẨM BÁN CHẠY -->
-        <div class="col-12 col-xl-6">
-
-            <div class="dashboard-card">
-
-                <div class="dashboard-card-header">
-
-                    <h5 class="dashboard-card-title">
-                        <span class="section-icon">
-                            <i class="bi bi-fire"></i>
-                        </span>
-                        Top 10 Sản Phẩm Bán Chạy
-                    </h5>
-
-                    <select class="dashboard-select product-filter">
-                        <option value="all">Tất cả siêu thị</option>
-                        <option value="dbp">Điện Biên Phủ</option>
-                        <option value="bth">Ba Tháng Hai</option>
+    <!-- ==================================================
+         3. BỘ LỌC
+         ================================================== -->
+    <div class="filter-panel">
+        <form id="formBoLoc">
+            <div class="row g-3 align-items-end">
+                <div class="col-xl-4 col-lg-4 col-md-6">
+                    <label class="filter-label" for="boLocSieuThi">
+                        <i class="bi bi-shop me-1"></i>Siêu thị
+                    </label>
+                    <select id="boLocSieuThi" class="form-select" required>
+                        <option value="">Đang tải danh sách...</option>
                     </select>
-
                 </div>
 
-                <div class="dashboard-card-body">
-
-                    <div class="table-responsive">
-
-                        <table class="table table-dashboard">
-
-                            <thead>
-                                <tr>
-                                    <th>Hạng</th>
-                                    <th>Sản Phẩm</th>
-                                    <th>Số Lượng</th>
-                                    <th>Doanh Thu</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="bestSellingBody"></tbody>
-
-                        </table>
-
-                    </div>
-
-                </div>
-
-            </div>
-
-        </div>
-
-
-        <!-- TOP 10 SẢN PHẨM DOANH THU CAO -->
-        <div class="col-12 col-xl-6">
-
-            <div class="dashboard-card">
-
-                <div class="dashboard-card-header">
-
-                    <h5 class="dashboard-card-title">
-                        <span class="section-icon">
-                            <i class="bi bi-trophy-fill"></i>
-                        </span>
-                        Top 10 Sản Phẩm Doanh Thu Cao
-                    </h5>
-
-                    <select class="dashboard-select product-filter">
-                        <option value="all">Tất cả siêu thị</option>
-                        <option value="dbp">Điện Biên Phủ</option>
-                        <option value="bth">Ba Tháng Hai</option>
+                <div class="col-xl-2 col-lg-3 col-md-6">
+                    <label class="filter-label" for="boLocThoiGian">
+                        <i class="bi bi-calendar3 me-1"></i>Thời gian
+                    </label>
+                    <select id="boLocThoiGian" class="form-select">
+                        <option value="homnay">Hôm nay</option>
+                        <option value="homqua">Hôm qua</option>
+                        <option value="7ngay">7 ngày qua</option>
+                        <option value="30ngay">30 ngày qua</option>
+                        <option value="thangnay" selected>Tháng này</option>
+                        <option value="thangtruoc">Tháng trước</option>
+                        <option value="namnay">Năm nay</option>
+                        <option value="tuychon">Tùy chọn</option>
                     </select>
-
                 </div>
 
-                <div class="dashboard-card-body">
-
-                    <div class="table-responsive">
-
-                        <table class="table table-dashboard">
-
-                            <thead>
-                                <tr>
-                                    <th>Hạng</th>
-                                    <th>Sản Phẩm</th>
-                                    <th>Số Lượng</th>
-                                    <th>Doanh Thu</th>
-                                </tr>
-                            </thead>
-
-                            <tbody id="topRevenueProductBody"></tbody>
-
-                        </table>
-
-                    </div>
-
+                <div class="col-xl-2 col-lg-2 col-md-4">
+                    <label class="filter-label" for="tuNgay">Từ ngày</label>
+                    <input type="date" id="tuNgay" class="form-control" required />
                 </div>
 
+                <div class="col-xl-2 col-lg-2 col-md-4">
+                    <label class="filter-label" for="denNgay">Đến ngày</label>
+                    <input type="date" id="denNgay" class="form-control" required />
+                </div>
+
+                <div class="col-xl-2 col-lg-1 col-md-4">
+                    <button type="submit" id="btnApDung" class="btn btn-success w-100" style="min-height:40px;">
+                        <i class="bi bi-funnel-fill me-1"></i>Lọc
+                    </button>
+                </div>
             </div>
-
-        </div>
-
+        </form>
     </div>
 
+    <div id="thongBaoLoi" class="alert alert-danger d-none" role="alert"></div>
 
-    <!-- 5. DANH MỤC SẢN PHẨM -->
-    <div class="row g-3 mb-4">
+    <!-- ==================================================
+         4. TỔNG QUAN DOANH THU
+         ================================================== -->
+    <div class="section-title">
+        <i class="bi bi-cash-stack"></i>Tổng quan doanh thu
+    </div>
 
-        <div class="col-12 col-xl-6">
+    <div class="row g-3">
+        <div class="col-xl-4 col-md-4">
+            <fieldset class="revenue-box" style="--group-color:#198754">
+                <legend><i class="bi bi-cash-coin me-2"></i>DOANH THU</legend>
+                <div class="metric-label">Doanh thu thuần</div>
+                <div class="revenue-total" id="tongDoanhThu">—</div>
+                <div class="revenue-line"><span>Doanh thu trước thuế</span><strong id="truocThueDoanhThu">—</strong></div>
+                <div class="revenue-line">
+                    <button type="button" class="tax-toggle" id="nutThueDoanhThu" aria-expanded="false" aria-controls="chiTietThueDoanhThu" disabled><i class="bi bi-chevron-down d-none"></i>Tiền thuế</button>
+                    <strong id="thueDoanhThu">—</strong>
+                </div>
+                <div class="tax-detail d-none" id="chiTietThueDoanhThu"></div>
+                <div class="revenue-line"><span>Giá trị đơn hàng trung bình</span><strong id="chiSoDoanhThu">—</strong></div>
+            </fieldset>
+        </div>
+        <div class="col-xl-4 col-md-4">
+            <fieldset class="revenue-box" style="--group-color:#3498db">
+                <legend><i class="bi bi-wallet2 me-2"></i>BÁN HÀNG</legend>
+                <div class="metric-label">Tổng tiền bán hàng</div>
+                <div class="revenue-total" id="tongBanHang">—</div>
+                <div class="revenue-line"><span>Tiền hàng trước thuế</span><strong id="truocThueBanHang">—</strong></div>
+                <div class="revenue-line">
+                    <button type="button" class="tax-toggle" id="nutThueBanHang" aria-expanded="false" aria-controls="chiTietThueBanHang" disabled><i class="bi bi-chevron-down d-none"></i>Tiền thuế bán hàng</button>
+                    <strong id="thueBanHang">—</strong>
+                </div>
+                <div class="tax-detail d-none" id="chiTietThueBanHang"></div>
+                <div class="revenue-line"><span>Số đơn hàng đã thanh toán</span><strong id="chiSoBanHang">—</strong></div>
+            </fieldset>
+        </div>
+        <div class="col-xl-4 col-md-4">
+            <fieldset class="revenue-box" style="--group-color:#f39c12">
+                <legend><i class="bi bi-arrow-return-left me-2"></i>TRẢ HÀNG</legend>
+                <div class="metric-label">Tổng tiền trả hàng</div>
+                <div class="revenue-total" id="tongTraHang">—</div>
+                <div class="revenue-line"><span>Tiền hàng trả trước thuế</span><strong id="truocThueTraHang">—</strong></div>
+                <div class="revenue-line">
+                    <button type="button" class="tax-toggle" id="nutThueTraHang" aria-expanded="false" aria-controls="chiTietThueTraHang" disabled><i class="bi bi-chevron-down d-none"></i>Tiền thuế hoàn trả</button>
+                    <strong id="thueTraHang">—</strong>
+                </div>
+                <div class="tax-detail d-none" id="chiTietThueTraHang"></div>
+                <div class="revenue-line"><span>Số phiếu trả hàng</span><strong id="chiSoTraHang">—</strong></div>
+            </fieldset>
+        </div>
+    </div>
 
+    <!-- ==================================================
+         5. BIỂU ĐỒ DOANH THU VÀ THANH TOÁN
+         ================================================== -->
+    <div class="row g-3 mt-1">
+        <div class="col-xl-8 col-lg-7">
             <div class="dashboard-card">
-
-                <div class="dashboard-card-header">
-
-                    <h5 class="dashboard-card-title">
-                        <span class="section-icon">
-                            <i class="bi bi-tags-fill"></i>
-                        </span>
-                        Top Danh Mục Có Doanh Thu Cao
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-graph-up-arrow"></i>Biểu đồ doanh thu
                     </h5>
-
-                    <select class="dashboard-select">
-                        <option>Tất cả siêu thị</option>
-                        <option>Điện Biên Phủ</option>
-                        <option>Ba Tháng Hai</option>
-                    </select>
-
+                    <span class="card-description">Đơn vị: VNĐ</span>
                 </div>
-
-                <div class="dashboard-card-body"
-                     id="categoryRankingBody">
+                <div class="chart-container">
+                    <canvas id="chartDoanhThu"></canvas>
                 </div>
-
             </div>
-
         </div>
 
-
-        <!-- PHƯƠNG THỨC THANH TOÁN -->
-        <div class="col-12 col-xl-6">
-
+        <div class="col-xl-4 col-lg-5">
             <div class="dashboard-card">
-
-                <div class="dashboard-card-header">
-
-                    <h5 class="dashboard-card-title">
-                        <span class="section-icon">
-                            <i class="bi bi-wallet2"></i>
-                        </span>
-                        Doanh Thu Theo Phương Thức Thanh Toán
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-credit-card"></i>Phương thức thanh toán
                     </h5>
-
                 </div>
-
-                <div class="dashboard-card-body">
-
-                    <div class="chart-container"
-                         style="height:220px">
-
-                        <canvas id="paymentChart"></canvas>
-
-                    </div>
-
-                    <div id="paymentLegend"></div>
-
+                <div class="chart-container">
+                    <canvas id="chartThanhToan"></canvas>
                 </div>
-
             </div>
-
         </div>
-
     </div>
 
-
-    <!-- 6. CẢNH BÁO TỒN KHO -->
-    <div class="dashboard-card mb-4">
-
-        <div class="dashboard-card-header">
-
-            <h5 class="dashboard-card-title">
-                <span class="section-icon">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                </span>
-                Cảnh Báo Hàng Tồn Kho
-            </h5>
-
-            <span class="badge bg-danger">
-                4 sản phẩm cần chú ý
-            </span>
-
+    <!-- ==================================================
+         6. DOANH THU SIÊU THỊ VÀ VẬN HÀNH
+         ================================================== -->
+    <div class="row g-3 mt-1">
+        <div class="col-xl-7 col-lg-7">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-bar-chart-fill"></i>Doanh thu theo siêu thị
+                    </h5>
+                    <span class="card-description">Xếp hạng doanh thu thuần</span>
+                </div>
+                <div id="danhSachDoanhThuSieuThi"></div>
+            </div>
         </div>
 
-        <div class="dashboard-card-body">
+        <div class="col-xl-5 col-lg-5">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-activity"></i>Trạng thái vận hành
+                    </h5>
+                    <span class="card-description">Hiện tại</span>
+                </div>
 
-            <div class="row g-3" id="stockAlertBody"></div>
+                <div class="operation-row">
+                    <span class="operation-label">
+                        <span class="operation-icon icon-green">
+                            <i class="bi bi-shop"></i>
+                        </span>
+                        Siêu thị hoạt động
+                    </span>
+                    <span class="operation-value" id="sieuThiHoatDong">—</span>
+                </div>
 
+                <div class="operation-row">
+                    <span class="operation-label">
+                        <span class="operation-icon icon-blue">
+                            <i class="bi bi-pc-display"></i>
+                        </span>
+                        Thiết bị POS hoạt động
+                    </span>
+                    <span class="operation-value" id="posHoatDong">—</span>
+                </div>
+
+                <div class="operation-row">
+                    <span class="operation-label">
+                        <span class="operation-icon icon-green">
+                            <i class="bi bi-clock-history"></i>
+                        </span>
+                        Ca bán hàng đang mở
+                    </span>
+                    <span class="operation-value value-green" id="caDangMo">—</span>
+                </div>
+
+                <div class="operation-row">
+                    <span class="operation-label">
+                        <span class="operation-icon icon-purple">
+                            <i class="bi bi-person-badge"></i>
+                        </span>
+                        Nhân viên hoạt động
+                    </span>
+                    <span class="operation-value" id="nhanVienHoatDong">—</span>
+                </div>
+
+                <div class="operation-row">
+                    <span class="operation-label">
+                        <span class="operation-icon icon-orange">
+                            <i class="bi bi-exclamation-triangle"></i>
+                        </span>
+                        Cảnh báo tồn kho
+                    </span>
+                    <span class="operation-value value-orange" id="tongCanhBaoTonKho">—</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         7. THỐNG KÊ KHÁCH HÀNG
+         ================================================== -->
+    <div class="section-title">
+        <i class="bi bi-people-fill"></i>Thống kê khách hàng
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Khách hàng thành viên</span>
+                    <span class="metric-icon icon-green">
+                        <i class="bi bi-person-vcard"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-green" id="khachHangThanhVien">—</div>
+                <div class="metric-note">Có mua hàng trong kỳ</div>
+            </div>
         </div>
 
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Khách hàng quay lại</span>
+                    <span class="metric-icon icon-blue">
+                        <i class="bi bi-person-check"></i>
+                    </span>
+                </div>
+                <div class="metric-value" id="khachHangQuayLai">—</div>
+                <div class="metric-note">Có từ 2 hóa đơn trong kỳ</div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Tỷ lệ khách quay lại</span>
+                    <span class="metric-icon icon-purple">
+                        <i class="bi bi-arrow-repeat"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-blue" id="tyLeQuayLai">—</div>
+                <div class="metric-note">Trên số thành viên mua hàng trong kỳ</div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Điểm khả dụng</span>
+                    <span class="metric-icon icon-orange">
+                        <i class="bi bi-star-fill"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-orange" id="tongDiemKhaDung">—</div>
+                <div class="metric-note">Số dư hiện tại của thành viên mua hàng</div>
+            </div>
+        </div>
     </div>
 
-    <div class="dashboard-footer-note text-end">
-        * Dữ liệu trên Dashboard hiện là dữ liệu minh họa phục vụ thiết kế giao diện.
+    <div class="row g-3 mt-1">
+        <div class="col-xl-4 col-lg-5">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-pie-chart-fill"></i>Cơ cấu khách hàng
+                    </h5>
+                </div>
+
+                <div class="chart-container-small">
+                    <canvas id="chartKhachHang"></canvas>
+                </div>
+
+                <div class="operation-row">
+                    <span class="operation-label">Hóa đơn thành viên</span>
+                    <span class="operation-value value-green" id="soDonThanhVien">—</span>
+                </div>
+
+                <div class="operation-row">
+                    <span class="operation-label">Hóa đơn khách vãng lai</span>
+                    <span class="operation-value value-orange" id="soDonVangLai">—</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8 col-lg-7">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-trophy-fill"></i>Top 5 khách hàng chi tiêu cao nhất
+                    </h5>
+                    <span class="card-description">Theo doanh số mua hàng</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Mã KH</th>
+                                <th>Khách hàng</th>
+                                <th class="text-center">Số đơn</th>
+                                <th class="text-end">Chi tiêu</th>
+                                <th class="text-end">Điểm khả dụng</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topKhachHang"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
     </div>
 
+    <!-- ==================================================
+         8. THỐNG KÊ ĐƠN HÀNG
+         ================================================== -->
+    <div class="section-title">
+        <i class="bi bi-receipt-cutoff"></i>Thống kê đơn hàng
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Tổng đơn hàng</span>
+                    <span class="metric-icon icon-purple">
+                        <i class="bi bi-receipt"></i>
+                    </span>
+                </div>
+                <div class="metric-value" id="tongSoDonHang">—</div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Hoàn thành</span>
+                    <span class="metric-icon icon-green">
+                        <i class="bi bi-check-circle"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-green" id="donHoanThanh">—</div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Chưa thanh toán</span>
+                    <span class="metric-icon icon-blue">
+                        <i class="bi bi-hourglass-split"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-blue" id="donChuaThanhToan">—</div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Trả một phần</span>
+                    <span class="metric-icon icon-orange">
+                        <i class="bi bi-arrow-return-left"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-orange" id="donTraMotPhan">—</div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Trả toàn bộ</span>
+                    <span class="metric-icon icon-red">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-red" id="donTraToanBo">—</div>
+            </div>
+        </div>
+
+        <div class="col-xl-2 col-md-4 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Đã hủy</span>
+                    <span class="metric-icon icon-red">
+                        <i class="bi bi-x-circle"></i>
+                    </span>
+                </div>
+                <div class="metric-value text-secondary" id="donDaHuy">—</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-xl-4 col-lg-5">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-pie-chart"></i>Trạng thái đơn hàng
+                    </h5>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartDonHang"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8 col-lg-7">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-trophy-fill"></i>Top 5 đơn hàng giá trị cao nhất
+                    </h5>
+                    <span class="card-description">Theo số tiền bán hàng</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Mã hóa đơn</th>
+                                <th>Khách hàng</th>
+                                <th>Siêu thị</th>
+                                <th>POS</th>
+                                <th class="text-end">Giá trị</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topDonHang"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         9. THỐNG KÊ SẢN PHẨM
+         ================================================== -->
+    <div class="section-title">
+        <i class="bi bi-box-seam-fill"></i>Thống kê sản phẩm
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-6 col-lg-6">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-fire"></i>Top 5 sản phẩm bán chạy
+                    </h5>
+                    <span class="card-description">Theo số lượng bán</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Sản phẩm</th>
+                                <th class="text-center">SL bán</th>
+                                <th class="text-end">Doanh số</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topSanPhamBanChay"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-6 col-lg-6">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-cash-stack"></i>Top 5 sản phẩm doanh số cao nhất
+                    </h5>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Sản phẩm</th>
+                                <th class="text-center">SL bán</th>
+                                <th class="text-end">Doanh số</th>
+                            </tr>
+                        </thead>
+                        <tbody id="topSanPhamDoanhThu"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-xl-7 col-lg-7">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-bar-chart-line-fill"></i>Doanh số theo danh mục
+                    </h5>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartDanhMuc"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-5 col-lg-5">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-pie-chart-fill"></i>Cơ cấu doanh số danh mục
+                    </h5>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartCoCauDanhMuc"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         10. THỐNG KÊ TỒN KHO
+         ================================================== -->
+    <div class="section-title">
+        <i class="bi bi-boxes"></i>Thống kê tồn kho
+        <span class="card-description fw-normal">Dữ liệu hiện tại</span>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Sản phẩm kinh doanh</span>
+                    <span class="metric-icon icon-green">
+                        <i class="bi bi-box-seam"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-green" id="tongSoSanPham">—</div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Tổng số lượng tồn</span>
+                    <span class="metric-icon icon-blue">
+                        <i class="bi bi-boxes"></i>
+                    </span>
+                </div>
+                <div class="metric-value" id="tongSoLuongTon">—</div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Sản phẩm sắp hết</span>
+                    <span class="metric-icon icon-orange">
+                        <i class="bi bi-exclamation-triangle"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-orange" id="sanPhamSapHet">—</div>
+                <div class="metric-note" id="ghiChuNguongTonKho"></div>
+            </div>
+        </div>
+
+        <div class="col-xl-3 col-md-6 col-6">
+            <div class="metric-card">
+                <div class="metric-header">
+                    <span class="metric-label">Sản phẩm hết hàng</span>
+                    <span class="metric-icon icon-red">
+                        <i class="bi bi-x-octagon"></i>
+                    </span>
+                </div>
+                <div class="metric-value value-red" id="sanPhamHetHang">—</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-3 mt-1">
+        <div class="col-xl-4 col-lg-5">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-pie-chart"></i>Trạng thái tồn kho
+                    </h5>
+                </div>
+                <div class="chart-container">
+                    <canvas id="chartTonKho"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-xl-8 col-lg-7">
+            <div class="dashboard-card">
+                <div class="card-heading">
+                    <h5 class="card-title">
+                        <i class="bi bi-exclamation-triangle-fill text-warning"></i>
+                        Cảnh báo tồn kho
+                    </h5>
+                    <span class="card-description">10 mặt hàng có tồn kho thấp nhất</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Mã SP</th>
+                                <th>Sản phẩm</th>
+                                <th>Siêu thị</th>
+                                <th class="text-center">Tồn kho</th>
+                                <th>Trạng thái</th>
+                            </tr>
+                        </thead>
+                        <tbody id="canhBaoTonKho"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         11. THỜI GIAN CẬP NHẬT
+         ================================================== -->
+    <div class="dashboard-footer">
+        <i class="bi bi-clock-history me-1"></i>
+        Cập nhật lần cuối: <span id="thoiGianCapNhat">—</span>
+        <span class="ms-2">| GMT+7</span>
+    </div>
+
+    <!-- ==================================================
+         12. LOADING
+         ================================================== -->
+    <div class="loading-panel d-none" id="dashboardLoading">
+        <div class="loading-box">
+            <img src="~/Images/Branding/Minimart_Back Office_Logo_2.png"
+                 alt="MiniMart Back Office"
+                 style="width:160px;max-width:100%;margin-bottom:20px;" />
+            <div>
+                <div class="spinner-border text-success" role="status">
+                    <span class="visually-hidden">Đang tải...</span>
+                </div>
+            </div>
+            <p>Đang tải dữ liệu thống kê...</p>
+        </div>
+    </div>
 </div>
 
+<!-- ==================================================
+     13. THƯ VIỆN CHART.JS
+     ================================================== -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
 
-<!-- CHART.JS -->
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
-
+<!-- ==================================================
+     14. JAVASCRIPT DASHBOARD
+     ================================================== -->
 <script>
+    (() => {
+        'use strict';
 
-    // ==========================================
-    // 1. CẤU HÌNH
-    // ==========================================
+        // ==================================================
+        // 14.1. Cấu hình
+        // ==================================================
+        const dashboard = document.getElementById('dashboard');
+        const $ = id => document.getElementById(id);
 
-    const currencyFormatter = new Intl.NumberFormat('vi-VN', {
-        maximumFractionDigits: 0
-    });
+        const API_SIEU_THI = '@Url.Action("LayDanhSachSieuThi", "Home")';
+        const API_DASHBOARD = '@Url.Action("LayDuLieuDashboard", "Home")';
 
-    function formatMoney(value) {
-        return currencyFormatter.format(value) + ' ₫';
-    }
+        const MAU = {
+            xanh: '#198754',
+            xanhNhat: '#58b981',
+            cam: '#f39c12',
+            do: '#dc3545',
+            xanhDuong: '#3498db',
+            tim: '#8257ce',
+            xam: '#adb5bd'
+        };
 
-    function formatNumber(value) {
-        return currencyFormatter.format(value);
-    }
+        const DANH_SACH_MAU = [
+            '#198754', '#f39c12', '#3498db', '#8257ce',
+            '#e76f51', '#20b2aa', '#e9c46a', '#64748b',
+            '#8bc34a', '#ec4899', '#6366f1', '#94a3b8'
+        ];
 
-    function getRankClass(index) {
-        if (index === 0) return 'rank-1';
-        if (index === 1) return 'rank-2';
-        if (index === 2) return 'rank-3';
-        return '';
-    }
+        const danhSachBieuDo = {};
+        let dangTai = false;
 
-
-    // ==========================================
-    // 2. MOCK DATA DOANH THU
-    // ==========================================
-
-    const revenueData = {
-
-        day: {
-            total: 42860000,
-            beforeTax: 39703704,
-            tax: 3158593,
-            labels: ['08:00', '10:00', '12:00', '14:00', '16:00', '18:00', '20:00'],
-            values: [3200000, 5800000, 7200000, 4900000, 6800000, 8500000, 6460000]
-        },
-
-        week: {
-            total: 285600000,
-            beforeTax: 264444444,
-            tax: 21155556,
-            labels: ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ nhật'],
-            values: [32000000, 36500000, 38900000, 41000000, 45000000, 48000000, 44100000]
-        },
-
-        month: {
-            total: 1285600000,
-            beforeTax: 1190370370,
-            tax: 95229630,
-            labels: ['Tuần 1', 'Tuần 2', 'Tuần 3', 'Tuần 4'],
-            values: [280000000, 315000000, 298600000, 392000000]
-        },
-
-        year: {
-            total: 14560000000,
-            beforeTax: 13481481481,
-            tax: 1078518519,
-            labels: ['T1', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'T8', 'T9', 'T10', 'T11', 'T12'],
-            values: [950000000, 1020000000, 1100000000, 1150000000, 1180000000, 1250000000, 1300000000, 1200000000, 1180000000, 1250000000, 1320000000, 1700000000]
+        // ==================================================
+        // 14.2. Hàm tiện ích
+        // ==================================================
+        function dinhDangSo(value) {
+            return Number(value ?? 0).toLocaleString('vi-VN', {
+                maximumFractionDigits: 2
+            });
         }
 
-    };
-
-
-    // ==========================================
-    // 3. MOCK DATA SIÊU THỊ
-    // ==========================================
-
-    const storeData = {
-
-        day: [
-            {
-                name: 'MiniMart Điện Biên Phủ',
-                revenue: 26500000,
-                beforeTax: 24537037,
-                tax: 1962963
-            },
-            {
-                name: 'MiniMart Ba Tháng Hai',
-                revenue: 16360000,
-                beforeTax: 15148148,
-                tax: 1214812
-            }
-        ],
-
-        week: [
-            {
-                name: 'MiniMart Điện Biên Phủ',
-                revenue: 168500000,
-                beforeTax: 156018519,
-                tax: 12481481
-            },
-            {
-                name: 'MiniMart Ba Tháng Hai',
-                revenue: 117100000,
-                beforeTax: 108425926,
-                tax: 8674074
-            }
-        ],
-
-        month: [
-            {
-                name: 'MiniMart Điện Biên Phủ',
-                revenue: 735600000,
-                beforeTax: 681111111,
-                tax: 54488889
-            },
-            {
-                name: 'MiniMart Ba Tháng Hai',
-                revenue: 550000000,
-                beforeTax: 509259259,
-                tax: 40740741
-            }
-        ],
-
-        year: [
-            {
-                name: 'MiniMart Điện Biên Phủ',
-                revenue: 8200000000,
-                beforeTax: 7592592593,
-                tax: 607407407
-            },
-            {
-                name: 'MiniMart Ba Tháng Hai',
-                revenue: 6360000000,
-                beforeTax: 5896296296,
-                tax: 470370370
-            }
-        ]
-
-    };
-
-
-    // ==========================================
-    // 4. MOCK DATA KHÁCH HÀNG
-    // ==========================================
-
-    const customerData = {
-
-        day: [
-            { name: 'Nguyễn Minh Anh', phone: '0901 234 567', orders: 5, revenue: 2850000 },
-            { name: 'Trần Hoàng Nam', phone: '0902 345 678', orders: 4, revenue: 2150000 },
-            { name: 'Lê Thị Thanh', phone: '0903 456 789', orders: 3, revenue: 1850000 },
-            { name: 'Phạm Quốc Bảo', phone: '0904 567 890', orders: 3, revenue: 1420000 },
-            { name: 'Võ Ngọc Hà', phone: '0905 678 901', orders: 2, revenue: 980000 }
-        ],
-
-        week: [
-            { name: 'Nguyễn Minh Anh', phone: '0901 234 567', orders: 18, revenue: 12500000 },
-            { name: 'Trần Hoàng Nam', phone: '0902 345 678', orders: 15, revenue: 10800000 },
-            { name: 'Lê Thị Thanh', phone: '0903 456 789', orders: 12, revenue: 8500000 },
-            { name: 'Phạm Quốc Bảo', phone: '0904 567 890', orders: 10, revenue: 7200000 },
-            { name: 'Võ Ngọc Hà', phone: '0905 678 901', orders: 8, revenue: 5800000 }
-        ],
-
-        month: [
-            { name: 'Nguyễn Minh Anh', phone: '0901 234 567', orders: 68, revenue: 42500000 },
-            { name: 'Trần Hoàng Nam', phone: '0902 345 678', orders: 56, revenue: 36800000 },
-            { name: 'Lê Thị Thanh', phone: '0903 456 789', orders: 49, revenue: 31500000 },
-            { name: 'Phạm Quốc Bảo', phone: '0904 567 890', orders: 42, revenue: 27800000 },
-            { name: 'Võ Ngọc Hà', phone: '0905 678 901', orders: 35, revenue: 21500000 }
-        ],
-
-        year: [
-            { name: 'Nguyễn Minh Anh', phone: '0901 234 567', orders: 620, revenue: 385000000 },
-            { name: 'Trần Hoàng Nam', phone: '0902 345 678', orders: 580, revenue: 352000000 },
-            { name: 'Lê Thị Thanh', phone: '0903 456 789', orders: 510, revenue: 315000000 },
-            { name: 'Phạm Quốc Bảo', phone: '0904 567 890', orders: 465, revenue: 278000000 },
-            { name: 'Võ Ngọc Hà', phone: '0905 678 901', orders: 420, revenue: 235000000 }
-        ]
-
-    };
-
-
-    // ==========================================
-    // 5. MOCK DATA SẢN PHẨM
-    // ==========================================
-
-    const products = [
-        { code: 'SP001', name: 'Sữa tươi Vinamilk 1L', quantity: 1250, revenue: 31250000 },
-        { code: 'SP002', name: 'Nước suối Aquafina 500ml', quantity: 1100, revenue: 11000000 },
-        { code: 'SP003', name: 'Mì Hảo Hảo tôm chua cay', quantity: 980, revenue: 7840000 },
-        { code: 'SP004', name: 'Dầu ăn Neptune 1L', quantity: 850, revenue: 25500000 },
-        { code: 'SP005', name: 'Bánh Oreo socola', quantity: 780, revenue: 11700000 },
-        { code: 'SP006', name: 'Nước ngọt Coca-Cola 330ml', quantity: 750, revenue: 11250000 },
-        { code: 'SP007', name: 'Đường Biên Hòa 1kg', quantity: 690, revenue: 15180000 },
-        { code: 'SP008', name: 'Gạo ST25 5kg', quantity: 580, revenue: 17400000 },
-        { code: 'SP009', name: 'Nước giặt OMO 2.7kg', quantity: 520, revenue: 33800000 },
-        { code: 'SP010', name: 'Sữa đặc Ông Thọ 380g', quantity: 490, revenue: 12250000 }
-    ];
-
-
-    // ==========================================
-    // 6. MOCK DATA DANH MỤC
-    // ==========================================
-
-    const categories = [
-        { name: 'Thực phẩm', revenue: 385000000, percent: 30 },
-        { name: 'Đồ uống', revenue: 295000000, percent: 23 },
-        { name: 'Sữa và sản phẩm từ sữa', revenue: 218000000, percent: 17 },
-        { name: 'Hóa mỹ phẩm', revenue: 180000000, percent: 14 },
-        { name: 'Đồ gia dụng', revenue: 128000000, percent: 10 },
-        { name: 'Khác', revenue: 79600000, percent: 6 }
-    ];
-
-
-    // ==========================================
-    // 7. MOCK DATA PHƯƠNG THỨC THANH TOÁN
-    // ==========================================
-
-    const payments = [
-        { name: 'Tiền mặt', amount: 771360000, color: '#198754' },
-        { name: 'Chuyển khoản', amount: 385680000, color: '#3975d7' },
-        { name: 'Ví điện tử', amount: 128560000, color: '#e58b20' }
-    ];
-
-
-    // ==========================================
-    // 8. MOCK DATA TỒN KHO
-    // ==========================================
-
-    const stockAlerts = [
-        {
-            name: 'Sữa tươi Vinamilk 1L',
-            store: 'MiniMart Điện Biên Phủ',
-            quantity: 5,
-            status: 'Sắp hết hàng',
-            danger: true
-        },
-        {
-            name: 'Nước suối Aquafina 500ml',
-            store: 'MiniMart Ba Tháng Hai',
-            quantity: 8,
-            status: 'Sắp hết hàng',
-            danger: true
-        },
-        {
-            name: 'Mì Hảo Hảo tôm chua cay',
-            store: 'MiniMart Điện Biên Phủ',
-            quantity: 15,
-            status: 'Tồn kho thấp',
-            danger: false
-        },
-        {
-            name: 'Dầu ăn Neptune 1L',
-            store: 'MiniMart Ba Tháng Hai',
-            quantity: 12,
-            status: 'Tồn kho thấp',
-            danger: false
+        function dinhDangTien(value) {
+            return Number(value ?? 0).toLocaleString('vi-VN', {
+                maximumFractionDigits: 0
+            }) + ' ₫';
         }
-    ];
 
+        function dinhDangTienRutGon(value) {
+            const so = Number(value ?? 0);
+            const giaTri = Math.abs(so);
 
-    // ==========================================
-    // 9. BIỂU ĐỒ DOANH THU
-    // ==========================================
+            if (giaTri >= 1000000000)
+                return dinhDangSo(so / 1000000000) + ' tỷ ₫';
 
-    const revenueContext =
-        document.getElementById('revenueChart');
+            if (giaTri >= 1000000)
+                return dinhDangSo(so / 1000000) + ' tr ₫';
 
-    const revenueChart = new Chart(revenueContext, {
-        type: 'line',
-
-        data: {
-            labels: revenueData.month.labels,
-
-            datasets: [{
-                label: 'Doanh thu',
-                data: revenueData.month.values,
-                borderColor: '#198754',
-                backgroundColor: 'rgba(25,135,84,.10)',
-                borderWidth: 3,
-                fill: true,
-                tension: 0.35,
-                pointRadius: 4,
-                pointBackgroundColor: '#198754'
-            }]
-        },
-
-        options: {
-            responsive: true,
-            maintainAspectRatio: false,
-
-            plugins: {
-                legend: {
-                    display: false
-                },
-
-                tooltip: {
-                    callbacks: {
-                        label: function(context) {
-                            return formatMoney(context.raw);
-                        }
-                    }
-                }
-            },
-
-            scales: {
-                y: {
-                    beginAtZero: true,
-
-                    ticks: {
-                        callback: function(value) {
-                            return currencyFormatter.format(value);
-                        }
-                    },
-
-                    grid: {
-                        color: '#f0f2f4'
-                    }
-                },
-
-                x: {
-                    grid: {
-                        display: false
-                    }
-                }
-            }
+            return dinhDangTien(so);
         }
-    });
 
+        function ganGiaTri(id, value) {
+            const element = $(id);
 
-    // ==========================================
-    // 10. CẬP NHẬT DOANH THU THEO THỜI GIAN
-    // ==========================================
+            if (element)
+                element.textContent = value;
+        }
 
-    function updateRevenue(period) {
+        function ganTien(id, value) {
+            ganGiaTri(id, dinhDangTienRutGon(value));
 
-        const data = revenueData[period];
+            if ($(id))
+                $(id).title = dinhDangTien(value);
+        }
 
-        document.getElementById('revenueTotal').textContent =
-            formatMoney(data.total);
+        function ganSo(id, value) {
+            ganGiaTri(id, dinhDangSo(value));
+        }
 
-        document.getElementById('revenueBeforeTax').textContent =
-            formatMoney(data.beforeTax);
+        function escapeHtml(value) {
+            const div = document.createElement('div');
+            div.textContent = String(value ?? '');
+            return div.innerHTML;
+        }
 
-        document.getElementById('revenueTax').textContent =
-            formatMoney(data.tax);
+        function taoXepHang(index) {
+            return `<span class="rank-number rank-${index + 1}">${index + 1}</span>`;
+        }
 
-        revenueChart.data.labels = data.labels;
+        function taoTrangThaiDonHang(trangThai) {
+            const danhSach = {
+                0: ['Chưa thanh toán', 'status-info'],
+                1: ['Hoàn thành', 'status-success'],
+                2: ['Trả một phần', 'status-warning'],
+                3: ['Trả toàn bộ', 'status-danger'],
+                4: ['Đã hủy', 'status-secondary']
+            };
 
-        revenueChart.data.datasets[0].data = data.values;
+            const item = danhSach[Number(trangThai)] ??
+                ['Không xác định', 'status-secondary'];
 
-        revenueChart.update();
+            return `<span class="status-badge ${item[1]}">${item[0]}</span>`;
+        }
 
-    }
-
-
-    // ==========================================
-    // 11. BẢNG XẾP HẠNG SIÊU THỊ
-    // ==========================================
-
-    function renderStoreRanking(period) {
-
-        const data = storeData[period];
-
-        const tbody = document.getElementById('storeRankingBody');
-
-        tbody.innerHTML = '';
-
-        data.forEach((item, index) => {
-
-            tbody.innerHTML += `
+        function taoDongTrong(soCot, noiDung = 'Không có dữ liệu trong khoảng thời gian này') {
+            return `
                 <tr>
-                    <td>
-                        <span class="rank-badge ${getRankClass(index)}">
-                            ${index + 1}
-                        </span>
-                    </td>
-
-                    <td class="fw-semibold">
-                        ${item.name}
-                    </td>
-
-                    <td class="money">
-                        ${formatMoney(item.revenue)}
-                    </td>
-                </tr>
-            `;
-
-        });
-
-        const topStore = data[0];
-
-        document.getElementById('storeBeforeTax').textContent =
-            formatMoney(topStore.beforeTax);
-
-        document.getElementById('storeTax').textContent =
-            formatMoney(topStore.tax);
-
-    }
-
-
-    // ==========================================
-    // 12. BẢNG XẾP HẠNG KHÁCH HÀNG
-    // ==========================================
-
-    function renderCustomerRanking(period) {
-
-        const data = customerData[period];
-
-        const tbody = document.getElementById('customerRankingBody');
-
-        tbody.innerHTML = '';
-
-        data.forEach((item, index) => {
-
-            tbody.innerHTML += `
-                <tr>
-                    <td>
-                        <span class="rank-badge ${getRankClass(index)}">
-                            ${index + 1}
-                        </span>
-                    </td>
-
-                    <td>
-                        <div class="fw-semibold">
-                            ${item.name}
-                        </div>
-                        <div class="product-code">
-                            ${item.phone}
+                    <td colspan="${soCot}">
+                        <div class="empty-state">
+                            <i class="bi bi-inbox"></i>
+                            ${escapeHtml(noiDung)}
                         </div>
                     </td>
+                </tr>`;
+        }
 
-                    <td>${item.orders}</td>
+        function hienThiLoading(trangThai) {
+            $('dashboardLoading').classList.toggle('d-none', !trangThai);
+            $('btnApDung').disabled = trangThai;
+            $('btnLamMoi').disabled = trangThai;
+            $('boLocSieuThi').disabled = trangThai;
+            $('boLocThoiGian').disabled = trangThai;
+            $('tuNgay').disabled = trangThai;
+            $('denNgay').disabled = trangThai;
+        }
 
-                    <td class="money">
-                        ${formatMoney(item.revenue)}
-                    </td>
-                </tr>
-            `;
+        function hienThiLoi(thongBao) {
+            $('thongBaoLoi').textContent = thongBao;
+            $('thongBaoLoi').classList.remove('d-none');
+            $('trangThaiDashboard').className = 'status-badge status-danger';
+            $('trangThaiDashboard').textContent = 'Không thể cập nhật';
+        }
 
-        });
+        function anThongBaoLoi() {
+            $('thongBaoLoi').classList.add('d-none');
+            $('thongBaoLoi').textContent = '';
+        }
 
-        const topCustomer = data[0];
+        // ==================================================
+        // 14.3. Gọi API
+        // ==================================================
+        async function goiAPI(url) {
+            const response = await fetch(url, {
+                method: 'GET',
+                credentials: 'same-origin',
+                cache: 'no-store',
+                headers: {
+                    'Accept': 'application/json'
+                }
+            });
 
-        // Tạm tính doanh thu trước thuế và thuế với thuế suất minh họa 8%.
-        const beforeTax = topCustomer.revenue / 1.08;
-        const tax = topCustomer.revenue - beforeTax;
+            if (response.status === 401 || response.status === 403)
+                throw new Error('Bạn không có quyền truy cập hoặc phiên đăng nhập đã hết hạn.');
 
-        document.getElementById('customerBeforeTax').textContent =
-            formatMoney(beforeTax);
+            if (response.redirected)
+                throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
 
-        document.getElementById('customerTax').textContent =
-            formatMoney(tax);
+            const contentType = response.headers.get('content-type') ?? '';
 
-    }
+            if (!contentType.includes('application/json'))
+                throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
 
+            const data = await response.json();
 
-    // ==========================================
-    // 13. TOP SẢN PHẨM BÁN CHẠY
-    // ==========================================
+            if (!response.ok)
+                throw new Error(data.thongBao ?? 'Không thể tải dữ liệu từ máy chủ.');
 
-    function renderBestSelling() {
+            return data;
+        }
 
-        const tbody = document.getElementById('bestSellingBody');
+        // ==================================================
+        // 14.4. Xử lý thời gian GMT+7
+        // ==================================================
+        function layHomNay() {
+            const ngay = new Date(Date.now() + 7 * 60 * 60 * 1000);
 
-        tbody.innerHTML = '';
+            return new Date(Date.UTC(
+                ngay.getUTCFullYear(),
+                ngay.getUTCMonth(),
+                ngay.getUTCDate()
+            ));
+        }
 
-        const sorted = [...products]
-            .sort((a, b) => b.quantity - a.quantity)
-            .slice(0, 10);
+        function dinhDangNgayInput(ngay) {
+            return ngay.toISOString().substring(0, 10);
+        }
 
-        sorted.forEach((item, index) => {
+        function congNgay(ngay, soNgay) {
+            const ketQua = new Date(ngay.getTime());
+            ketQua.setUTCDate(ketQua.getUTCDate() + soNgay);
+            return ketQua;
+        }
 
-            tbody.innerHTML += `
-                <tr>
-                    <td>
-                        <span class="rank-badge ${getRankClass(index)}">
-                            ${index + 1}
-                        </span>
-                    </td>
+        function capNhatKhoangThoiGian() {
+            const homNay = layHomNay();
+            const nam = homNay.getUTCFullYear();
+            const thang = homNay.getUTCMonth();
 
-                    <td>
-                        <div class="product-name">${item.name}</div>
-                        <div class="product-code">${item.code}</div>
-                    </td>
+            let tuNgay = new Date(homNay.getTime());
+            let denNgay = new Date(homNay.getTime());
 
-                    <td class="fw-semibold">
-                        ${formatNumber(item.quantity)}
-                    </td>
+            switch ($('boLocThoiGian').value) {
+                case 'homnay':
+                    break;
 
-                    <td class="money">
-                        ${formatMoney(item.revenue)}
-                    </td>
-                </tr>
-            `;
+                case 'homqua':
+                    tuNgay = congNgay(homNay, -1);
+                    denNgay = congNgay(homNay, -1);
+                    break;
 
-        });
+                case '7ngay':
+                    tuNgay = congNgay(homNay, -6);
+                    break;
 
-    }
+                case '30ngay':
+                    tuNgay = congNgay(homNay, -29);
+                    break;
 
+                case 'thangnay':
+                    tuNgay = new Date(Date.UTC(nam, thang, 1));
+                    break;
 
-    // ==========================================
-    // 14. TOP SẢN PHẨM DOANH THU CAO
-    // ==========================================
+                case 'thangtruoc':
+                    tuNgay = new Date(Date.UTC(nam, thang - 1, 1));
+                    denNgay = new Date(Date.UTC(nam, thang, 0));
+                    break;
 
-    function renderTopRevenueProducts() {
+                case 'namnay':
+                    tuNgay = new Date(Date.UTC(nam, 0, 1));
+                    break;
 
-        const tbody = document.getElementById('topRevenueProductBody');
+                case 'tuychon':
+                    return;
+            }
 
-        tbody.innerHTML = '';
+            $('tuNgay').value = dinhDangNgayInput(tuNgay);
+            $('denNgay').value = dinhDangNgayInput(denNgay);
+        }
 
-        const sorted = [...products]
-            .sort((a, b) => b.revenue - a.revenue)
-            .slice(0, 10);
+        // ==================================================
+        // 14.5. Tải danh sách siêu thị
+        // ==================================================
+        async function taiDanhSachSieuThi() {
+            const data = await goiAPI(API_SIEU_THI);
+            const select = $('boLocSieuThi');
 
-        sorted.forEach((item, index) => {
+            select.innerHTML = '';
 
-            tbody.innerHTML += `
-                <tr>
-                    <td>
-                        <span class="rank-badge ${getRankClass(index)}">
-                            ${index + 1}
-                        </span>
-                    </td>
+            if (data.choPhepTatCa) {
+                const option = document.createElement('option');
+                option.value = 'ALL';
+                option.textContent = 'Tất cả siêu thị';
+                select.appendChild(option);
+            }
 
-                    <td>
-                        <div class="product-name">${item.name}</div>
-                        <div class="product-code">${item.code}</div>
-                    </td>
+            for (const st of data.danhSachSieuThi ?? []) {
+                const option = document.createElement('option');
+                option.value = st.maST;
+                option.textContent = `${st.maST} - ${st.tenST}`;
+                select.appendChild(option);
+            }
 
-                    <td class="fw-semibold">
-                        ${formatNumber(item.quantity)}
-                    </td>
+            if (select.options.length === 0)
+                throw new Error('Không có siêu thị được phân quyền.');
 
-                    <td class="money">
-                        ${formatMoney(item.revenue)}
-                    </td>
-                </tr>
-            `;
+            select.selectedIndex = 0;
+        }
 
-        });
+        // ==================================================
+        // 14.6. Khởi tạo biểu đồ
+        // ==================================================
+        function huyBieuDo(id) {
+            if (danhSachBieuDo[id]) {
+                danhSachBieuDo[id].destroy();
+                delete danhSachBieuDo[id];
+            }
 
-    }
+            const canvas = $(id);
 
+            if (canvas) {
+                canvas.style.display = '';
+                canvas.parentElement.querySelector('.chart-empty')?.remove();
+            }
+        }
 
-    // ==========================================
-    // 15. TOP DANH MỤC
-    // ==========================================
+        function hienThiBieuDoTrong(id, noiDung = 'Không có dữ liệu') {
+            huyBieuDo(id);
 
-    function renderCategories() {
+            const canvas = $(id);
+            canvas.style.display = 'none';
 
-        const container =
-            document.getElementById('categoryRankingBody');
+            const empty = document.createElement('div');
+            empty.className = 'chart-empty';
+            empty.textContent = noiDung;
 
-        container.innerHTML = '';
+            canvas.parentElement.appendChild(empty);
+        }
 
-        categories.forEach(item => {
+        function taoBieuDo(id, cauHinh) {
+            huyBieuDo(id);
 
-            container.innerHTML += `
-                <div class="category-item">
+            if (typeof Chart === 'undefined') {
+                hienThiBieuDoTrong(id, 'Không tải được thư viện biểu đồ.');
+                return;
+            }
 
-                    <div class="d-flex justify-content-between">
+            danhSachBieuDo[id] = new Chart($(id), cauHinh);
+        }
 
-                        <span class="category-name">
-                            ${item.name}
-                        </span>
+        function taoBieuDoTron(id, labels, values, colors, laTien = false) {
+            const data = values.map(x => Number(x ?? 0));
 
-                        <span class="category-percent">
-                            ${item.percent}%
-                        </span>
+            if (data.length === 0 || data.every(x => x === 0)) {
+                hienThiBieuDoTrong(id);
+                return;
+            }
 
-                    </div>
+            if (data.some(x => x < 0)) {
+                hienThiBieuDoTrong(id, 'Dữ liệu âm không phù hợp với biểu đồ tròn.');
+                return;
+            }
 
-                    <div class="category-bar">
-                        <div style="width:${item.percent}%"></div>
-                    </div>
+            taoBieuDo(id, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: colors,
+                        borderColor: '#ffffff',
+                        borderWidth: 3,
+                        hoverOffset: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '68%',
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 14,
+                                font: { size: 11 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: context => {
+                                    const value = Number(context.raw);
+                                    const tong = data.reduce((a, b) => a + b, 0);
+                                    const tyLe = tong > 0 ? value / tong * 100 : 0;
 
-                    <div class="text-end money mt-1"
-                         style="font-size:12px">
-                        ${formatMoney(item.revenue)}
-                    </div>
-
-                </div>
-            `;
-
-        });
-
-    }
-
-
-    // ==========================================
-    // 16. BIỂU ĐỒ THANH TOÁN
-    // ==========================================
-
-    const paymentChart = new Chart(
-        document.getElementById('paymentChart'),
-        {
-            type: 'doughnut',
-
-            data: {
-                labels: payments.map(x => x.name),
-
-                datasets: [{
-                    data: payments.map(x => x.amount),
-                    backgroundColor: payments.map(x => x.color),
-                    borderWidth: 2,
-                    borderColor: '#fff'
-                }]
-            },
-
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-
-                cutout: '68%',
-
-                plugins: {
-                    legend: {
-                        display: false
-                    },
-
-                    tooltip: {
-                        callbacks: {
-                            label: function(context) {
-                                return context.label + ': ' +
-                                    formatMoney(context.raw);
+                                    return `${context.label}: ${laTien
+                                        ? dinhDangTien(value)
+                                        : dinhDangSo(value)} (${tyLe.toFixed(1)}%)`;
+                                }
                             }
                         }
                     }
                 }
-            }
+            });
         }
-    );
 
+        // ==================================================
+        // 14.7. Hiển thị tổng quan
+        // ==================================================
+        function hienThiNhomDoanhThu(nhom, data, chiSo, laTien) {
+            ganGiaTri('tong' + nhom, dinhDangTien(data.tongTien));
+            ganGiaTri('truocThue' + nhom, dinhDangTien(data.tienTruocThue));
+            ganGiaTri('thue' + nhom, dinhDangTien(data.tienThue));
+            ganGiaTri('chiSo' + nhom, laTien ? dinhDangTien(chiSo) : dinhDangSo(chiSo));
+            const nut = $('nutThue' + nhom);
+            const chiTiet = $('chiTietThue' + nhom);
+            const danhSach = data.chiTietThue ?? [];
+            chiTiet.replaceChildren();
+            for (const thue of danhSach) {
+                const dong = document.createElement('div');
+                dong.className = 'revenue-line';
+                const ten = document.createElement('span');
+                ten.textContent = thue.tenThue;
+                const tien = document.createElement('strong');
+                tien.textContent = dinhDangTien(thue.tienThue);
+                dong.append(ten, tien);
+                chiTiet.append(dong);
+            }
+            nut.disabled = danhSach.length === 0;
+            nut.querySelector('i').classList.toggle('d-none', nut.disabled);
+            nut.setAttribute('aria-expanded', 'false');
+            chiTiet.classList.add('d-none');
+            nut.onclick = () => {
+                const mo = nut.getAttribute('aria-expanded') !== 'true';
+                nut.setAttribute('aria-expanded', String(mo));
+                chiTiet.classList.toggle('d-none', !mo);
+            };
+        }
 
-    function renderPaymentLegend() {
+        function hienThiTongQuan(data) {
+            const dt = data.thongKeDoanhThu;
+            const bh = data.thongKeBanHang;
+            const th = data.thongKeTraHang;
+            hienThiNhomDoanhThu('DoanhThu', dt, dt.giaTriDonTrungBinh, true);
+            hienThiNhomDoanhThu('BanHang', bh, bh.soDonHang, false);
+            hienThiNhomDoanhThu('TraHang', th, th.soPhieuTraHang, false);
+        }
 
-        const container = document.getElementById('paymentLegend');
+        // ==================================================
+        // 14.8. Biểu đồ doanh thu
+        // ==================================================
+        function hienThiBieuDoDoanhThu(data) {
+            const danhSach = data.bieuDoDoanhThu ?? [];
 
-        container.innerHTML = '';
+            if (danhSach.length === 0) {
+                hienThiBieuDoTrong('chartDoanhThu');
+                return;
+            }
 
-        payments.forEach(item => {
+            taoBieuDo('chartDoanhThu', {
+                type: 'line',
+                data: {
+                    labels: danhSach.map(x => x.ngay),
+                    datasets: [{
+                        label: 'Doanh thu thuần',
+                        data: danhSach.map(x => x.doanhThu),
+                        borderColor: MAU.xanh,
+                        backgroundColor: 'rgba(25,135,84,.10)',
+                        fill: true,
+                        tension: .3,
+                        borderWidth: 3,
+                        pointRadius: danhSach.length > 31 ? 0 : 3,
+                        pointHoverRadius: 6,
+                        pointBackgroundColor: MAU.xanh
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                font: { size: 12 }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: context => 'Doanh thu: ' + dinhDangTien(context.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: {
+                                maxTicksLimit: 12,
+                                font: { size: 11 }
+                            }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#edf1ee' },
+                            ticks: {
+                                callback: value => dinhDangTienRutGon(value),
+                                font: { size: 11 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
 
-            container.innerHTML += `
-                <div class="payment-item">
+        // ==================================================
+        // 14.9. Phương thức thanh toán
+        // ==================================================
+        function hienThiThanhToan(data) {
+            const danhSach = data.phuongThucThanhToan ?? [];
 
-                    <span>
-                        <span class="payment-dot"
-                              style="background:${item.color}">
-                        </span>
+            taoBieuDoTron(
+                'chartThanhToan',
+                danhSach.map(x => x.tenPTTT),
+                danhSach.map(x => x.tongTien),
+                danhSach.map((x, i) => DANH_SACH_MAU[i % DANH_SACH_MAU.length]),
+                true
+            );
+        }
 
-                        ${item.name}
-                    </span>
+        // ==================================================
+        // 14.10. Doanh thu theo siêu thị
+        // ==================================================
+        function hienThiDoanhThuSieuThi(data) {
+            const danhSach = data.doanhThuTheoSieuThi ?? [];
+            const container = $('danhSachDoanhThuSieuThi');
 
-                    <strong>
-                        ${formatMoney(item.amount)}
-                    </strong>
+            if (danhSach.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <i class="bi bi-shop"></i>Không có dữ liệu siêu thị
+                    </div>`;
+                return;
+            }
 
-                </div>
-            `;
+            const max = Math.max(0, ...danhSach.map(x => Math.abs(Number(x.doanhThu))));
 
-        });
+            container.innerHTML = danhSach.map((st, index) => {
+                const doanhThu = Number(st.doanhThu ?? 0);
+                const tyLe = max > 0 ? Math.abs(doanhThu) / max * 100 : 0;
+                const mau = doanhThu < 0 ? MAU.do : MAU.xanh;
 
-    }
-
-
-    // ==========================================
-    // 17. CẢNH BÁO TỒN KHO
-    // ==========================================
-
-    function renderStockAlerts() {
-
-        const container = document.getElementById('stockAlertBody');
-
-        container.innerHTML = '';
-
-        stockAlerts.forEach(item => {
-
-            container.innerHTML += `
-                <div class="col-12 col-md-6">
-
-                    <div class="stock-alert">
-
-                        <div>
-                            <div class="product-name">
-                                ${item.name}
-                            </div>
-
-                            <div class="product-code">
-                                ${item.store}
-                            </div>
-
-                            <div class="text-muted-small mt-1">
-                                Số lượng còn: ${item.quantity}
-                            </div>
+                return `
+                    <div class="branch-item">
+                        <div class="branch-info">
+                            <span class="branch-name">
+                                ${taoXepHang(index)}
+                                <span class="ms-1">${escapeHtml(st.tenST)}</span>
+                            </span>
+                            <span class="branch-value" style="color:${mau}">
+                                ${dinhDangTien(doanhThu)}
+                            </span>
                         </div>
+                        <div class="branch-progress">
+                            <div class="branch-progress-bar"
+                                 style="width:${tyLe}%;background:${mau};"></div>
+                        </div>
+                        <div class="card-description mt-1">
+                            ${escapeHtml(st.maST)} · ${dinhDangSo(st.soHoaDon)} hóa đơn
+                        </div>
+                    </div>`;
+            }).join('');
+        }
 
-                        <span class="${item.danger ? 'stock-danger' : 'stock-warning'}">
-                            ${item.status}
-                        </span>
+        // ==================================================
+        // 14.11. Trạng thái vận hành
+        // ==================================================
+        function hienThiVanHanh(data) {
+            const v = data.thongKeVanHanh;
+            const tk = data.thongKeTonKho;
 
-                    </div>
+            ganGiaTri('sieuThiHoatDong',
+                `${dinhDangSo(v.sieuThiHoatDong)} / ${dinhDangSo(v.tongSoSieuThi)}`);
 
-                </div>
-            `;
+            ganGiaTri('posHoatDong',
+                `${dinhDangSo(v.posHoatDong)} / ${dinhDangSo(v.tongSoPOS)}`);
 
-        });
+            ganGiaTri('nhanVienHoatDong',
+                `${dinhDangSo(v.nhanVienHoatDong)} / ${dinhDangSo(v.tongSoNhanVien)}`);
 
-    }
+            ganSo('caDangMo', v.caDangMo);
 
+            ganSo('tongCanhBaoTonKho',
+                Number(tk.sanPhamSapHet) + Number(tk.sanPhamHetHang));
+        }
 
-    // ==========================================
-    // 18. SỰ KIỆN TOGGLE THỜI GIAN
-    // ==========================================
+        // ==================================================
+        // 14.12. Thống kê khách hàng
+        // ==================================================
+        function hienThiKhachHang(data) {
+            const kh = data.thongKeKhachHang;
 
-    document.querySelectorAll('.period-filter').forEach(group => {
+            ganSo('khachHangThanhVien', kh.khachHangThanhVien);
+            ganSo('khachHangQuayLai', kh.khachHangQuayLai);
+            ganGiaTri('tyLeQuayLai', dinhDangSo(kh.tyLeQuayLai) + '%');
+            ganSo('tongDiemKhaDung', kh.tongDiemKhaDung);
+            ganSo('soDonThanhVien', kh.soDonThanhVien);
+            ganSo('soDonVangLai', kh.soDonVangLai);
 
-        group.querySelectorAll('button').forEach(button => {
+            taoBieuDoTron(
+                'chartKhachHang',
+                ['Thành viên', 'Khách vãng lai'],
+                [kh.soDonThanhVien, kh.soDonVangLai],
+                [MAU.xanh, MAU.cam]
+            );
 
-            button.addEventListener('click', function() {
+            const danhSach = data.topKhachHang ?? [];
 
-                group.querySelectorAll('button').forEach(btn => {
-                    btn.classList.remove('active');
-                });
+            $('topKhachHang').innerHTML = danhSach.length > 0
+                ? danhSach.map((x, index) => `
+                    <tr>
+                        <td>${taoXepHang(index)}</td>
+                        <td class="text-success fw-semibold">
+                            ${escapeHtml(x.maKH)}
+                        </td>
+                        <td>${escapeHtml(x.tenKH)}</td>
+                        <td class="text-center">${dinhDangSo(x.soDonHang)}</td>
+                        <td class="table-money">${dinhDangTien(x.tongChiTieu)}</td>
+                        <td class="text-end text-warning fw-semibold">
+                            ${dinhDangSo(x.diemKhaDung)}
+                        </td>
+                    </tr>`).join('')
+                : taoDongTrong(6);
+        }
 
-                this.classList.add('active');
+        // ==================================================
+        // 14.13. Thống kê đơn hàng
+        // ==================================================
+        function hienThiDonHang(data) {
+            const dh = data.thongKeDonHang;
 
-                const period = this.dataset.period;
+            ganSo('tongSoDonHang', dh.tongSoDonHang);
+            ganSo('donHoanThanh', dh.hoanThanh);
+            ganSo('donChuaThanhToan', dh.chuaThanhToan);
+            ganSo('donTraMotPhan', dh.traHangMotPhan);
+            ganSo('donTraToanBo', dh.traHangToanBo);
+            ganSo('donDaHuy', dh.daHuy);
 
-                const target = group.dataset.target;
+            taoBieuDoTron(
+                'chartDonHang',
+                [
+                    'Hoàn thành',
+                    'Chưa thanh toán',
+                    'Trả một phần',
+                    'Trả toàn bộ',
+                    'Đã hủy'
+                ],
+                [
+                    dh.hoanThanh,
+                    dh.chuaThanhToan,
+                    dh.traHangMotPhan,
+                    dh.traHangToanBo,
+                    dh.daHuy
+                ],
+                [
+                    MAU.xanh,
+                    MAU.xanhDuong,
+                    MAU.cam,
+                    MAU.do,
+                    MAU.xam
+                ]
+            );
 
-                if (target === 'revenue') {
-                    updateRevenue(period);
+            const danhSach = data.topDonHang ?? [];
+
+            $('topDonHang').innerHTML = danhSach.length > 0
+                ? danhSach.map((x, index) => `
+                    <tr>
+                        <td>${taoXepHang(index)}</td>
+                        <td class="text-success fw-semibold">
+                            ${escapeHtml(x.maHD)}
+                        </td>
+                        <td>${escapeHtml(x.tenKH)}</td>
+                        <td>${escapeHtml(x.tenST)}</td>
+                        <td>${escapeHtml(x.maPOS)}</td>
+                        <td class="table-money">${dinhDangTien(x.tongTien)}</td>
+                        <td>${taoTrangThaiDonHang(x.trangThai)}</td>
+                    </tr>`).join('')
+                : taoDongTrong(7);
+        }
+
+        // ==================================================
+        // 14.14. Thống kê sản phẩm
+        // ==================================================
+        function hienThiBangSanPham(id, danhSach) {
+            danhSach = danhSach ?? [];
+
+            $(id).innerHTML = danhSach.length > 0
+                ? danhSach.map((x, index) => `
+                    <tr>
+                        <td>${taoXepHang(index)}</td>
+                        <td>
+                            <div class="fw-semibold">${escapeHtml(x.tenSP)}</div>
+                            <div class="card-description">${escapeHtml(x.maSP)}</div>
+                        </td>
+                        <td class="text-center fw-semibold">
+                            ${dinhDangSo(x.soLuongBan)}
+                        </td>
+                        <td class="table-money text-success">
+                            ${dinhDangTien(x.doanhThu)}
+                        </td>
+                    </tr>`).join('')
+                : taoDongTrong(4);
+        }
+
+        function hienThiSanPham(data) {
+            hienThiBangSanPham('topSanPhamBanChay', data.topSanPhamBanChay);
+            hienThiBangSanPham('topSanPhamDoanhThu', data.topSanPhamDoanhThu);
+        }
+
+        // ==================================================
+        // 14.15. Thống kê danh mục
+        // ==================================================
+        function hienThiDanhMuc(data) {
+            const danhSach = data.doanhThuTheoDanhMuc ?? [];
+
+            if (danhSach.length === 0) {
+                hienThiBieuDoTrong('chartDanhMuc');
+                hienThiBieuDoTrong('chartCoCauDanhMuc');
+                return;
+            }
+
+            const labels = danhSach.map(x => x.tenDanhMuc);
+            const values = danhSach.map(x => x.doanhThu);
+            const colors = danhSach.map((x, i) => DANH_SACH_MAU[i % DANH_SACH_MAU.length]);
+
+            taoBieuDo('chartDanhMuc', {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Doanh số',
+                        data: values,
+                        backgroundColor: colors,
+                        borderRadius: 5,
+                        maxBarThickness: 28
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: context => dinhDangTien(context.raw)
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            beginAtZero: true,
+                            grid: { color: '#edf1ee' },
+                            ticks: {
+                                callback: value => dinhDangTienRutGon(value),
+                                font: { size: 10 }
+                            }
+                        },
+                        y: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11 } }
+                        }
+                    }
                 }
-
-                if (target === 'store') {
-                    renderStoreRanking(period);
-                }
-
-                if (target === 'customer') {
-                    renderCustomerRanking(period);
-                }
-
             });
 
+            taoBieuDoTron(
+                'chartCoCauDanhMuc',
+                labels,
+                values,
+                colors,
+                true
+            );
+        }
+
+        // ==================================================
+        // 14.16. Thống kê tồn kho
+        // ==================================================
+        function hienThiTonKho(data) {
+            const tk = data.thongKeTonKho;
+
+            ganSo('tongSoSanPham', tk.tongSoSanPham);
+            ganSo('tongSoLuongTon', tk.tongSoLuongTon);
+            ganSo('sanPhamSapHet', tk.sanPhamSapHet);
+            ganSo('sanPhamHetHang', tk.sanPhamHetHang);
+
+            ganGiaTri('ghiChuNguongTonKho',
+                `Tồn kho dưới ${dinhDangSo(tk.nguongTonKho)} và lớn hơn 0`);
+
+            taoBieuDoTron(
+                'chartTonKho',
+                ['Sắp hết hàng', 'Hết hàng'],
+                [tk.sanPhamSapHet, tk.sanPhamHetHang],
+                [MAU.cam, MAU.do]
+            );
+
+            const danhSach = data.canhBaoTonKho ?? [];
+
+            $('canhBaoTonKho').innerHTML = danhSach.length > 0
+                ? danhSach.map(x => {
+                    const hetHang = Number(x.soLuongTon) <= 0;
+
+                    return `
+                        <tr>
+                            <td class="text-success fw-semibold">
+                                ${escapeHtml(x.maSP)}
+                            </td>
+                            <td>${escapeHtml(x.tenSP)}</td>
+                            <td>${escapeHtml(x.tenST)}</td>
+                            <td class="text-center fw-bold ${hetHang ? 'text-danger' : 'text-warning'}">
+                                ${dinhDangSo(x.soLuongTon)}
+                            </td>
+                            <td>
+                                <span class="status-badge ${hetHang ? 'status-danger' : 'status-warning'}">
+                                    ${hetHang ? 'Hết hàng' : 'Sắp hết hàng'}
+                                </span>
+                            </td>
+                        </tr>`;
+                }).join('')
+                : taoDongTrong(5, 'Không có cảnh báo tồn kho');
+        }
+
+        // ==================================================
+        // 14.17. Hiển thị toàn bộ Dashboard
+        // ==================================================
+        function hienThiDashboard(data) {
+            hienThiTongQuan(data);
+            hienThiBieuDoDoanhThu(data);
+            hienThiThanhToan(data);
+            hienThiDoanhThuSieuThi(data);
+            hienThiVanHanh(data);
+            hienThiKhachHang(data);
+            hienThiDonHang(data);
+            hienThiSanPham(data);
+            hienThiDanhMuc(data);
+            hienThiTonKho(data);
+
+            ganGiaTri('thoiGianCapNhat', data.thoiGianCapNhat ?? '—');
+
+            $('trangThaiDashboard').className = 'status-badge status-success';
+            $('trangThaiDashboard').innerHTML =
+                '<i class="bi bi-check-circle-fill me-1"></i>Đã cập nhật dữ liệu';
+        }
+
+        // ==================================================
+        // 14.18. Tải dữ liệu Dashboard từ Database
+        // ==================================================
+        async function taiDashboard() {
+            if (dangTai)
+                return;
+
+            const maST = $('boLocSieuThi').value;
+            const tuNgay = $('tuNgay').value;
+            const denNgay = $('denNgay').value;
+
+            anThongBaoLoi();
+
+            if (!maST || !tuNgay || !denNgay) {
+                hienThiLoi('Vui lòng chọn đầy đủ thông tin bộ lọc.');
+                return;
+            }
+
+            if (tuNgay > denNgay) {
+                hienThiLoi('Từ ngày không được lớn hơn đến ngày.');
+                return;
+            }
+
+            const soNgay = (new Date(denNgay) - new Date(tuNgay)) / 86400000 + 1;
+
+            if (soNgay > 366) {
+                hienThiLoi('Khoảng thời gian thống kê tối đa là 366 ngày.');
+                return;
+            }
+
+            dangTai = true;
+            hienThiLoading(true);
+
+            try {
+                const params = new URLSearchParams({
+                    maST: maST,
+                    tuNgay: tuNgay,
+                    denNgay: denNgay
+                });
+
+                const data = await goiAPI(`${API_DASHBOARD}?${params.toString()}`);
+
+                if (!data.thanhCong)
+                    throw new Error(data.thongBao ?? 'Không thể tải dữ liệu Dashboard.');
+
+                hienThiDashboard(data);
+            }
+            catch (error) {
+                console.error('[MiniMart Dashboard]', error);
+                hienThiLoi(error.message || 'Không thể kết nối máy chủ.');
+            }
+            finally {
+                dangTai = false;
+                hienThiLoading(false);
+            }
+        }
+
+        // ==================================================
+        // 14.19. Sự kiện bộ lọc
+        // ==================================================
+        $('formBoLoc').addEventListener('submit', async event => {
+            event.preventDefault();
+            await taiDashboard();
         });
 
-    });
+        $('boLocSieuThi').addEventListener('change', async () => {
+            await taiDashboard();
+        });
 
+        $('boLocThoiGian').addEventListener('change', async () => {
+            capNhatKhoangThoiGian();
 
-    // ==========================================
-    // 19. KHỞI TẠO DASHBOARD
-    // ==========================================
+            if ($('boLocThoiGian').value !== 'tuychon')
+                await taiDashboard();
+        });
 
-    updateRevenue('month');
+        $('tuNgay').addEventListener('change', () => {
+            $('boLocThoiGian').value = 'tuychon';
+        });
 
-    renderStoreRanking('day');
+        $('denNgay').addEventListener('change', () => {
+            $('boLocThoiGian').value = 'tuychon';
+        });
 
-    renderCustomerRanking('day');
+        $('btnLamMoi').addEventListener('click', async () => {
+            await taiDashboard();
+        });
 
-    renderBestSelling();
+        // ==================================================
+        // 14.20. Khởi tạo Dashboard
+        // ==================================================
+        async function khoiTaoDashboard() {
+            hienThiLoading(true);
 
-    renderTopRevenueProducts();
+            try {
+                capNhatKhoangThoiGian();
+                await taiDanhSachSieuThi();
+                await taiDashboard();
+            }
+            catch (error) {
+                console.error('[MiniMart Dashboard]', error);
+                hienThiLoi(error.message || 'Không thể khởi tạo Dashboard.');
+            }
+            finally {
+                hienThiLoading(false);
+            }
+        }
 
-    renderCategories();
-
-    renderPaymentLegend();
-
-    renderStockAlerts();
-
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', khoiTaoDashboard);
+        }
+        else {
+            khoiTaoDashboard();
+        }
+    })();
 </script>

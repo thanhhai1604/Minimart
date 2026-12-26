@@ -1,0 +1,10 @@
+{
+  "MoMo": {
+    "AllowTestCheckout": false,
+    "PartnerCode": "",
+    "AccessKey": "",
+    "SecretKey": "",
+    "RedirectUrl": "https://your-test-domain.example/",
+    "IpnUrl": "https://your-test-domain.example/api/pos/shift/momo-ipn"
+  }
+}

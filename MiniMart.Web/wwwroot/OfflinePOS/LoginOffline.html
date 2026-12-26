@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Đăng nhập | MiniMart POS</title>
+    <link rel="icon" href="/Images/Branding/favicon.ico" />
+    <link rel="stylesheet"
+          href="/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <style>
+        /* ==================================================
+           1. GENERAL
+           ================================================== */
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            background: #f4f6f5;
+            font-family: "Segoe UI", sans-serif;
+            color: #212529;
+        }
+        [hidden] {
+            display: none !important;
+        }
+        .login-main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px;
+        }
+        /* ==================================================
+           2. LOGIN CONTAINER
+           ================================================== */
+        .login-container {
+            display: flex;
+            width: 100%;
+            max-width: 1200px;
+            min-height: 620px;
+            background: #ffffff;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        }
+        /* ==================================================
+           3. LEFT SIDE - POS IMAGE
+           ================================================== */
+        .login-left {
+            width: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #edf5ef;
+            overflow: hidden;
+        }
+        .pos-machine-image {
+            display: block;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        /* ==================================================
+           4. RIGHT SIDE - LOGIN FORM
+           ================================================== */
+        .login-right {
+            width: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 40px 55px;
+            background: #ffffff;
+        }
+        .login-form-container {
+            width: 100%;
+            max-width: 420px;
+        }
+        /* ==================================================
+           5. LOGO AND TITLE
+           ================================================== */
+        .login-logo {
+            display: block;
+            width: 280px;
+            max-width: 100%;
+            height: auto;
+            object-fit: contain;
+            margin: 0 auto 20px;
+        }
+        .login-title {
+            color: #198754;
+            font-size: 25px;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        .login-description {
+            color: #6c757d;
+            font-size: 14px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        /* ==================================================
+           6. FORM CONTROL
+           ================================================== */
+        .form-label {
+            color: #495057;
+            font-size: 14px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+        .form-control {
+            height: 48px;
+            padding: 12px 15px;
+            font-size: 15px;
+            background: #f8f9fa;
+            border: 1px solid #dee2e6;
+            border-radius: 8px;
+        }
+            .form-control:focus {
+                background: #ffffff;
+                border-color: #198754;
+                box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12);
+            }
+            .form-control::placeholder {
+                color: #9ca3af;
+            }
+        /* ==================================================
+           7. PASSWORD SHOW / HIDE
+           ================================================== */
+        .password-wrapper {
+            position: relative;
+        }
+            .password-wrapper .form-control {
+                padding-right: 50px;
+            }
+        .password-toggle {
+            position: absolute;
+            top: 50%;
+            right: 14px;
+            transform: translateY(-50%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            background: transparent;
+            border: none;
+            color: #6c757d;
+            cursor: pointer;
+            z-index: 2;
+        }
+            .password-toggle:hover {
+                color: #198754;
+            }
+            .password-toggle:focus-visible {
+                outline: 2px solid #198754;
+                border-radius: 4px;
+            }
+            .password-toggle svg {
+                width: 20px;
+                height: 20px;
+            }
+        /* ==================================================
+           8. LOGIN BUTTON
+           ================================================== */
+        .btn-login {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            width: 100%;
+            min-height: 48px;
+            padding: 12px;
+            background: #198754;
+            border: 1px solid #198754;
+            border-radius: 8px;
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 700;
+            transition: all 0.2s ease;
+        }
+            .btn-login:hover {
+                background: #157347;
+                border-color: #157347;
+                color: #ffffff;
+            }
+            .btn-login:disabled {
+                opacity: 0.7;
+                cursor: not-allowed;
+            }
+        /* ==================================================
+           9. SECONDARY ACTION BUTTONS
+           ================================================== */
+        .pos-action-group {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            width: 100%;
+            margin-top: 12px;
+        }
+        /* Nút cấu hình POS. */
+        .btn-pos-config {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            width: 100%;
+            min-width: 0;
+            min-height: 48px;
+            padding: 10px 8px;
+            background: #ffffff;
+            border: 1px solid #198754;
+            border-radius: 8px;
+            color: #198754;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+            .btn-pos-config:hover {
+                background: #e8f5ee;
+                color: #157347;
+                border-color: #157347;
+            }
+            .btn-pos-config:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+                background: #f8f9fa;
+            }
+        /* Nút kiểm tra kết nối. */
+        .btn-check-connection {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            width: 100%;
+            min-width: 0;
+            min-height: 48px;
+            padding: 10px 8px;
+            background: #ffffff;
+            border: 1px solid #0d6efd;
+            border-radius: 8px;
+            color: #0d6efd;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: all 0.2s ease;
+        }
+            .btn-check-connection:hover {
+                background: #e7f1ff;
+                color: #0b5ed7;
+                border-color: #0b5ed7;
+            }
+            .btn-check-connection:disabled {
+                opacity: 0.55;
+                cursor: not-allowed;
+                background: #f8f9fa;
+            }
+        .button-icon {
+            width: 19px;
+            height: 19px;
+            flex-shrink: 0;
+        }
+        .pos-action-group .button-icon {
+            width: 17px;
+            height: 17px;
+        }
+        /* ==================================================
+           10. ALERT MESSAGE
+           ================================================== */
+        .alert {
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        /* ==================================================
+           11. FOOTER
+           ================================================== */
+        .login-footer {
+            background: #ffffff;
+            border-top: 1px solid #e5e7eb;
+            color: #6c757d;
+            text-align: center;
+            padding: 12px;
+            font-size: 13px;
+        }
+        /* ==================================================
+           12. TRẠNG THÁI KẾT NỐI
+           ================================================== */
+        .trang-thai-ket-noi {
+            position: fixed;
+            top: 20px;
+            right: 25px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 38px;
+            padding: 8px 15px;
+            border: 1px solid currentColor;
+            border-radius: 8px;
+            background: #ffffff;
+            color: #6c757d;
+            font-size: 14px;
+            font-weight: 600;
+            z-index: 100;
+            transition: all 0.2s ease;
+        }
+            .trang-thai-ket-noi[data-trang-thai="ONLINE"] {
+                background: #e8f5ee;
+                color: #198754;
+            }
+            .trang-thai-ket-noi[data-trang-thai="OFFLINE"] {
+                background: #fff1f2;
+                color: #dc3545;
+            }
+            .trang-thai-ket-noi[data-trang-thai="DANGKETNOI"] {
+                background: #f8f9fa;
+                color: #6c757d;
+            }
+            .trang-thai-ket-noi svg {
+                width: 21px;
+                height: 21px;
+                flex-shrink: 0;
+            }
+        /* Hiển thị đúng icon theo trạng thái kết nối. */
+        .trang-thai-ket-noi svg:not([hidden]) {
+            display: block;
+        }
+        /* ==================================================
+           13. RESPONSIVE
+           ================================================== */
+        @media (max-width: 992px) {
+            .login-main {
+                padding: 25px;
+            }
+            .login-container {
+                min-height: 580px;
+            }
+            .login-right {
+                padding: 30px;
+            }
+            .login-title {
+                font-size: 22px;
+            }
+            .pos-action-group {
+                gap: 8px;
+            }
+            .btn-pos-config,
+            .btn-check-connection {
+                font-size: 12px;
+            }
+        }
+        @media (max-width: 768px) {
+            .login-main {
+                padding: 65px 20px 20px;
+            }
+            .login-container {
+                max-width: 480px;
+                min-height: auto;
+            }
+            .login-left {
+                display: none;
+            }
+            .login-right {
+                width: 100%;
+                padding: 30px;
+            }
+            .trang-thai-ket-noi {
+                top: 12px;
+                right: 15px;
+                font-size: 13px;
+            }
+        }
+    </style>
+</head>
+<body class="d-flex flex-column min-vh-100"
+      data-che-do="OFFLINE">
+    <!-- ==================================================
+         TRẠNG THÁI KẾT NỐI MÁY CHỦ
+         ================================================== -->
+    <div id="trangThaiKetNoi"
+         class="trang-thai-ket-noi"
+         data-trang-thai="DANGKETNOI"
+         role="status"
+         aria-live="polite">
+        <!-- Icon trực tuyến -->
+        <svg id="iconTrucTuyen"
+             xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true"
+             hidden>
+            <rect x="2" y="3"
+                  width="20" height="14"
+                  rx="2" />
+            <path d="M8 21h8M12 17v4" />
+            <path d="m8 10 3 3 5-5" />
+        </svg>
+        <!-- Icon ngoại tuyến -->
+        <svg id="iconNgoaiTuyen"
+             xmlns="http://www.w3.org/2000/svg"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.8"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             aria-hidden="true"
+             hidden>
+            <rect x="2" y="3"
+                  width="20" height="14"
+                  rx="2" />
+            <path d="M8 21h8M12 17v4" />
+            <path d="M3 2l18 18" />
+        </svg>
+        <!-- Icon đang kết nối -->
+        <span id="iconDangKetNoi"
+              class="spinner-border spinner-border-sm"
+              aria-hidden="true">
+        </span>
+        <span id="noiDungKetNoi">
+            Đang kết nối...
+        </span>
+    </div>
+    <!-- ==================================================
+         MAIN LOGIN
+         ================================================== -->
+    <main class="login-main">
+        <div class="login-container">
+            <!-- ==========================================
+                 LEFT SIDE - POS MACHINE IMAGE
+                 ========================================== -->
+            <section class="login-left">
+                <img src="/Images/Branding/Minimart_POS_Machine.png"
+                     class="pos-machine-image"
+                     alt="MiniMart POS Machine" />
+            </section>
+            <!-- ==========================================
+                 RIGHT SIDE - LOGIN FORM
+                 ========================================== -->
+            <section class="login-right"
+                     aria-labelledby="loginTitle">
+                <div class="login-form-container">
+                    <!-- MiniMart POS Logo -->
+                    <img src="/Images/Branding/Minimart_POS_Logo.png"
+                         class="login-logo"
+                         alt="MiniMart POS Logo" />
+                    <!-- Login Title -->
+                    <h1 id="loginTitle" class="login-title">
+                        ĐĂNG NHẬP MINIMART POS - CHẾ ĐỘ NGOẠI TUYẾN
+                    </h1>
+                    <p class="login-description">
+                        Sử dụng tài khoản đã xác thực trực tuyến trên thiết bị này để đăng nhập.
+                    </p>
+                    <!-- Login Form -->
+                    <form id="posLoginForm"
+                          method="post"
+                          novalidate
+                          data-login-url="/api/pos/auth/login">
+                        <!-- Thông báo lỗi -->
+                        <div id="loginError"
+                             class="alert alert-danger py-2"
+                             role="alert"
+                             hidden>
+                        </div>
+                        <!-- Thông báo thành công -->
+                        <div id="loginStatus"
+                             class="alert alert-success py-2"
+                             role="status"
+                             hidden>
+                        </div>
+                        <!-- Username -->
+                        <div class="mb-3">
+                            <label for="tenDN"
+                                   class="form-label">
+                                Tên đăng nhập
+                            </label>
+                            <input id="tenDN"
+                                   class="form-control"
+                                   type="text"
+                                   autocomplete="username"
+                                   placeholder="Nhập tên đăng nhập"
+                                   required
+                                   autofocus
+                                   aria-describedby="loginUsernameFeedback" />
+                            <div id="loginUsernameFeedback"
+                                 class="text-danger small mt-1"
+                                 hidden>
+                                Vui lòng nhập tên đăng nhập!
+                            </div>
+                        </div>
+                        <!-- Password -->
+                        <div class="mb-4">
+                            <label for="matKhau"
+                                   class="form-label">
+                                Mật khẩu
+                            </label>
+                            <div class="password-wrapper">
+                                <input id="matKhau"
+                                       class="form-control"
+                                       type="password"
+                                       autocomplete="current-password"
+                                       placeholder="Nhập mật khẩu"
+                                       required
+                                       aria-describedby="loginPasswordFeedback" />
+                                <!-- Show / Hide Password -->
+                                <button id="togglePassword"
+                                        class="password-toggle"
+                                        type="button"
+                                        aria-controls="matKhau"
+                                        aria-pressed="false"
+                                        aria-label="Hiện mật khẩu"
+                                        title="Hiện mật khẩu">
+                                    <!-- Eye Icon -->
+                                    <svg id="eyeIcon"
+                                         xmlns="http://www.w3.org/2000/svg"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round">
+                                        <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                                        <circle cx="12"
+                                                cy="12"
+                                                r="3" />
+                                    </svg>
+                                    <!-- Eye Slash Icon -->
+                                    <svg id="eyeSlashIcon"
+                                         xmlns="http://www.w3.org/2000/svg"
+                                         viewBox="0 0 24 24"
+                                         fill="none"
+                                         stroke="currentColor"
+                                         stroke-width="1.8"
+                                         stroke-linecap="round"
+                                         stroke-linejoin="round"
+                                         style="display: none;">
+                                        <path d="M3 3l18 18" />
+                                        <path d="M10.6 10.7a2 2 0 0 0 2.7 2.7" />
+                                        <path d="M9.9 5.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3 3.9" />
+                                        <path d="M6.3 6.3C3.5 8.5 2 12 2 12s3.5 7 10 7a10 10 0 0 0 4-.8" />
+                                    </svg>
+                                </button>
+                            </div>
+                            <div id="loginPasswordFeedback"
+                                 class="text-danger small mt-1"
+                                 hidden>
+                                Vui lòng nhập mật khẩu!
+                            </div>
+                        </div>
+                        <!-- Thông báo cảnh báo -->
+                        <div id="loginWarning"
+                             class="alert alert-warning py-2"
+                             role="alert"
+                             hidden>
+                        </div>
+                        <!-- ==================================
+                             LOGIN BUTTON
+                             ================================== -->
+                        <button id="loginButton"
+                                type="submit"
+                                class="btn-login">
+                            <svg class="button-icon"
+                                 xmlns="http://www.w3.org/2000/svg"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="2"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+                                <path d="M10 17l5-5-5-5" />
+                                <path d="M15 12H3" />
+                                <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                            </svg>
+                            <span id="loginButtonText">
+                                ĐĂNG NHẬP
+                            </span>
+                        </button>
+                        <!-- ==================================
+                             SECONDARY ACTION BUTTONS
+                             ================================== -->
+                        <div class="pos-action-group">
+                            <!-- Cấu hình POS -->
+                            <button type="button"
+                                    id="openPOSConfig"
+                                    class="btn-pos-config"
+                                    title="Cài đặt địa chỉ máy chủ POS">
+                                <svg class="button-icon"
+                                     xmlns="http://www.w3.org/2000/svg"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+                                    <circle cx="12"
+                                            cy="12"
+                                            r="3" />
+                                    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5v.1h-4v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1-2.8-2.8.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3v-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1L7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3 1.7 1.7 0 0 0 1-1.5V3h4v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.5 1h.1v4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+                                </svg>
+                                <span>CẤU HÌNH POS</span>
+                            </button>
+                            <!-- Kiểm tra kết nối -->
+                            <button type="button"
+                                    id="checkConnection"
+                                    class="btn-check-connection"
+                                    title="Kiểm tra kết nối máy chủ MiniMart">
+                                <svg id="checkConnectionIcon"
+                                     class="button-icon"
+                                     xmlns="http://www.w3.org/2000/svg"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+                                    <path d="M20 7v5h-5" />
+                                    <path d="M4 17v-5h5" />
+                                    <path d="M6.1 7a7 7 0 0 1 11.5-1L20 9" />
+                                    <path d="M4 15l2.4 3A7 7 0 0 0 18 17" />
+                                </svg>
+                                <span id="checkConnectionSpinner"
+                                      class="spinner-border spinner-border-sm"
+                                      aria-hidden="true"
+                                      hidden>
+                                </span>
+                                <span id="checkConnectionText">
+                                    KIỂM TRA KẾT NỐI
+                                </span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+    </main>
+    <!-- ==================================================
+         FOOTER
+         ================================================== -->
+    <footer class="login-footer">
+        &copy; 2026 MiniMart POS
+    </footer>
+    <!-- ==================================================
+         JAVASCRIPT LIBRARIES
+         ================================================== -->
+    <script src="/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/POS/IndexedDB.js"></script>
+    <script src="/js/POS/DongBo.js"></script>
+    <script src="/js/POS/KetNoi.js"></script>
+    <script src="/js/POS/XacThucOffline.js"></script>
+    <!-- ==================================================
+         LOGIN OFFLINE JAVASCRIPT
+         ================================================== -->
+    <script>
+        (() => {
+            'use strict';
+            // ==================================================
+            // 1. LẤY VÀ KIỂM TRA HTML ELEMENT
+            // ==================================================
+            const form = (() => {
+                const element = document.getElementById('posLoginForm');
+                if (!(element instanceof HTMLFormElement)) {
+                    throw new Error('Element posLoginForm không hợp lệ.');
+                }
+                return element;
+            })();
+            const username = (() => {
+                const element = document.getElementById('tenDN');
+                if (!(element instanceof HTMLInputElement)) {
+                    throw new Error('Element tenDN không hợp lệ.');
+                }
+                return element;
+            })();
+            const password = (() => {
+                const element = document.getElementById('matKhau');
+                if (!(element instanceof HTMLInputElement)) {
+                    throw new Error('Element matKhau không hợp lệ.');
+                }
+                return element;
+            })();
+            const toggle = (() => {
+                const element = document.getElementById('togglePassword');
+                if (!(element instanceof HTMLButtonElement)) {
+                    throw new Error('Element togglePassword không hợp lệ.');
+                }
+                return element;
+            })();
+            const eyeIcon = (() => {
+                const element = document.querySelector('#eyeIcon');
+                if (!(element instanceof SVGElement)) {
+                    throw new Error('Element eyeIcon không hợp lệ.');
+                }
+                return element;
+            })();
+            const eyeSlashIcon = (() => {
+                const element = document.querySelector('#eyeSlashIcon');
+                if (!(element instanceof SVGElement)) {
+                    throw new Error('Element eyeSlashIcon không hợp lệ.');
+                }
+                return element;
+            })();
+            const submit = (() => {
+                const element = document.getElementById('loginButton');
+                if (!(element instanceof HTMLButtonElement)) {
+                    throw new Error('Element loginButton không hợp lệ.');
+                }
+                return element;
+            })();
+            const submitText = (() => {
+                const element = document.getElementById('loginButtonText');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element loginButtonText không hợp lệ.');
+                }
+                return element;
+            })();
+            const error = (() => {
+                const element = document.getElementById('loginError');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element loginError không hợp lệ.');
+                }
+                return element;
+            })();
+            const statusElement = (() => {
+                const element = document.getElementById('loginStatus');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element loginStatus không hợp lệ.');
+                }
+                return element;
+            })();
+            const warning = (() => {
+                const element = document.getElementById('loginWarning');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element loginWarning không hợp lệ.');
+                }
+                return element;
+            })();
+            const usernameFeedback = (() => {
+                const element = document.getElementById('loginUsernameFeedback');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element loginUsernameFeedback không hợp lệ.');
+                }
+                return element;
+            })();
+            const passwordFeedback = (() => {
+                const element = document.getElementById('loginPasswordFeedback');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element loginPasswordFeedback không hợp lệ.');
+                }
+                return element;
+            })();
+            const configButton = (() => {
+                const element = document.getElementById('openPOSConfig');
+                if (!(element instanceof HTMLButtonElement)) {
+                    throw new Error('Element openPOSConfig không hợp lệ.');
+                }
+                return element;
+            })();
+            const checkConnectionButton = (() => {
+                const element = document.getElementById('checkConnection');
+                if (!(element instanceof HTMLButtonElement)) {
+                    throw new Error('Element checkConnection không hợp lệ.');
+                }
+                return element;
+            })();
+            const checkConnectionIcon = (() => {
+                const element = document.querySelector('#checkConnectionIcon');
+                if (!(element instanceof SVGElement)) {
+                    throw new Error('Element checkConnectionIcon không hợp lệ.');
+                }
+                return element;
+            })();
+            const checkConnectionSpinner = (() => {
+                const element = document.getElementById('checkConnectionSpinner');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element checkConnectionSpinner không hợp lệ.');
+                }
+                return element;
+            })();
+            const checkConnectionText = (() => {
+                const element = document.getElementById('checkConnectionText');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element checkConnectionText không hợp lệ.');
+                }
+                return element;
+            })();
+            const trangThaiKetNoi = (() => {
+                const element = document.getElementById('trangThaiKetNoi');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element trangThaiKetNoi không hợp lệ.');
+                }
+                return element;
+            })();
+            const iconTrucTuyen = (() => {
+                const element = document.querySelector('#iconTrucTuyen');
+                if (!(element instanceof SVGElement)) {
+                    throw new Error('Element iconTrucTuyen không hợp lệ.');
+                }
+                return element;
+            })();
+            const iconNgoaiTuyen = (() => {
+                const element = document.querySelector('#iconNgoaiTuyen');
+                if (!(element instanceof SVGElement)) {
+                    throw new Error('Element iconNgoaiTuyen không hợp lệ.');
+                }
+                return element;
+            })();
+            const iconDangKetNoi = (() => {
+                const element = document.getElementById('iconDangKetNoi');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element iconDangKetNoi không hợp lệ.');
+                }
+                return element;
+            })();
+            const noiDungKetNoi = (() => {
+                const element = document.getElementById('noiDungKetNoi');
+                if (!(element instanceof HTMLElement)) {
+                    throw new Error('Element noiDungKetNoi không hợp lệ.');
+                }
+                return element;
+            })();
+            // ==================================================
+            // 3. KHAI BÁO CÁC MODULE POS
+            // ==================================================
+            const indexedDBModule = Reflect.get(
+                window,
+                'POSIndexedDB'
+            );
+            const ketNoiModule = Reflect.get(
+                window,
+                'POSKetNoi'
+            );
+            const xacThucModule = Reflect.get(
+                window,
+                'POSXacThucOffline'
+            );
+            // Lấy đối tượng WebView2 của WinForms.
+            const chromeModule = Reflect.get(
+                window,
+                'chrome'
+            );
+            const webViewModule =
+                chromeModule?.webview;
+            // ==================================================
+            // 4. KHAI BÁO TRẠNG THÁI XỬ LÝ
+            // ==================================================
+            let dangDangNhap = false;
+            let dangKiemTraKetNoi = false;
+            let dangChuyenTrang = false;
+            // Sử dụng cùng khóa với Login.cshtml.
+            const KHOA_TEN_DANG_NHAP =
+                'POS.TenDNTamThoi';
+            // ==================================================
+            // 5. QUẢN LÝ THÔNG BÁO
+            // ==================================================
+            function anThongBao() {
+                error.hidden = true;
+                statusElement.hidden = true;
+                warning.hidden = true;
+            }
+            /**
+             * Hiển thị thông báo lỗi.
+             * @param {string} thongBao
+             */
+            function hienThiLoi(thongBao = "") {
+                anThongBao();
+                error.textContent = thongBao;
+                error.hidden = false;
+            }
+            /**
+             * Hiển thị thông báo thành công.
+             * @param {string} thongBao
+             */
+            function hienThiThanhCong(thongBao = "") {
+                anThongBao();
+                statusElement.textContent = thongBao;
+                statusElement.hidden = false;
+            }
+            /**
+             * Hiển thị thông báo cảnh báo.
+             * @param {string} thongBao
+             */
+            function hienThiCanhBao(thongBao = "") {
+                anThongBao();
+                warning.textContent = thongBao;
+                warning.hidden = false;
+            }
+            // ==================================================
+            // 6. VALIDATION
+            // ==================================================
+            /**
+             * Đánh dấu trường bắt buộc chưa được nhập.
+             * @param {HTMLInputElement} field
+             * @param {HTMLElement} feedback
+             * @param {boolean} missing
+             */
+            function markRequired(field = username, feedback = usernameFeedback, missing = false) {
+                field.classList.toggle(
+                    'is-invalid',
+                    missing
+                );
+                field.style.borderColor =
+                    missing ? '#dc3545' : '';
+                feedback.hidden = !missing;
+                if (missing) {
+                    field.setAttribute(
+                        'aria-invalid',
+                        'true'
+                    );
+                } else {
+                    field.removeAttribute(
+                        'aria-invalid'
+                    );
+                }
+            }
+            // Xóa validation khi nhập tên đăng nhập.
+            username.addEventListener('input', () => {
+                if (username.value.trim()) {
+                    markRequired(
+                        username,
+                        usernameFeedback,
+                        false
+                    );
+                }
+                anThongBao();
+            });
+            // Xóa validation khi nhập mật khẩu.
+            password.addEventListener('input', () => {
+                if (password.value.length > 0) {
+                    markRequired(
+                        password,
+                        passwordFeedback,
+                        false
+                    );
+                }
+                anThongBao();
+            });
+            // ==================================================
+            // 7. HIỆN / ẨN MẬT KHẨU
+            // ==================================================
+            toggle.addEventListener('click', () => {
+                const visible =
+                    password.type === 'password';
+                // Thay đổi kiểu hiển thị mật khẩu.
+                password.type = visible
+                    ? 'text'
+                    : 'password';
+                // Thay đổi icon.
+                eyeIcon.style.display = visible
+                    ? 'none'
+                    : 'block';
+                eyeSlashIcon.style.display = visible
+                    ? 'block'
+                    : 'none';
+                // Cập nhật accessibility.
+                toggle.setAttribute(
+                    'aria-pressed',
+                    String(visible)
+                );
+                toggle.setAttribute(
+                    'aria-label',
+                    visible
+                        ? 'Ẩn mật khẩu'
+                        : 'Hiện mật khẩu'
+                );
+                toggle.title = visible
+                    ? 'Ẩn mật khẩu'
+                    : 'Hiện mật khẩu';
+            });
+            // Xóa mật khẩu và khôi phục chế độ ẩn.
+            function xoaMatKhau() {
+                password.value = '';
+                if (password.type === 'text') {
+                    toggle.click();
+                }
+            }
+            // ==================================================
+            // 8. LƯU VÀ KHÔI PHỤC TÊN ĐĂNG NHẬP
+            // ==================================================
+            function khoiPhucTenDangNhap() {
+                try {
+                    const tenDNTamThoi =
+                        sessionStorage.getItem(
+                            KHOA_TEN_DANG_NHAP
+                        );
+                    if (tenDNTamThoi) {
+                        username.value =
+                            tenDNTamThoi;
+                        sessionStorage.removeItem(
+                            KHOA_TEN_DANG_NHAP
+                        );
+                        password.focus();
+                    }
+                } catch {
+                    // Không làm gián đoạn giao diện
+                    // nếu SessionStorage không khả dụng.
+                }
+            }
+            // Chỉ lưu tên đăng nhập.
+            // Không lưu mật khẩu.
+            function luuTenDangNhapTamThoi() {
+                try {
+                    sessionStorage.setItem(
+                        KHOA_TEN_DANG_NHAP,
+                        username.value.trim()
+                    );
+                } catch {
+                    // Vẫn cho phép chuyển giao diện.
+                }
+            }
+            // ==================================================
+            // 9. CẬP NHẬT TRẠNG THÁI KẾT NỐI
+            // ==================================================
+            /**
+             * Cập nhật icon và nội dung kết nối.
+             * @param {string} trangThai
+             */
+            function capNhatTrangThaiKetNoi(trangThai = "DANGKETNOI") {
+                // Chỉ sử dụng ba trạng thái hợp lệ.
+                if (
+                    trangThai !== 'ONLINE' &&
+                    trangThai !== 'OFFLINE' &&
+                    trangThai !== 'DANGKETNOI'
+                ) {
+                    trangThai = 'DANGKETNOI';
+                }
+                trangThaiKetNoi.dataset.trangThai =
+                    trangThai;
+                // SVG sử dụng toggleAttribute thay vì
+                // thuộc tính HTMLElement.hidden.
+                iconTrucTuyen.toggleAttribute(
+                    'hidden',
+                    trangThai !== 'ONLINE'
+                );
+                iconNgoaiTuyen.toggleAttribute(
+                    'hidden',
+                    trangThai !== 'OFFLINE'
+                );
+                iconDangKetNoi.hidden =
+                    trangThai !== 'DANGKETNOI';
+                switch (trangThai) {
+                    case 'ONLINE':
+                        noiDungKetNoi.textContent =
+                            'Trực Tuyến';
+                        trangThaiKetNoi.title =
+                            'Đã kết nối máy chủ MiniMart';
+                        break;
+                    case 'OFFLINE':
+                        noiDungKetNoi.textContent =
+                            'Ngoại Tuyến';
+                        trangThaiKetNoi.title =
+                            'Không thể kết nối máy chủ MiniMart';
+                        break;
+                    default:
+                        noiDungKetNoi.textContent =
+                            'Đang kết nối...';
+                        trangThaiKetNoi.title =
+                            'Đang kiểm tra kết nối máy chủ';
+                        break;
+                }
+            }
+            // ==================================================
+            // 10. THEO DÕI KẾT NỐI TỰ ĐỘNG
+            // ==================================================
+            // KetNoi.js tự động kiểm tra mỗi 10 giây.
+            //
+            // Khi máy chủ hoạt động trở lại:
+            // - Cập nhật icon thành Trực Tuyến.
+            // - Không tự động chuyển giao diện.
+            // - Không làm mất thông tin đang nhập.
+            window.addEventListener(
+                'pos:ketnoi',
+                event => {
+                    if (!(event instanceof CustomEvent)) {
+                        return;
+                    }
+                    const trangThai =
+                        event.detail?.trangThai;
+                    if (typeof trangThai !== 'string') {
+                        return;
+                    }
+                    capNhatTrangThaiKetNoi(
+                        trangThai
+                    );
+                }
+            );
+            // Dừng kiểm tra kết nối khi rời khỏi trang.
+            window.addEventListener(
+                'pagehide',
+                () => {
+                    ketNoiModule?.dung?.();
+                }
+            );
+            // ==================================================
+            // 11. QUẢN LÝ TRẠNG THÁI BUTTON
+            // ==================================================
+            /**
+             * Khóa hoặc mở các nút thao tác.
+             * @param {boolean} khoa
+             */
+            function khoaButton(khoa = false) {
+                submit.disabled = khoa;
+                checkConnectionButton.disabled = khoa;
+                configButton.disabled =
+                    khoa ||
+                    !webViewModule ||
+                    typeof webViewModule.postMessage !== 'function';
+            }
+            /**
+             * Cập nhật trạng thái nút kiểm tra kết nối.
+             * @param {boolean} dangKiemTra
+             */
+            function capNhatButtonKiemTra(dangKiemTra = false) {
+                checkConnectionIcon.toggleAttribute(
+                    'hidden',
+                    dangKiemTra
+                );
+                checkConnectionSpinner.hidden =
+                    !dangKiemTra;
+                checkConnectionText.textContent =
+                    dangKiemTra
+                        ? 'ĐANG KIỂM TRA…'
+                        : 'KIỂM TRA KẾT NỐI';
+            }
+            // ==================================================
+            // 12. CẤU HÌNH POS
+            // ==================================================
+            // Trong chế độ ngoại tuyến:
+            // - Cho phép cấu hình địa chỉ máy chủ.
+            // - Không cho phép gán hoặc giải phóng POS.
+            // - Không thay đổi cấu hình POS trong Database.
+            configButton.disabled =
+                !webViewModule ||
+                typeof webViewModule.postMessage !== 'function';
+            configButton.addEventListener(
+                'click',
+                () => {
+                    if (
+                        dangDangNhap ||
+                        dangKiemTraKetNoi ||
+                        dangChuyenTrang
+                    ) {
+                        return;
+                    }
+                    anThongBao();
+                    if (
+                        !webViewModule ||
+                        typeof webViewModule.postMessage !== 'function'
+                    ) {
+                        hienThiLoi(
+                            'Không thể mở cài đặt máy chủ ' +
+                            'ngoài ứng dụng MiniMart POS!'
+                        );
+                        return;
+                    }
+                    try {
+                        // Giữ tên đăng nhập nếu việc lưu
+                        // cấu hình dẫn đến tải lại trang.
+                        luuTenDangNhapTamThoi();
+                        // Không giữ mật khẩu khi mở cài đặt.
+                        xoaMatKhau();
+                        // Gửi thông điệp đến MainForm.cs
+                        // để mở SettingsForm.
+                        webViewModule.postMessage({
+                            loai: 'MO_CAI_DAT_MAY_CHU'
+                        });
+                    } catch (loi) {
+                        console.error(
+                            '[MiniMart POS] Không thể mở SettingsForm.',
+                            loi
+                        );
+                        hienThiLoi(
+                            'Không thể mở cài đặt máy chủ POS. ' +
+                            'Vui lòng thử lại!'
+                        );
+                    }
+                }
+            );
+            // Xóa thông báo khi cấu hình POS thay đổi.
+            window.addEventListener(
+                'pos-configuration-changed',
+                () => {
+                    anThongBao();
+                }
+            );
+            // ==================================================
+            // 13. KHỞI TẠO POS
+            // ==================================================
+            // Khôi phục tên đăng nhập nếu vừa chuyển
+            // từ Login.cshtml sang LoginOffline.html.
+            khoiPhucTenDangNhap();
+            // Trạng thái mặc định khi vừa mở giao diện.
+            capNhatTrangThaiKetNoi(
+                'DANGKETNOI'
+            );
+            // Kiểm tra kết nối không phụ thuộc vào cơ sở dữ liệu cục bộ.
+            // Mở lại dữ liệu ở mỗi lần thử đăng nhập ngoại tuyến nếu lần trước lỗi.
+            function batDauKetNoi() {
+                if (!ketNoiModule?.batDau || !ketNoiModule?.kiemTra || !window.POSDongBo) {
+                    throw new Error('Không thể nạp chức năng kiểm tra kết nối. Vui lòng cập nhật ứng dụng POS.');
+                }
+                ketNoiModule.batDau();
+            }
+
+            function loiDangNhap(loi, macDinh = 'Không thể đăng nhập MiniMart POS. Vui lòng thử lại.') {
+                return xacThucModule?.thongBaoDangNhap?.(loi, macDinh) || macDinh;
+            }
+
+            try {
+                batDauKetNoi();
+            } catch (loi) {
+                hienThiLoi(loiDangNhap(loi, 'Không thể bắt đầu kiểm tra kết nối. Vui lòng mở lại POS.'));
+            }
+            // ==================================================
+            // 14. CHUYỂN SANG ĐĂNG NHẬP TRỰC TUYẾN
+            // ==================================================
+            async function chuyenSangTrucTuyen() {
+                // 14.1. Ngăn chuyển trang nhiều lần.
+                if (dangChuyenTrang) {
+                    return;
+                }
+                dangChuyenTrang = true;
+                khoaButton(true);
+                username.readOnly = true;
+                password.readOnly = true;
+                try {
+                    // 14.2. Lưu tên đăng nhập và xóa mật khẩu.
+                    luuTenDangNhapTamThoi();
+                    xoaMatKhau();
+                    // 14.3. Kiểm tra kết nối Native WebView2.
+                    if (!webViewModule ||
+                        typeof webViewModule.postMessage !== 'function' ||
+                        typeof webViewModule.addEventListener !== 'function' ||
+                        typeof webViewModule.removeEventListener !== 'function') {
+                        throw new Error('Không tìm thấy kết nối Native POS.');
+                    }
+                    hienThiThanhCong('Đang chuyển sang đăng nhập trực tuyến…');
+                    // 14.4. Tạo mã yêu cầu duy nhất.
+                    const maYeuCau = crypto.randomUUID();
+                    // 14.5. Gửi yêu cầu và chờ phản hồi từ Native.
+                    await new Promise((resolve, reject) => {
+                        // Dọn dẹp bộ đếm và sự kiện.
+                        const donDep = () => {
+                            window.clearTimeout(boDem);
+                            webViewModule.removeEventListener('message', nhanKetQua);
+                        };
+                        // Nhận kết quả phản hồi từ MainForm.cs.
+                        const nhanKetQua = (event = new MessageEvent('message')) => {
+                            let kq = event.data;
+                            // Hỗ trợ phản hồi dạng JSON String.
+                            if (typeof kq === 'string') {
+                                try {
+                                    kq = JSON.parse(kq);
+                                } catch {
+                                    return;
+                                }
+                            }
+                            // Kiểm tra dữ liệu phản hồi hợp lệ.
+                            if (!kq || typeof kq !== 'object') {
+                                return;
+                            }
+                            // Đọc thuộc tính an toàn bằng Reflect.get.
+                            const loai = Reflect.get(kq, 'loai');
+                            const maPhanHoi = Reflect.get(kq, 'maYeuCau');
+                            const thanhCong = Reflect.get(kq, 'thanhCong');
+                            const thongBao = Reflect.get(kq, 'thongBao');
+                            // Chỉ xử lý phản hồi đúng loại và mã yêu cầu.
+                            if (loai !== 'KET_QUA_CHUYEN_TRUC_TUYEN' ||
+                                maPhanHoi !== maYeuCau) {
+                                return;
+                            }
+                            donDep();
+                            // Kiểm tra kết quả chuyển trực tuyến.
+                            if (thanhCong === true) {
+                                resolve(true);
+                            } else {
+                                reject(new Error(
+                                    typeof thongBao === 'string' && thongBao.trim()
+                                        ? thongBao
+                                        : 'Không thể chuyển trực tuyến.'
+                                ));
+                            }
+                        };
+                        // 14.6. Giới hạn thời gian chờ phản hồi.
+                        const boDem = window.setTimeout(() => {
+                            donDep();
+                            reject(new Error(
+                                'Máy chủ chưa phản hồi. Vui lòng thử lại!'
+                            ));
+                        }, 15000);
+                        // Đăng ký nhận phản hồi từ Native.
+                        webViewModule.addEventListener('message', nhanKetQua);
+                        try {
+                            // Gửi yêu cầu chuyển sang Online.
+                            webViewModule.postMessage({
+                                loai: 'CHUYEN_TRUC_TUYEN',
+                                maYeuCau: maYeuCau
+                            });
+                        } catch (loi) {
+                            donDep();
+                            reject(loi);
+                        }
+                    });
+                    // 14.7. Native chịu trách nhiệm tải Login Online.
+                } catch (loi) {
+                    // 14.8. Khôi phục giao diện nếu chuyển trang thất bại.
+                    dangChuyenTrang = false;
+                    username.readOnly = false;
+                    password.readOnly = false;
+                    khoaButton(false);
+                    submitText.textContent = 'ĐĂNG NHẬP';
+                    throw loi;
+                }
+            }
+            // ==================================================
+            // 15. KIỂM TRA KẾT NỐI THỦ CÔNG
+            // ==================================================
+            checkConnectionButton.addEventListener(
+                'click',
+                async () => {
+                    if (
+                        dangDangNhap ||
+                        dangKiemTraKetNoi ||
+                        dangChuyenTrang
+                    ) {
+                        return;
+                    }
+                    dangKiemTraKetNoi = true;
+                    anThongBao();
+                    khoaButton(true);
+                    capNhatButtonKiemTra(true);
+                    capNhatTrangThaiKetNoi(
+                        'DANGKETNOI'
+                    );
+                    try {
+                        // ==================================
+                        // 15.1. KIỂM TRA KHỞI TẠO
+                        // ==================================
+                        batDauKetNoi();
+                        // ==================================
+                        // 15.2. KIỂM TRA KẾT NỐI MÁY CHỦ
+                        // ==================================
+                        const ketNoi =
+                            await ketNoiModule.kiemTra();
+                        capNhatTrangThaiKetNoi(
+                            ketNoi?.trangThai
+                        );
+                        // ==================================
+                        // 15.3. KẾT NỐI THÀNH CÔNG
+                        // ==================================
+                        if (ketNoi?.trangThai === 'ONLINE') {
+                            await chuyenSangTrucTuyen();
+                            return;
+                        }
+                        // ==================================
+                        // 15.4. MÁY CHỦ KHÔNG KHẢ DỤNG
+                        // ==================================
+                        if (ketNoi?.trangThai === 'OFFLINE') {
+                            hienThiCanhBao(
+                                'Không thể kết nối đến máy chủ MiniMart. ' +
+                                'Vui lòng thử lại hoặc đăng nhập ngoại tuyến ' +
+                                'nếu đủ điều kiện.'
+                            );
+                            return;
+                        }
+                        // ==================================
+                        // 15.5. KẾT NỐI CHƯA XÁC ĐỊNH
+                        // ==================================
+                        hienThiCanhBao(
+                            'Chưa xác định được kết nối máy chủ. ' +
+                            'Vui lòng thử lại!'
+                        );
+                    } catch (loi) {
+                        hienThiLoi(
+                            loiDangNhap(loi, 'Không thể kiểm tra kết nối máy chủ.')
+                        );
+                        const trangThaiHienTai =
+                            ketNoiModule?.layTrangThai?.();
+                        capNhatTrangThaiKetNoi(
+                            trangThaiHienTai || 'DANGKETNOI'
+                        );
+                    } finally {
+                        dangKiemTraKetNoi = false;
+                        capNhatButtonKiemTra(false);
+                        // Không mở lại button nếu
+                        // đang chuyển giao diện.
+                        if (!dangChuyenTrang) {
+                            khoaButton(false);
+                        }
+                    }
+                }
+            );
+            // ==================================================
+            // 16. XỬ LÝ ĐĂNG NHẬP
+            // ==================================================
+            form.addEventListener(
+                'submit',
+                async event => {
+                    // Ngăn form gửi request mặc định.
+                    event.preventDefault();
+                    // ======================================
+                    // 16.1. KIỂM TRA TRẠNG THÁI XỬ LÝ
+                    // ======================================
+                    if (
+                        submit.disabled ||
+                        dangDangNhap ||
+                        dangKiemTraKetNoi ||
+                        dangChuyenTrang
+                    ) {
+                        return;
+                    }
+                    // ======================================
+                    // 16.2. XÓA THÔNG BÁO CŨ
+                    // ======================================
+                    anThongBao();
+                    // ======================================
+                    // 16.3. KIỂM TRA THÔNG TIN BẮT BUỘC
+                    // ======================================
+                    const tenDN =
+                        username.value.trim();
+                    const missingUsername =
+                        !tenDN;
+                    const missingPassword =
+                        !password.value;
+                    // Kiểm tra tên đăng nhập.
+                    markRequired(
+                        username,
+                        usernameFeedback,
+                        missingUsername
+                    );
+                    // Kiểm tra mật khẩu.
+                    markRequired(
+                        password,
+                        passwordFeedback,
+                        missingPassword
+                    );
+                    // Hiển thị đồng thời cả hai lỗi
+                    // nếu người dùng bỏ trống.
+                    if (
+                        missingUsername ||
+                        missingPassword
+                    ) {
+                        if (missingUsername) {
+                            username.focus();
+                        } else {
+                            password.focus();
+                        }
+                        return;
+                    }
+                    // ======================================
+                    // 16.4. KHÓA THAO TÁC
+                    // ======================================
+                    dangDangNhap = true;
+                    khoaButton(true);
+                    username.readOnly = true;
+                    password.readOnly = true;
+                    submitText.textContent =
+                        'ĐANG ĐĂNG NHẬP…';
+                    // Chỉ giữ mật khẩu trong bộ nhớ tạm.
+                    //
+                    // Không lưu mật khẩu vào:
+                    // - IndexedDB
+                    // - LocalStorage
+                    // - SessionStorage
+                    // - URL
+                    let matKhauXacThuc =
+                        password.value;
+                    try {
+                        // ==================================
+                        // 16.5. KIỂM TRA KHỞI TẠO POS
+                        // ==================================
+                        batDauKetNoi();
+                        // ==================================
+                        // 16.6. KIỂM TRA KẾT NỐI MÁY CHỦ
+                        // ==================================
+                        submitText.textContent =
+                            'ĐANG KIỂM TRA KẾT NỐI…';
+                        const ketNoi =
+                            await ketNoiModule.kiemTra();
+                        capNhatTrangThaiKetNoi(
+                            ketNoi?.trangThai
+                        );
+                        // ==================================
+                        // 16.7. MÁY CHỦ ĐÃ KẾT NỐI TRỞ LẠI
+                        // ==================================
+                        // Luôn ưu tiên đăng nhập trực tuyến
+                        // khi máy chủ và Database khả dụng.
+                        if (ketNoi?.trangThai === 'ONLINE') {
+                            matKhauXacThuc = '';
+                            submitText.textContent =
+                                'ĐANG CHUYỂN TRỰC TUYẾN…';
+                            await chuyenSangTrucTuyen();
+                            return;
+                        }
+                        // ==================================
+                        // 16.8. KẾT NỐI CHƯA XÁC ĐỊNH
+                        // ==================================
+                        if (ketNoi?.trangThai !== 'OFFLINE') {
+                            throw new Error(
+                                'Chưa xác định được kết nối máy chủ. ' +
+                                'Vui lòng thử lại!'
+                            );
+                        }
+                        // ==================================
+                        // 16.9. KIỂM TRA WEBVIEW2
+                        // ==================================
+                        if (
+                            !webViewModule ||
+                            typeof webViewModule.postMessage !== 'function'
+                        ) {
+                            throw new Error(
+                                'Đăng nhập ngoại tuyến chỉ được hỗ trợ ' +
+                                'trong ứng dụng MiniMart POS!'
+                            );
+                        }
+                        // ==================================
+                        // 16.10. XÁC THỰC NGOẠI TUYẾN
+                        // ==================================
+                        submitText.textContent =
+                            'ĐANG XÁC THỰC NGOẠI TUYẾN…';
+                        // Gửi yêu cầu xác thực tới WinForms.
+                        //
+                        // MainForm.cs chịu trách nhiệm:
+                        // - Kiểm tra lại kết nối máy chủ.
+                        // - Kiểm tra UUID thiết bị.
+                        // - Kiểm tra metadata IndexedDB.
+                        // - Xác thực tài khoản ngoại tuyến.
+                        // - Kiểm tra thời hạn xác thực.
+                        // - Kiểm tra số lần nhập sai.
+                        if (!indexedDBModule?.khoiTao || !xacThucModule?.dangNhapOffline) {
+                            throw new Error('Chưa nạp đủ tệp đăng nhập ngoại tuyến. Vui lòng cập nhật MiniMart POS.');
+                        }
+                        // dangNhapOffline kiểm tra dữ liệu, thông tin thiết bị và xác thực qua WinForms.
+                        const ketQua =
+                            await xacThucModule.dangNhapOffline(
+                                tenDN,
+                                matKhauXacThuc
+                            );
+                        // ==================================
+                        // 16.11. KIỂM TRA KẾT QUẢ XÁC THỰC
+                        // ==================================
+                        if (ketQua?.thanhCong !== true) {
+                            throw new Error(
+                                ketQua?.thongBao ||
+                                'Không thể đăng nhập ngoại tuyến!'
+                            );
+                        }
+                        // ==================================
+                        // 16.12. ĐĂNG NHẬP THÀNH CÔNG
+                        // ==================================
+                        hienThiThanhCong(
+                            'Đăng nhập ngoại tuyến thành công.'
+                        );
+                        // Chỉ chuyển MainScreen sau khi Native xác thực thành công.
+                        matKhauXacThuc = '';
+                        xoaMatKhau();
+                        dangChuyenTrang = true;
+                        try {
+                            // Yêu cầu Native WebView2 mở màn hình chính ngoại tuyến.
+                            webViewModule.postMessage({
+                                loai: 'MO_MAINSCREEN_OFFLINE'
+                            });
+                        } catch (loi) {
+                            dangChuyenTrang = false;
+                            throw loi;
+                        }
+                    } catch (ex) {
+                        // ==================================
+                        // 16.13. XỬ LÝ NGOẠI LỆ
+                        // ==================================
+                        hienThiLoi(
+                            loiDangNhap(ex)
+                        );
+                    } finally {
+                        // ==================================
+                        // 16.14. KHÔI PHỤC GIAO DIỆN
+                        // ==================================
+                        // Xóa tham chiếu mật khẩu tạm thời.
+                        matKhauXacThuc = '';
+                        // Xóa nội dung ô mật khẩu.
+                        xoaMatKhau();
+                        dangDangNhap = false;
+                        // Chỉ khôi phục giao diện nếu
+                        // không đang chuyển trang.
+                        if (!dangChuyenTrang) {
+                            username.readOnly = false;
+                            password.readOnly = false;
+                            khoaButton(false);
+                            submitText.textContent =
+                                'ĐĂNG NHẬP';
+                        }
+                    }
+                }
+            );
+        })();
+    </script>
+</body>
+</html>

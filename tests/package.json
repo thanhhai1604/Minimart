@@ -1,0 +1,10 @@
+{
+  "name": "minimart-pos-checkout-tests",
+  "private": true,
+  "scripts": {
+    "test": "node BanHang.test.cjs && node Payments.cjs && node CheckoutUI.cjs && node points.cjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  }
+}
