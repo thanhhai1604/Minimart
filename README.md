@@ -57,4 +57,4 @@ GitHub Actions chạy khi push nhánh hoặc mở/cập nhật pull request. Wor
 
 ## Hồ sơ môn học
 
-[Yêu cầu](docs/requirements/README.md) · [Thiết kế](docs/design/README.md) · [Kiểm thử](docs/testing/README.md) · [Triển khai](docs/deployment/README.md) · [Khai báo AI](docs/ai/README.md)
+[Yêu cầu](docs/requirements/README.md) · [Thiết kế](docs/design/README.md) · [Kiểm thử](docs/testing/README.md) · [Triển khai](docs/deployment/README.md)
