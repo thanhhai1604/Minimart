@@ -1,24 +1,91 @@
 ﻿@model List<MiniMart.Web.Models.PhanQuyenCheckbox>
 
+@* ========================================================== *@
+@* 1. XÁC ĐỊNH CÁC QUYỀN MẶC ĐỊNH BẮT BUỘC                   *@
+@* ========================================================== *@
+@{
+    // Hai quyền mặc định của tất cả vai trò.
+    // Account/Profile là trang chủ của người dùng không có quyền WEB_TONGQUAN.
+    var quyenMacDinh = new HashSet<string>
+    {
+        "WEB_HETHONG",
+        "WEB_HT_TAIKHOAN"
+    };
+}
+
+@* ========================================================== *@
+@* 2. HIỂN THỊ CÂY PHÂN QUYỀN                                 *@
+@* ========================================================== *@
 @if (Model != null && Model.Any())
 {
     <ul class="list-unstyled ps-2 mb-0">
         @foreach (var item in Model)
         {
+            // Kiểm tra quyền có chứa các quyền con hay không.
+            var hasChildren = item.Children != null && item.Children.Any();
+
+            // Kiểm tra quyền mặc định bắt buộc.
+            var laQuyenMacDinh = quyenMacDinh.Contains(item.MaPQ);
+
+            // Quyền mặc định luôn được chọn.
+            var daChon = laQuyenMacDinh || item.DaChon;
+
             <li class="my-2">
-                <div class="form-check">
-                    <input class="form-check-input border-success" type="checkbox" name="SelectedQuyenIds" value="@item.MaPQ" id="chk_@item.MaPQ" @(item.DaChon ? "checked" : "") />
-                    <label class="form-check-label fw-semibold text-dark" for="chk_@item.MaPQ">
-                        @item.TenPQ <span class="text-muted small fw-normal ms-1">(@item.MaPQ)</span>
-                        @if (!string.IsNullOrEmpty(item.MoTa))
+                <div class="d-flex align-items-start gap-1">
+                    @* 2.1. Nút thu gọn / mở rộng nhánh phân quyền. *@
+                    @if (hasChildren)
+                    {
+                        <button type="button" class="btn btn-link btn-sm p-0 text-secondary text-decoration-none mt-1 btn-node-toggle" data-target="#children_@item.MaPQ" title="Thu gọn / Mở rộng nhánh">
+                            <i class="bi bi-caret-down-fill"></i>
+                        </button>
+                    }
+                    else
+                    {
+                        <span class="d-inline-block mt-1" style="width: 16px;"></span>
+                    }
+
+                    @* 2.2. Checkbox phân quyền. *@
+                    <div class="form-check flex-grow-1 mb-0">
+                        @if (laQuyenMacDinh)
                         {
-                            <span class="d-block text-secondary small">@item.MoTa</span>
+                            @* Quyền mặc định luôn được chọn và không cho phép bỏ chọn. *@
+                            <input class="form-check-input border-success quyen-mac-dinh" type="checkbox" name="SelectedQuyenIds" value="@item.MaPQ" id="chk_@item.MaPQ" checked disabled data-quyen-mac-dinh="true" />
+
+                            @* Checkbox disabled không được gửi khi submit form. *@
+                            @* Hidden input đảm bảo mã quyền vẫn được gửi về Controller. *@
+                            <input type="hidden" name="SelectedQuyenIds" value="@item.MaPQ" />
                         }
-                    </label>
+                        else
+                        {
+                            @* Các quyền thông thường vẫn được phép chọn hoặc bỏ chọn. *@
+                            <input class="form-check-input border-success" type="checkbox" name="SelectedQuyenIds" value="@item.MaPQ" id="chk_@item.MaPQ" checked="@daChon" />
+                        }
+
+                        @* 2.3. Tên quyền, mã quyền và mô tả. *@
+                        <label class="form-check-label fw-semibold text-dark" for="chk_@item.MaPQ">
+                            @item.TenPQ
+                            <span class="text-muted small fw-normal ms-1">(@item.MaPQ)</span>
+
+                            @* Hiển thị nhãn nhận biết quyền mặc định. *@
+                            @if (laQuyenMacDinh)
+                            {
+                                <span class="badge bg-success ms-2" title="Quyền mặc định bắt buộc của tất cả vai trò">
+                                    <i class="bi bi-lock-fill me-1"></i>Mặc định
+                                </span>
+                            }
+
+                            @if (!string.IsNullOrEmpty(item.MoTa))
+                            {
+                                <span class="d-block text-secondary small">@item.MoTa</span>
+                            }
+                        </label>
+                    </div>
                 </div>
-                @if (item.Children != null && item.Children.Any())
+
+                @* 2.4. Hiển thị đệ quy các quyền con. *@
+                @if (hasChildren)
                 {
-                    <div class="ms-4 border-start ps-3 mt-1">
+                    <div id="children_@item.MaPQ" class="pos-child-group ms-4 border-start ps-3 mt-1">
                         <partial name="_PermissionTreePartial" model="item.Children" />
                     </div>
                 }

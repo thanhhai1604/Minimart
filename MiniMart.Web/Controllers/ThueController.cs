@@ -4,67 +4,72 @@ using Microsoft.EntityFrameworkCore;
 using MiniMart.Web.Data;
 using MiniMart.Web.Helpers;
 using MiniMart.Web.Models;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace MiniMart.Web.Controllers
 {
     public class ThueController(MiniMartDbContext context) : Controller
     {
-        // Kiểm tra quyền hạn linh hoạt: Có quyền cha hoặc quyền con đều được phép
-        private bool CheckPermission(string parentPermission, string childPermission = "")
+        // ==========================================================
+        // 1. KIỂM TRA PHÂN QUYỀN
+        // ==========================================================
+        private bool CoQuyen(string maPQ)
         {
-            var userPermissions = HttpContext.Session.GetString("UserPermissions") ?? "";
-            bool isAdmin = HttpContext.Session.GetString("ChucVu") == "Admin";
+            if (string.IsNullOrEmpty(HttpContext.Session.GetString("MaNV")))
+                return false;
 
-            bool hasPerm = isAdmin || userPermissions.Contains(parentPermission) || (!string.IsNullOrEmpty(childPermission) && userPermissions.Contains(childPermission));
+            var danhSachQuyen = HttpContext.Session.GetObjectFromJson<List<string>>("UserPermissions");
 
-            if (!hasPerm)
-            {
-                HttpContext.Session.SetString("ShowDirectLinkError", "true");
-            }
-            return hasPerm;
+            return danhSachQuyen != null
+                && danhSachQuyen.Contains("WEB")
+                && danhSachQuyen.Contains(maPQ);
         }
 
-        // 1. INDEX: Danh sách thuế (Chỉ cần có quyền cha WEB_HH_THUE là vào xem được danh sách)
-        public async Task<IActionResult> Index()
+        // Chặn truy cập trực tiếp khi chưa đăng nhập hoặc không có quyền.
+        private IActionResult ChanDirectLink()
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
+            HttpContext.Session.SetString("ShowDirectLinkError", "true");
+
+            if (string.IsNullOrEmpty(HttpContext.Session.GetString("MaNV")))
                 return RedirectToAction("Login", "Account");
 
-            if (!CheckPermission("WEB_HH_THUE", "WEB_HH_THUE_XEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            return RedirectToAction("Profile", "Account");
+        }
+
+        // ==========================================================
+        // 2. INDEX - DANH SÁCH THUẾ
+        // ==========================================================
+        public async Task<IActionResult> Index()
+        {
+            if (!CoQuyen("WEB_HH_THUE"))
+                return ChanDirectLink();
 
             var listThue = await context.Thues.ToListAsync();
+
             return View(listThue);
         }
 
-        // 2. CREATE: Thêm mới (Kiểm tra quyền WEB_HH_THUE_THEM)
+        // ==========================================================
+        // 3. CREATE - THÊM MỚI THUẾ
+        // ==========================================================
+        // 3.1. Hiển thị trang thêm mới (GET).
         [HttpGet]
         public IActionResult Create()
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
-                return RedirectToAction("Login", "Account");
-
-            if (!CheckPermission("WEB_HH_THUE_THEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_THUE") || !CoQuyen("WEB_HH_THUE_THEM"))
+                return ChanDirectLink();
 
             return View();
         }
 
+        // 3.2. Xử lý thêm mới (POST).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(Thue thue)
         {
-            if (!CheckPermission("WEB_HH_THUE_THEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_THUE") || !CoQuyen("WEB_HH_THUE_THEM"))
+                return ChanDirectLink();
 
+            // Kiểm tra mã thuế đã tồn tại.
             if (await context.Thues.AnyAsync(t => t.MaThue == thue.MaThue))
             {
                 ModelState.AddModelError("MaThue", "Mã thuế này đã tồn tại trên hệ thống!");
@@ -75,42 +80,46 @@ namespace MiniMart.Web.Controllers
             {
                 context.Thues.Add(thue);
                 await context.SaveChangesAsync();
+
                 TempData["SuccessMessage"] = "Thêm mới mức thuế thành công!";
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(thue);
         }
 
-        // 3. EDIT: Sửa (Kiểm tra quyền WEB_HH_THUE_SUA)
+        // ==========================================================
+        // 4. EDIT - XEM VÀ CẬP NHẬT THUẾ
+        // ==========================================================
+        // 4.1. Hiển thị thông tin thuế (GET).
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
-                return RedirectToAction("Login", "Account");
+            if (!CoQuyen("WEB_HH_THUE") || !CoQuyen("WEB_HH_THUE_XEM"))
+                return ChanDirectLink();
 
-            if (!CheckPermission("WEB_HH_THUE_SUA", "WEB_HH_THUE_XEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
-
-            if (string.IsNullOrEmpty(id)) return NotFound();
+            if (string.IsNullOrEmpty(id))
+                return NotFound();
 
             var thue = await context.Thues.FindAsync(id);
-            if (thue == null) return NotFound();
+
+            if (thue == null)
+                return NotFound();
 
             return View(thue);
         }
 
+        // 4.2. Xử lý cập nhật thông tin (POST).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, Thue thue)
         {
-            if (!CheckPermission("WEB_HH_THUE_SUA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_THUE") || !CoQuyen("WEB_HH_THUE_XEM") || !CoQuyen("WEB_HH_THUE_SUA"))
+                return ChanDirectLink();
 
-            if (id != thue.MaThue) return NotFound();
+            if (id != thue.MaThue)
+                return NotFound();
 
             if (ModelState.IsValid)
             {
@@ -118,35 +127,43 @@ namespace MiniMart.Web.Controllers
                 {
                     context.Update(thue);
                     await context.SaveChangesAsync();
+
                     TempData["SuccessMessage"] = "Cập nhật thông tin thuế thành công!";
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!context.Thues.Any(e => e.MaThue == thue.MaThue)) return NotFound();
-                    else throw;
+                    if (!await context.Thues.AnyAsync(e => e.MaThue == thue.MaThue))
+                        return NotFound();
+
+                    throw;
                 }
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(thue);
         }
 
-        // 4. DELETE: Xóa (Kiểm tra quyền WEB_HH_THUE_XOA)
+        // ==========================================================
+        // 5. DELETE - XÓA THUẾ
+        // ==========================================================
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            if (!CheckPermission("WEB_HH_THUE_XOA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_HH_THUE") || !CoQuyen("WEB_HH_THUE_XOA"))
+                return ChanDirectLink();
 
             var thue = await context.Thues.FindAsync(id);
+
             if (thue != null)
             {
                 context.Thues.Remove(thue);
                 await context.SaveChangesAsync();
+
                 TempData["SuccessMessage"] = "Xóa mức thuế thành công!";
             }
+
             return RedirectToAction(nameof(Index));
         }
     }

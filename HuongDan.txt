@@ -1,0 +1,50 @@
+﻿MINIMART POS   |   THANH TOÁN ONLINE   |   V13.2
+
+1. Quy ước đặt tên
+
+• POS_DOISOATTHANHTOAN lưu mã hóa đơn, mã ca, dữ liệu đơn hàng, giao dịch ví, trạng thái và thời gian tạo.
+• POS_DIEMHOADON lưu số điểm cộng, điểm trừ, tiền đổi điểm, tổng tiền trả và nhân viên xác nhận hủy theo từng hóa đơn.
+• Bảng viết hoa, cột dùng chữ hoa đầu mỗi từ theo kiểu MaHD, MaCa và MaNVHuy. Khi truy vấn PostgreSQL, giữ dấu ngoặc kép quanh tên bảng và cột.
+• Các mã trạng thái của bảng đối soát gồm DANG_CHO, DA_THU_TIEN, HOAN_TAT và THAT_BAI. Trạng thái số trong HOADON vẫn giữ nguyên.
+• Đơn mới lưu dữ liệu với các trường MaKH, GhiChu, SanPham, ThanhToan và CacLanThanhToan. Dữ liệu đối soát cũ giữ nguyên nội dung để nhận diện yêu cầu gửi lại. Đường dẫn API và tên trường trao đổi với giao diện giữ nguyên.
+
+2. Cập nhật cơ sở dữ liệu và mã nguồn
+
+Sao lưu dữ liệu và dừng MiniMart.Web trước khi đổi tên bảng. Nếu đang có đơn chờ, ghi lại mã hóa đơn và giữ cửa sổ POS. Không xóa IndexedDB.
+
+1) Mở SQL Editor của đúng dự án Supabase mà MiniMart.Web kết nối qua DefaultConnection. Chạy toàn bộ ThanhToanPOS.sql. Không chạy lại Checkout.sql phiên bản trước.
+2) Nếu chưa cài, tệp sẽ tạo bảng tiếng Việt. Nếu đã có bảng cũ trong public, tệp sẽ đổi tên bảng, cột và các ràng buộc, chuyển mã trạng thái và thay các bộ kích hoạt tính điểm trong một giao dịch. Không tính lại điểm lịch sử. Nếu đồng thời có cả tên cũ và tên mới, thao tác dừng để kiểm tra. Không xóa bảng để bỏ qua cảnh báo.
+3) Kiểm tra kết quả cuối. CoBangDoiSoat và CoBangDiem đều phải bằng true, SoBoKichHoat phải bằng 3. Hai bảng bật bảo mật cấp dòng như bản trước. Tài khoản kết nối của máy chủ cần quyền đọc và ghi tương ứng.
+4) Nếu đang dùng v13.1, chỉ cần thay hai tệp sau trong MiniMart.Web.
+
+• Controllers/API/POSShiftController.Checkout.cs
+• Controllers/API/POSShiftController.Orders.cs
+
+Nếu đang dùng v13, chép cả sáu tệp trong thư mục MiniMart.Web của gói để nhận thêm giao diện danh sách thanh toán từng lần.
+
+• MiniMart.Web/Controllers/API/POSShiftController.Checkout.cs
+• MiniMart.Web/Controllers/API/POSShiftController.Orders.cs
+• MiniMart.Web/Views/POSClient/_BanHang.cshtml
+• MiniMart.Web/wwwroot/css/POS/ThanhToanPOS.css
+• MiniMart.Web/wwwroot/js/POS/BanHang.js
+• MiniMart.Web/wwwroot/js/POS/ThanhToanPOS.js
+
+Giữ các file còn lại của v13, bao gồm DonHangPOS.js, DonHangController.cs, POSShiftController.cs dạng partial, BanHang.css và IndexedDB.js. Gói cập nhật không chứa toàn bộ solution. Không chép tests, SQL và tài liệu vào wwwroot.
+
+Build lại MiniMart.Web. Chạy Web và tải lại trang POS trong cùng cửa sổ để nạp JS và CSS mới. Không xóa dữ liệu cục bộ.
+
+3. Tiếp tục đơn bị gián đoạn
+
+• Vào Bán Hàng trên đúng quầy, tài khoản và ca. Nếu có đơn chờ, POS kiểm tra trạng thái trên BO. Nếu hiện nút Kiểm tra lại, bấm nút đó.
+• Nếu BO đã lưu, máy POS nhận lại hóa đơn theo mã cũ. Nếu BO báo chưa ghi nhận, bấm Gửi lại cùng mã. Không thu tiền lần hai.
+• Nếu phiên đã mất, tra mã hóa đơn tại BO và đối chiếu khoản đã nhận trước khi thao tác tiếp. Giỏ hàng và danh sách nhập tạm dùng sessionStorage của cửa sổ. Hóa đơn đã xác nhận mới ghi vào IndexedDB.
+
+4. Kiểm tra nhanh
+
+• Đơn 212.000 ₫. Thêm 50.000 ₫ tiền mặt hai lần và 50.000 ₫ chuyển khoản hai lần. Dưới ô tiền có bốn dòng. Cột phải hiển thị tiền mặt 100.000 ₫ và chuyển khoản 100.000 ₫. Còn lại 12.000 ₫, nút THANH TOÁN bị khóa.
+• Thêm 20.000 ₫ tiền mặt. Còn lại 0 ₫, tiền thừa 8.000 ₫. Xóa dòng tiền mặt thứ hai thì tiền mặt còn 70.000 ₫, chuyển khoản giữ 100.000 ₫, còn lại 42.000 ₫ và tiền thừa về 0 ₫.
+• Chỉ được xóa từng lần nhập tiền mặt, COD và điểm thưởng ở danh sách bên trái. Xóa dòng điểm chỉ trả lại số điểm đang phân bổ trong giỏ. Không có nút xóa ở cột tổng. Các khoản CHUYENKHOAN và MOMO có biểu tượng khóa.
+• Tiền chuyển khoản do thu ngân nhập sau khi đối chiếu. MoMo hiện F6 nếu đã bật trong cấu hình. Chức năng tạo QR và nhận kết quả từ ví chưa được triển khai. Không thể tự thêm khoản MoMo bằng tay.
+• Với đơn đã có điểm thanh toán, hãy xóa các dòng điểm trước khi đổi khách. Nếu quay lại giỏ, giá trị đơn không thể thấp hơn khoản trực tuyến đã nhận. Việc hủy cả đơn vẫn theo luồng phân quyền riêng.
+• BO lưu từng lần thêm còn hiệu lực theo thứ tự trong public."POS_DOISOATTHANHTOAN"."DuLieuDonHang", thuộc tính CacLanThanhToan. CHITIETTHANHTOAN lưu một dòng cho từng cặp MaHD và MaPTTT. Phần 3 của KiemTra.sql giúp đối chiếu các khoản của đơn mới. Đơn v13 đã gộp trước đó không có chi tiết từng lần nhập.
+• Phần 2 của KiemTra.sql kiểm tra điểm sau thanh toán, COD, hủy và trả hàng. Nếu muốn chạy kiểm thử mô phỏng, mở thư mục tests ngoài project, chạy npm install rồi npm test với Node.js 24. Không cần kết nối database thật.

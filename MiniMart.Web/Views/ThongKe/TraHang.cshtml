@@ -1,0 +1,322 @@
+﻿@model MiniMart.Web.DTOs.ThongKeTraHangDTO
+@{
+    ViewData["Title"] = "Thống kê trả hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var boLoc = Model.KhoiTao.BoLocMacDinh;
+    var vanHoa = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string DinhDangTien(decimal tien) => tien.ToString("N0", vanHoa) + " đ";
+    var tenKy = boLoc.ThongKeTheo switch { "TUAN" => "TUẦN", "THANG" => "THÁNG", _ => "NGÀY" };
+    var tong = Model.TongCong;
+    var cacThe = new[]
+    {
+        ("return", "arrow-repeat", "TRẢ HÀNG", "Tổng tiền hoàn", DinhDangTien(tong.TongTienTraHang)),
+        ("sale", "receipt", "PHIẾU TRẢ", "Số phiếu trả", tong.SoPhieuTraHang.ToString("N0", vanHoa)),
+        ("quantity", "box-seam", "SẢN PHẨM TRẢ", "Tổng số lượng trả", tong.SoLuongTra.ToString("N0", vanHoa)),
+        ("average", "coin", "TRUNG BÌNH", "Giá trị hoàn trung bình / phiếu", DinhDangTien(Model.TrungBinh))
+    };
+}
+<link rel="stylesheet" href="~/css/thong-ke-tra-hang.css" asp-append-version="true" />
+<div class="container-fluid tk-page">
+    <div class="tk-title-bar">
+        <h1 class="tk-title"><i class="bi bi-bar-chart-fill"></i> THỐNG KÊ TRẢ HÀNG</h1>
+        @if (Model.TheoKy.Count > 0)
+        {
+            <div class="tk-actions">
+                <a class="btn" asp-action="XuatExcelTraHang" asp-route-thoiGianThongKe="@Model.ThoiGianThongKe.Ticks">
+                    <i class="bi bi-file-earmark-excel"></i> Xuất Excel
+                </a>
+                <button class="btn" type="button" onclick="window.print()"><i class="bi bi-printer"></i> In báo cáo</button>
+            </div>
+        }
+    </div>
+    <div class="tk-loc">
+        <div class="tk-bo-loc">
+            <section class="tk-group">
+                <h2 class="tk-group-title"><i class="bi bi-funnel-fill"></i> Bộ lọc thống kê</h2>
+                <form method="get" asp-action="TraHang" class="tk-group-body tk-filter">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <label for="maST" class="form-label">Siêu thị</label>
+                            <select class="form-select" name="maST" id="maST">
+                                @if (Model.KhoiTao.ChoPhepTatCaSieuThi)
+                                {
+                                    <option value="ALL">Tất cả siêu thị</option>
+                                }
+                                @foreach (var st in Model.KhoiTao.DanhSachSieuThi)
+                                {
+                                    <option value="@st.MaST" selected="@(st.MaST == boLoc.MaST)">@st.MaST - @st.TenST</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="maPOS" class="form-label">Thiết bị POS</label>
+                            <select class="form-select" name="maPOS" id="maPOS">
+                                <option value="ALL">Tất cả POS</option>
+                                @foreach (var pos in Model.KhoiTao.DanhSachPOS)
+                                {
+                                    <option value="@pos.MaPOS" data-st="@pos.MaST" selected="@(pos.MaST == boLoc.MaST && pos.MaPOS == boLoc.MaPOS)">@pos.MaPOS - @pos.TenPOS</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="thongKeTheo">Thống kê theo</label>
+                            <select class="form-select" id="thongKeTheo" name="thongKeTheo">
+                                <option value="NGAY">Theo ngày</option>
+                                <option value="TUAN" selected="@(boLoc.ThongKeTheo == "TUAN")">Theo tuần</option>
+                                <option value="THANG" selected="@(boLoc.ThongKeTheo == "THANG")">Theo tháng</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="thoiGian">Thời gian</label>
+                            <select class="form-select" id="thoiGian" name="thoiGian">
+                                @foreach (var (ma, ten, nhom) in new[]
+                                {
+                                    ("HOMNAY", "Hôm nay", "NGAY"), ("HOMQUA", "Hôm qua", "NGAY"),
+                                    ("TUANNAY", "Tuần này", "NGAY"), ("TUANTRUOC", "Tuần trước", "NGAY"),
+                                    ("THANGNAY", "Tháng này", ""), ("THANGTRUOC", "Tháng trước", ""),
+                                    ("3THANG", "3 tháng gần nhất", "THANG"), ("6THANG", "6 tháng gần nhất", "THANG"),
+                                    ("NAMNAY", "Năm nay", "THANG"), ("NAMTRUOC", "Năm trước", "THANG"),
+                                    ("TUYCHON", "Tùy chọn", "")
+                                })
+                                {
+                                    <option value="@ma" data-nhom="@nhom" selected="@(ma == boLoc.ThoiGian)">@ten</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="tuNgay" class="form-label">Từ ngày</label>
+                            <input class="form-control" type="date" name="tuNgay" id="tuNgay" value="@boLoc.TuNgay.ToString("yyyy-MM-dd")" required />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="denNgay" class="form-label">Đến ngày</label>
+                            <input class="form-control" type="date" name="denNgay" id="denNgay" value="@boLoc.DenNgay.ToString("yyyy-MM-dd")" required />
+                        </div>
+                    </div>
+                    <div class="tk-filter-buttons">
+                        <button class="btn btn-success" type="submit"><i class="bi bi-search"></i> Xem thống kê</button>
+                        <a class="btn btn-outline-success" asp-action="TraHang"><i class="bi bi-arrow-clockwise"></i> Thiết lập lại</a>
+                    </div>
+                </form>
+            </section>
+        </div>
+        <section class="tk-group tk-huong-dan">
+            <h2 class="tk-group-title"><i class="bi bi-book"></i> Hướng dẫn xem thống kê</h2>
+            <ol>
+                <li><strong>Chọn siêu thị</strong> cần xem trong phạm vi được cấp quyền.</li>
+                <li><strong>Chọn thiết bị POS</strong> hoặc giữ “Tất cả POS”.</li>
+                <li><strong>Chọn cách thống kê</strong> theo ngày, tuần hoặc tháng.</li>
+                <li><strong>Chọn thời gian</strong> có sẵn hoặc nhập từ ngày và đến ngày.</li>
+                <li><strong>Nhấn Xem thống kê</strong> để cập nhật các chỉ số, bảng và biểu đồ.</li>
+                <li><strong>Xuất/In báo cáo</strong> khi có phiếu trả trong kỳ.</li>
+            </ol>
+        </section>
+        <section class="tk-group tk-luu-y">
+            <h2 class="tk-group-title"><i class="bi bi-lightbulb"></i> Lưu ý</h2>
+            <ul>
+                <li>Siêu thị và POS được xác định theo ca thực hiện trả hàng.</li>
+                <li>Báo cáo tính theo ngày trả đến thời điểm lấy dữ liệu.</li>
+                <li>Chỉ hiện kỳ có phiếu trả. Tuần bắt đầu vào thứ Hai và chỉ tính các ngày trong bộ lọc.</li>
+                <li>Số lượng cộng từ chi tiết. Tiền hoàn chỉ tính một lần cho mỗi phiếu.</li>
+                <li>Nhấn <strong>Thiết lập lại</strong> để trở về bộ lọc mặc định.</li>
+            </ul>
+        </section>
+    </div>
+    @if (Model.Loi != "")
+    {
+        <div class="alert alert-danger mt-3" role="alert">@Model.Loi</div>
+    }
+    else
+    {
+        <div class="tk-data-info">
+            <div class="tk-data-info-title"><i class="bi bi-database-fill"></i> Dữ liệu thống kê</div>
+            <div class="tk-data-info-item"><i class="bi bi-calendar3"></i>
+                <span>Thời gian thống kê từ <strong>@boLoc.TuNgay.ToString("dd/MM/yyyy")</strong> đến <strong>@boLoc.DenNgay.ToString("dd/MM/yyyy")</strong></span>
+            </div>
+            <div class="tk-data-info-item"><i class="bi bi-clock"></i>
+                <span>Dữ liệu thống kê lúc <strong>@Model.ThoiGianThongKe.ToString("HH:mm:ss 'ngày' dd/MM/yyyy")</strong></span>
+            </div>
+        </div>
+        <p class="d-none d-print-block">@(boLoc.MaST == "ALL" ? "Tất cả siêu thị" : "Siêu thị " + boLoc.MaST) · @(boLoc.MaPOS == "ALL" ? "Tất cả POS" : "POS " + boLoc.MaPOS)</p>
+        <div class="tk-tong-quan">
+            @foreach (var (loai, bieuTuong, ten, nhan, giaTri) in cacThe)
+            {
+                <div class="tk-the">
+                    <section class="tk-summary tk-summary-@loai">
+                        <div class="tk-summary-main">
+                            <h2 class="tk-summary-header"><i class="bi bi-@bieuTuong"></i> @ten</h2>
+                            <div class="tk-summary-main-value">@giaTri</div>
+                        </div>
+                        @if (loai == "return")
+                            {
+                                <div class="tk-summary-detail">
+                                    <div class="tk-value-row">Tiền trước thuế <strong>@DinhDangTien(tong.TienTruocThue)</strong></div>
+                                    <div class="tk-value-row">Thuế hoàn trả <strong>@DinhDangTien(tong.TienThue)</strong></div>
+                                </div>
+                            }
+                        else
+                        {
+                            <span>@nhan</span>
+                        }
+                    </section>
+                </div>
+            }
+        </div>
+        <div class="tk-ket-qua">
+            <div class="tk-chi-tiet">
+                <section class="tk-group">
+                    <h2 class="tk-group-title"><i class="bi bi-table"></i> THỐNG KÊ TRẢ HÀNG CHI TIẾT THEO @tenKy</h2>
+                    <div class="tk-group-body">
+                        <div class="tk-table-container">
+                            <table class="table tk-table">
+                                <thead><tr>
+                                    <th>@Model.TenCotKy</th><th>Số phiếu trả</th><th>Số lượng trả</th>
+                                    <th>Tiền trước thuế</th><th>Tiền thuế</th><th>Tổng tiền hoàn</th>
+                                </tr></thead>
+                                <tbody>
+                                    @if (Model.TheoKy.Count == 0)
+                                    {
+                                        <tr><td colspan="6" class="tk-table-empty">Không có phiếu trả hàng phù hợp với bộ lọc.</td></tr>
+                                    }
+                                    @foreach (var dong in Model.TheoKy)
+                                    {
+                                        <tr>
+                                            <td>@dong.KyThongKe</td>
+                                            <td>@dong.SoPhieuTraHang.ToString("N0", vanHoa)</td>
+                                            <td>@dong.SoLuongTra.ToString("N0", vanHoa)</td>
+                                            <td>@DinhDangTien(dong.TienTruocThue)</td>
+                                            <td>@DinhDangTien(dong.TienThue)</td>
+                                            <td>@DinhDangTien(dong.TongTienTraHang)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot><tr>
+                                    <td>Tổng cộng</td>
+                                    <td>@tong.SoPhieuTraHang.ToString("N0", vanHoa)</td>
+                                    <td>@tong.SoLuongTra.ToString("N0", vanHoa)</td>
+                                    <td>@DinhDangTien(tong.TienTruocThue)</td>
+                                    <td>@DinhDangTien(tong.TienThue)</td>
+                                    <td>@DinhDangTien(tong.TongTienTraHang)</td>
+                                </tr></tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <div class="tk-bieu-do">
+                <section class="tk-group">
+                    <h2 class="tk-group-title"><i class="bi bi-bar-chart-line-fill"></i> BIỂU ĐỒ TRẢ HÀNG THEO @tenKy</h2>
+                    <div class="tk-group-body">
+                        @if (Model.TheoKy.Count == 0)
+                        {
+                            <div class="tk-chart-empty">Chưa có dữ liệu thống kê.</div>
+                        }
+                        else
+                        {
+                            <div class="tk-chart-scroll">
+                                <div class="tk-chart-container"><canvas id="bieuDoTraHang"></canvas></div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+        </div>
+        <section class="tk-group mt-3">
+            <h2 class="tk-group-title"><i class="bi bi-info-circle-fill"></i> Ghi chú</h2>
+            <div class="tk-group-body tk-notes">
+                <ul>
+                    <li><strong>Tổng tiền hoàn</strong> là tổng tiền trả ghi trên các phiếu trong kỳ.</li>
+                    <li><strong>Tiền trước thuế</strong> là tổng giá trị hàng trả trước thuế trên các phiếu.</li>
+                </ul>
+                <ul>
+                    <li><strong>Tiền thuế</strong> là tổng tiền thuế hoàn trả ghi trên các phiếu.</li>
+                    <li><strong>Giá trị hoàn trung bình</strong> bằng tổng tiền hoàn chia cho số phiếu trả, bằng 0 khi không có phiếu.</li>
+                </ul>
+            </div>
+        </section>
+    }
+</div>
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+    <script type="application/json" id="khoangNgayTraHang">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.KhoangNgay))</script>
+    <script type="application/json" id="duLieuTraHang">@Json.Serialize(Model.TheoKy.Select(x => new { x.KyThongKe, x.TongTienTraHang, x.SoLuongTra, x.SoPhieuTraHang }))</script>
+    <script>
+    (() => {
+        const sieuThi = document.getElementById('maST');
+        const thietBi = document.getElementById('maPOS');
+        const cachNhom = document.getElementById('thongKeTheo');
+        const thoiGian = document.getElementById('thoiGian');
+        const tuNgay = document.getElementById('tuNgay');
+        const denNgay = document.getElementById('denNgay');
+        if (!(sieuThi instanceof HTMLSelectElement && thietBi instanceof HTMLSelectElement
+            && cachNhom instanceof HTMLSelectElement && thoiGian instanceof HTMLSelectElement
+            && tuNgay instanceof HTMLInputElement && denNgay instanceof HTMLInputElement)) return;
+
+        const locThietBi = () => {
+            thietBi.disabled = sieuThi.value === 'ALL';
+            for (const muc of thietBi.options) {
+                if (!muc.dataset.st) continue;
+                muc.hidden = muc.disabled = muc.dataset.st !== sieuThi.value;
+            }
+        }
+        sieuThi.addEventListener('change', () => {
+            thietBi.value = 'ALL';
+            locThietBi();
+        });
+        locThietBi();
+
+        const khoangNgay = JSON.parse(document.getElementById('khoangNgayTraHang').textContent);
+        const capNhatNgay = () => {
+            const ngay = khoangNgay[thoiGian.value];
+            if (ngay) [tuNgay.value, denNgay.value] = ngay;
+        }
+        const locThoiGian = () => {
+            const nhom = cachNhom.value === 'THANG' ? 'THANG' : 'NGAY';
+            for (const muc of thoiGian.options) {
+                muc.hidden = muc.disabled = !!muc.dataset.nhom && muc.dataset.nhom !== nhom;
+            }
+            if (!thoiGian.selectedOptions.length || thoiGian.selectedOptions[0].disabled) {
+                thoiGian.value = nhom === 'THANG' ? 'NAMNAY' : 'THANGNAY';
+                capNhatNgay();
+            }
+        }
+        locThoiGian();
+        cachNhom.addEventListener('change', locThoiGian);
+        thoiGian.addEventListener('change', capNhatNgay);
+        for (const ngay of [tuNgay, denNgay]) {
+            ngay.addEventListener('input', () => thoiGian.value = 'TUYCHON');
+        }
+
+        const vungVe = document.getElementById('bieuDoTraHang');
+        if (!vungVe) return;
+        const Chart = Reflect.get(window, 'Chart');
+        if (!Chart) {
+            vungVe.parentElement.textContent = 'Không tải được biểu đồ. Vui lòng xem bảng chi tiết.';
+            return;
+        }
+        const duLieu = JSON.parse(document.getElementById('duLieuTraHang').textContent);
+        duLieu.reverse();
+        vungVe.parentElement.style.minWidth = duLieu.length * 60 + 'px';
+        new Chart(vungVe, {
+            type: 'bar',
+            data: {
+                labels: duLieu.map(x => x.kyThongKe),
+                datasets: [
+                    { label: 'Tổng tiền hoàn (đ)', order: 2, data: duLieu.map(x => x.tongTienTraHang), yAxisID: 'tien', backgroundColor: '#3693ec' },
+                    { label: 'Số lượng trả', data: duLieu.map(x => x.soLuongTra), yAxisID: 'dem', backgroundColor: '#ff8900', order: 2 },
+                    { label: 'Số phiếu trả', data: duLieu.map(x => x.soPhieuTraHang), yAxisID: 'dem', type: 'line', borderColor: '#009846', backgroundColor: 'white', borderWidth: 2, pointRadius: 4, order: 1 }
+                ]
+            },
+            options: {
+                locale: 'vi-VN', maintainAspectRatio: false,
+                plugins: { legend: { labels: { boxWidth: 16, sort: (a, b) => a.datasetIndex - b.datasetIndex } } },
+                interaction: { mode: 'index', intersect: false },
+                scales: {
+                    tien: { axis: 'y', position: 'left', beginAtZero: true, title: { display: true, text: 'Tiền hoàn (đ)' } },
+                    dem: { axis: 'y', position: 'right', beginAtZero: true, ticks: { precision: 0 },
+                        grid: { drawOnChartArea: false }, title: { display: true, text: 'Sản phẩm / Phiếu' } }
+                }
+            }
+        });
+    })();
+    </script>
+}

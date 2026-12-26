@@ -1,0 +1,28 @@
+<section id="sale" aria-label="Bán Hàng" hidden>
+<div class="s-grid" id="sGrid">
+<div class="s-card s-left" id="sCart">
+<div class="s-pad">
+<div class="s-row"><h2>Bán Hàng</h2><button id="sHeld" title="Mở lại đơn đã lưu tạm">Đơn lưu tạm · 0</button></div>
+<form class="s-search" id="sScan"><div class="s-input"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7v10m4-10v10m3-10v10m3-10v10"/></svg><input id="sCode" aria-label="Mã sản phẩm hoặc UPC" placeholder="Quét mã hoặc nhập mã sản phẩm" autocomplete="off" required></div>
+<div class="s-counter"><button id="sMinus" type="button" aria-label="Giảm số lượng">−</button><button id="sNext" type="button" title="Số lượng lần quét tiếp theo (F2)">1</button><button id="sPlus" type="button" aria-label="Tăng số lượng">+</button></div><button class="s-primary">Thêm ↵</button></form>
+</div>
+<div class="s-table" id="sScroll"><table><thead><tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="sRows"></tbody></table>
+<div class="s-empty" id="sEmpty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7v10m4-10v10m3-10v10m3-10v10"/></svg><h3>Quét sản phẩm đầu tiên</h3><p>Hoặc nhập mã sản phẩm và nhấn Enter</p></div></div>
+<div class="s-info"><small id="sStatus" role="status">↑ ↓ Chọn sản phẩm · F2 Đặt số lượng</small></div>
+</div>
+<aside class="s-right" id="sAside"><div class="s-card s-pad"><div class="s-row"><h3>Thông tin khách hàng</h3><button id="sCustomer" title="Tìm khách hàng (F1)">+ Chọn</button></div>
+<div class="s-person"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2q0-5 8-5t8 5v2"/></svg></span><div id="sWho"></div></div></div>
+<div class="s-card s-pad s-totals"><h3>Thông tin đơn hàng</h3><div id="sSummary"></div>
+<button class="s-primary s-pay" id="sPay"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20M6 15h3"/></svg> Thanh Toán</button><button id="sVoid" class="s-danger">Hủy Đơn Hàng</button></div><section id="paySummary" class="s-card s-pad" hidden><h3>Thông tin thanh toán</h3><div id="payLines" aria-live="polite"></div><div id="pmNotice" role="status"></div><button type="button" id="pmFinish" class="s-primary s-pay" disabled>THANH TOÁN</button></section></aside>
+<section class="s-card s-pad" id="sCheckout" hidden>
+<div class="s-row"><h2>Thanh Toán</h2><button id="sBack" type="button">← Quay lại</button></div>
+<h3>Chọn phương thức thanh toán</h3>
+<div id="paymentOptions"></div>
+<div id="payEditor"></div>
+<section id="pmHistory" aria-label="Các khoản đã thêm" hidden></section>
+</section></div>
+<footer id="sBottom"><button id="sF1" title="Tìm theo mã khách hàng hoặc số điện thoại (F1)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2q0-5 8-5t8 5v2"/></svg><span>Khách hàng</span><kbd>F1</kbd></button><button id="sF2" title="Đặt số lượng cho lần quét tiếp theo (F2)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h8M7 4v8m6 4h8M4 20 20 4"/></svg><span>Nhập số lượng</span><kbd>F2</kbd></button><button id="sF3" title="Lưu đơn hiện tại trong phiên này (F3)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l4 4v14H3V3h1M8 3v6h8V3M8 21v-7h8v7"/></svg><span>Lưu tạm</span><kbd>F3</kbd></button><button id="sF4" title="Ghi chú cho toàn bộ đơn (F4)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h6"/></svg><span>Ghi chú đơn hàng</span><kbd>F4</kbd></button><button id="sF5" title="Ghi chú cho sản phẩm đang chọn (F5)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H4v16h16v-9M9 15l1-4L19 2l3 3-9 9z"/></svg><span>Ghi chú sản phẩm</span><kbd>F5</kbd></button><button id="sF6" title="Hủy dòng đang chọn với tài khoản xác nhận (F6)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg><span>Hủy sản phẩm</span><kbd>F6</kbd></button></footer>
+<dialog id="sDialog" aria-labelledby="sTitle"><form id="sForm" autocomplete="off"><div class="s-head"><h2 id="sTitle"></h2><button type="button" id="sClose" aria-label="Đóng">×</button></div><div id="sFields" class="s-fields"></div><div role="alert" id="sError" class="s-error" hidden></div><div class="s-row" id="sActions"><button type="button" id="sCancel">Hủy bỏ</button><button class="s-primary" id="sOK">Xác nhận</button></div></form></dialog>
+</section>
+
+<script src="/js/POS/DonHangPOS.js" asp-append-version="true" defer></script>

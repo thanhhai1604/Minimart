@@ -1,0 +1,142 @@
+.pm-card{background:white;border:1px solid #dce3e1;border-radius:10px;box-shadow:0 3px 12px #17332d0a;color:#202e2a;overflow:hidden}
+.pm-card header,.pm-card footer,.pm-method{display:flex;align-items:center;gap:16px;padding:18px 24px}
+.pm-card header,.pm-method{border-bottom:1px solid #e5ebe8}
+.pm-card h3{color:#198754;font-weight:700;font-size:21px;margin:0 0 5px}
+.pm-card small{display:block;color:#64726f;font-size:14px}
+.pm-card strong{background:#e8f6ef;border-radius:18px;color:#116442;padding:6px 14px;font-size:14px;white-space:nowrap;margin-left:auto}
+.pm-method{margin:0;cursor:pointer}
+.pm-method:hover{background:#f8fbfa}
+.pm-method span,.pm-card footer span{font-size:14px;color:#586963}
+.pm-method span{margin-left:auto}
+.pm-method input{appearance:none;width:46px;height:26px;flex:none;background:#88958f;border-radius:20px;padding:3px;cursor:pointer}
+.pm-method input:before{content:"";display:block;width:20px;height:20px;background:white;border-radius:50%;transition:transform .15s}
+.pm-method input:checked{background:#198754}
+.pm-method input:checked:before{transform:translateX(20px)}
+.pm-method input:disabled{opacity:.55;cursor:not-allowed}
+.pm-card footer{background:#f9fbfa;flex-wrap:wrap;gap:10px}
+.pm-card footer span{margin-right:auto}
+.pm-card>p,.pm-card>button,.pm-list:empty{margin:18px}
+#sale.paying{grid-template-rows:minmax(0,1fr)}
+#sale #sCheckout{order:-1;overflow:auto;min-width:0}
+#sale #sCheckout>h3{margin:24px 0 14px}
+#sale.paying #sAside{overflow:auto}
+#sale.paying #sAside .s-totals{flex:none}
+#sale.paying #sSummary{overflow:visible}
+#paymentOptions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(126px,100%),1fr));gap:10px}
+#sale .pm-tile{display:flex;flex-direction:column;gap:9px;min-height:100px;align-items:center;justify-content:center;white-space:normal;padding:10px;border:1px solid #d3e2db;border-radius:12px;font-weight:600}
+#sale .pm-tile kbd{font:700 14px 'Segoe UI',sans-serif;background:#edf2f0;color:#436456;padding:3px 10px;border-radius:5px}
+#sale .pm-tile[aria-pressed=true]{background:#e8f8ef;border-color:#168357;box-shadow:inset 0 0 0 1px #168357;color:#106341}
+#sale .pm-tile[aria-pressed=true] kbd{background:#14774e;color:white}
+#sale .pm-tile:disabled,#sale .pm-presets button:disabled{opacity:.42;cursor:not-allowed}
+#payEditor{margin-top:22px;padding:22px;background:#f6f9f8;border:1px solid #e1e9e5;border-radius:12px}
+#payEditor:empty{display:none}
+#sale .pm-entry{display:grid;gap:10px;max-width:550px}
+#sale .pm-presets,.pm-field,.pm-line{display:flex;gap:8px;align-items:center}
+#sale .pm-presets{flex-wrap:wrap}
+#sale .pm-field{background:white;border:1px solid #afc6bc;border-radius:9px;padding:0 16px}
+#sale .pm-field:focus-within{outline:2px solid #158052}
+#sale #pmValue{border:0;outline:none;box-shadow:none;background:transparent;min-width:0;flex:1;height:58px;text-align:right;font-size:26px;font-weight:700}
+#sale .pm-entry .s-primary{padding:14px;font-size:16px}
+#sale .pm-hint{color:#10724c;text-align:right}
+#payLines{margin-top:14px}
+.pm-line{justify-content:space-between;padding:8px 0}
+.pm-line b{margin-left:auto;white-space:nowrap}
+.pm-sum{font-weight:700;border-top:1px dashed #ccdcd3;margin-top:12px;padding-top:14px}
+.pm-due,.pm-change{font-weight:700;color:#12764e;font-size:16px}
+.pm-due{color:#a35408}
+@container(max-width:690px){#sale #sCheckout,#sale.paying #sAside{flex:none;overflow:visible}}
+#sale .pm-entry{max-width:none}
+.pm-input-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,30%);gap:12px}
+#sale .pm-input-row .pm-field{min-width:0}
+#sale #pmValue{width:100%}
+#sale #pmFinish{width:100%;margin:14px 0 0}
+#sale #pmFinish:disabled{opacity:.45;cursor:not-allowed}
+#pmNotice{color:#805203;overflow-wrap:anywhere;margin-top:8px}
+.pm-qr{display:block;width:min(100%,260px);margin:10px auto}
+#payEditor:has(.pm-qr){text-align:center}
+
+/* Danh sách đơn của ca đang mở */
+.od-page,.od-dialog{--od-border:#dfe7e4;--od-green:#12734f;color:#1a3029;background:white;border:1px solid var(--od-border);border-radius:13px;box-shadow:0 2px 9px #19372c09;font-variant-numeric:tabular-nums;overflow:hidden}
+.od-page header,.od-page footer,.od-page .od-tools,.od-dialog header,.od-dialog footer,.od-head,.od-field,.od-items>div{display:flex;align-items:center;justify-content:space-between;gap:13px}
+.od-page header,.od-page footer,.od-page .od-tools,.od-dialog header,.od-dialog footer{padding:16px 21px;flex-wrap:wrap}
+.od-page header{border-bottom:1px solid var(--od-border)}
+.od-page h3,.od-dialog h3{font-size:19px;font-weight:700;margin:0;color:var(--od-green)}
+.od-page small,.od-items small{display:block;font-size:13px;color:#657570;margin-top:4px}
+.od-page .od-tools input{flex:1;min-width:min(260px,100%)}
+.od-page .od-tools select{width:auto;min-width:190px}
+.od-message:not(:empty){padding:0 21px 14px;color:var(--od-green)}
+.od-scroll{overflow:auto}
+.od-page table{width:100%;font-size:14px;white-space:nowrap;border-collapse:collapse}
+.od-page th,.od-page td{border-block:1px solid #e4ede9;padding:12px 16px;vertical-align:middle}
+.od-page th{background:#f3f7f6;color:#425e53;font-weight:600}
+.od-page td:first-child{color:var(--od-green)}
+.od-page td:last-child{text-align:right}
+.od-page tbody tr:hover{background:#f7fcfa}
+.od-badge{white-space:nowrap;display:inline-block;background:#e4f5eb;color:#0c6a46;font-size:13px;border-radius:20px;padding:5px 11px;font-weight:600}
+.od-state-0,.od-warning{background:#fff2d8;color:#875008}
+.od-state-2{background:#ebf1ff;color:#2d5599}
+.od-state-3{background:#eef1f3;color:#425061}
+.od-state-4{background:#fce6ea;color:#ad203c}
+.od-dialog{width:min(560px,95vw);max-height:92vh;max-height:92dvh;padding:0;border:0;box-shadow:0 22px 70px #031f2152;overflow:auto}
+.od-dialog::backdrop{background:#0c201c73}
+.od-dialog header{background:var(--od-green);position:sticky;top:0}
+.od-dialog .od-risk{background:#bc2c43}
+.od-dialog header h3{color:white}
+.od-dialog header button{border:0;background:transparent;font-size:26px;line-height:1;color:white}
+.od-dialog section{padding:20px 22px;font-size:15px}
+.od-head{margin-bottom:12px;color:var(--od-green)}
+.od-field{margin:7px 0}
+.od-field b{text-align:right;overflow-wrap:anywhere;max-width:65%}
+.od-items{margin:15px 0;background:#f5f8f7;border:1px solid var(--od-border);border-radius:9px;padding:0 14px}
+.od-items>div{padding:12px 0;overflow-wrap:anywhere}
+.od-items>div+div{border-top:1px solid var(--od-border)}
+.od-items>div>b{white-space:nowrap}
+.od-dialog label{display:block;font-weight:600;margin:9px 0}
+.od-dialog .form-control{margin-top:6px;font-weight:400}
+.od-dialog .od-items input{width:82px}
+.od-dialog legend{font-size:15px;font-weight:700;float:none}
+.od-dialog footer{border-top:1px solid var(--od-border);justify-content:flex-end;background:#f7f9f8;position:sticky;bottom:0}
+.od-dialog footer button:first-child{margin-right:auto}
+.od-warning{padding:11px;border-radius:8px;margin:15px 0 0;font-size:14px}
+.od-dialog fieldset{border:1px solid var(--od-border);padding:6px 16px;border-radius:10px;margin-top:14px}
+#sale #sViewOrders{margin-top:12px;background:#e8f5ee;color:#116442}
+/* Từng lần nhận tiền. Cột bên phải chỉ hiển thị tổng. */
+#sale #pmHistory {margin-top:22px; border:1px solid var(--line); border-radius:12px; overflow:hidden}
+#sale .pm-history-head {display:flex; align-items:center; gap:12px; padding:15px 18px; border-bottom:1px solid var(--line)}
+#sale .pm-count {font-size:13px; font-weight:600; background:#e7f6ed; color:#116743; padding:3px 10px; border-radius:20px}
+#sale .pm-history-scroll {overflow:auto; max-height:clamp(180px,36vh,460px); scrollbar-width:thin}
+#sale .pm-history-table :is(th,td) {padding:10px 14px}
+#sale .pm-history-table :is(th,td):nth-child(1) {min-width:0; width:58px; text-align:center; color:#58716a}
+#sale .pm-history-table :is(th,td):nth-child(2) {text-align:left; white-space:normal; overflow-wrap:anywhere; min-width:120px}
+#sale .pm-history-table td:nth-child(3) {color:#183b30; font-weight:700}
+#sale .pm-history-table :is(th,td):last-child {width:116px; text-align:center}
+#sale .pm-history-table tbody tr:last-child td {border-bottom:0}
+#sale .pm-history-table tbody tr:hover {background:#f8fbf9}
+#sale .pm-history-table .pm-remove {color:#b42038; background:#fff; border:1px solid #ead5d9; border-radius:8px; width:35px; height:34px; padding:0}
+#sale .pm-history-table .pm-remove:hover:enabled {background:#fdecef; border-color:#db9caa}
+#sale .pm-locked {color:#52665f; display:inline-flex; align-items:center; gap:5px; font-size:12px; font-weight:600; min-height:34px}
+#sale .pm-locked svg {width:16px; height:16px}
+#sale #pmNotice button {color:#116743; margin:5px 0; padding:6px 10px; background:#e9f7ef}
+#sale .pm-entry :is(.pm-hint,[role=alert]):empty {display:none}
+@container(max-width:980px) {
+  #sale .pm-history-table :is(th,td) {padding:9px 8px}
+  #sale .pm-history-table :is(th,td):last-child {width:92px}
+  #sale #payEditor {padding:16px}
+  #sale #sCheckout {padding:14px}
+}
+/* Dành chỗ cho lịch sử nhận tiền trên màn hình quầy có chiều cao thấp. */
+@media (max-height:850px) {
+  #sale.paying .s-pad {padding:12px 15px}
+  #sale #sCheckout>h3 {margin:12px 0 9px}
+  #sale .pm-tile {min-height:80px; padding:6px; gap:4px}
+  #sale #payEditor {margin-top:12px; padding:12px 15px}
+  #sale .pm-entry {gap:6px}
+  #sale #pmValue {height:46px}
+  #sale .pm-entry .s-primary {padding:9px}
+  #sale #pmHistory {margin-top:12px}
+  #sale .pm-history-head {padding:10px 14px}
+  #sale .pm-history-table :is(th,td) {padding-block:6px}
+  #sale.paying .pm-line {padding-block:5px}
+  #sale.paying #payLines {margin-top:8px}
+  #sale.paying #pmFinish {margin-top:8px; padding:11px}
+}

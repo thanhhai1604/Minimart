@@ -1,0 +1,82 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const src=fs.readFileSync(__dirname+'/../MiniMart.Web/wwwroot/js/POS/ThanhToanPOS.js','utf8');
+const data=new Map();
+const ctx={document:{getElementById:()=>({hidden:true})},MutationObserver:class{observe(){}},indexedDB:{open(){
+ const req={result:{close(){},transaction(){
+ const tx={objectStore(){return {get(k){return {result:data.get(JSON.stringify(k))}},put(v,k){data.set(JSON.stringify(k),v)}}}};
+ queueMicrotask(()=>tx.oncomplete());return tx;
+ }}};
+ queueMicrotask(()=>req.onsuccess());return req;
+}}};
+ctx.window=ctx;
+const path=require('path'),base=path.resolve(__dirname,'../MiniMart.Web');
+async function test(js,view){
+ const nodes={};
+ function element(){
+  return {click(){this.onclick()},hidden:true,children:[],setAttribute(){},append(...els){this.children.push(...els)},replaceChildren(...els){this.children=els},focus(){},select(){},set id(v){nodes[v]=this}};
+ }
+ for(const match of fs.readFileSync(view,'utf8').matchAll(/id="([^"]+)"/g))nodes[match[1]]=element();
+ nodes.screenNghiepVu=element();nodes.menuCauHinhPOS=element();
+ ctx.document={getElementById:id=>nodes[id]||null,createElement:element};
+ const src=fs.readFileSync(js,'utf8');
+ vm.runInNewContext(src.replace('{checkout,hotkey};','{checkout,hotkey,local};'),ctx);
+ const station={st:'ST',pos:'POS01',nv:'NV'};
+ ctx.fetch=async()=>({ok:true,json:async()=>({...station,success:true})});
+ const ids=['TIENMAT','COD','CHUYENKHOAN','DIEMTHUONG','MOMO'];
+ ctx.POSIndexedDB={layThongTinDongBo:async()=>({MaST:'ST',MaPOS:'POS01',DaDongBoLanDau:true}),layTatCa:async()=>ids.map(MaPTTT=>({MaPTTT,TenPTTT:MaPTTT,TrangThai:1}))};
+ await ctx.POSPayments.local(station,ids);
+ await ctx.POSPayments.checkout({maST:'ST',maPOS:'POS01',maNV:'NV'},{items:[]},243750,()=>true,()=>{},()=>{});
+ assert.equal(nodes.paymentOptions.children.length,5);
+ assert.equal(nodes.paymentOptions.children[4].children[0].textContent,'F6');
+ ctx.POSPayments.hotkey('F6');
+ assert(nodes.payEditor.children[0].children.some(i=>i.children.some(b=>b.disabled&&b.textContent==='Tạo mã QR')));
+ nodes.pmValue.value='243750';
+ nodes.payEditor.children[0].onsubmit({preventDefault(){}});
+ assert(nodes.pmFinish.disabled);
+ ctx.POSPayments.hotkey('F2');
+ assert.equal(nodes.payLines.children.length,4);
+ assert(nodes.pmFinish.disabled);
+ nodes.pmValue.value='243750';
+ nodes.payEditor.children[0].onsubmit({preventDefault(){}});
+ assert.equal(nodes.pmFinish.disabled,false);
+ await ctx.POSPayments.local(station,ids.slice(0,4));
+ await ctx.POSPayments.checkout({maST:'ST',maPOS:'POS01',maNV:'NV'},{items:[]},243750,()=>true,()=>{},()=>{});
+ assert.equal(nodes.paymentOptions.children.length,4);
+ console.log('PASS F6 ON/OFF, no QR, no manual MoMo, cash OK');
+ await ctx.POSPayments.local(station,ids);
+ const order={items:[]};
+ const enter=()=>ctx.POSPayments.checkout({maST:'ST',maPOS:'POS01',maNV:'NV'},order,243750,()=>true,()=>{},()=>{});
+ const put=(f,n)=>{
+  ctx.POSPayments.hotkey(f);
+  nodes.pmValue.value=String(n);
+  nodes.payEditor.children[0].onsubmit({preventDefault(){}});
+ };
+ const rows=()=>nodes.pmHistory.children[1].children[0].children[1].children;
+ const action=i=>rows()[i].children[3].children[0];
+ const totals=()=>nodes.payLines.children.map(x=>x.children[1].textContent);
+ await enter();
+ assert(nodes.pmHistory.hidden);
+ put('F2',50000);put('F2',50000);put('F4',100000);put('F2',50000);
+ assert.equal(rows().length,4);
+ assert.deepEqual(totals(),['150.000 ₫','100.000 ₫','250.000 ₫','0 ₫','6.250 ₫']);
+ assert.equal(nodes.pmFinish.disabled,false);
+ assert.equal(action(2).className,'pm-locked');
+ assert.equal(action(2).onclick,undefined);
+ assert(nodes.payLines.children.every(line=>line.children.length===2 && line.children.every(n=>!n.onclick)));
+ const del=action(1);
+ del.click();del.click();
+ assert.equal(rows().length,3);
+ assert.equal(order.paymentLines.map(([id])=>id).join(','),'TIENMAT,CHUYENKHOAN,TIENMAT');
+ assert.deepEqual(totals(),['100.000 ₫','100.000 ₫','200.000 ₫','43.750 ₫','0 ₫']);
+ assert(nodes.pmFinish.disabled);
+ await enter();
+ assert.equal(rows().length,3);assert.equal(action(1).className,'pm-locked');
+ put('F3',43750);assert.equal(nodes.pmFinish.disabled,false);
+ action(3).click();assert(nodes.pmFinish.disabled);
+ order.paymentLines.push(['MOMO',43750]);await enter();
+ assert.equal(action(3).className,'pm-locked');assert.equal(action(3).onclick,undefined);
+ assert(nodes.pmFinish.disabled);
+ console.log('PASS repeated payments, amount by method, one-row removal, no summary actions, online locked');
+}
+const view=base+'/Views/POSClient/_BanHang.cshtml';
+test(process.argv[2]||base+'/wwwroot/js/POS/ThanhToanPOS.js',process.argv[3]||view).catch(e=>{console.error(e);process.exitCode=1});

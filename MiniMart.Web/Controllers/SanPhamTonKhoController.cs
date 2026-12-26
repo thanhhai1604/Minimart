@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniMart.Web.Data;
 using MiniMart.Web.Helpers;
@@ -15,25 +16,54 @@ namespace MiniMart.Web.Controllers
             _context = context;
         }
 
-        private bool CoQuyen(string maPQ) => PermissionHelper.HasPermission(HttpContext, maPQ);
+        // ==========================================
+        // 1. KIỂM TRA PHÂN QUYỀN
+        // ==========================================
+        private bool CoQuyen(string maPQ)
+        {
+            if (string.IsNullOrWhiteSpace(HttpContext.Session.GetString("MaNV")))
+            {
+                return false;
+            }
+
+            var danhSachQuyen = HttpContext.Session.GetObjectFromJson<List<string>>("UserPermissions");
+
+            return danhSachQuyen != null
+                && danhSachQuyen.Contains("WEB")
+                && danhSachQuyen.Contains(maPQ);
+        }
 
         private IActionResult ChanDirectLink()
         {
             HttpContext.Session.SetString("ShowDirectLinkError", "true");
+
+            if (string.IsNullOrWhiteSpace(HttpContext.Session.GetString("MaNV")))
+            {
+                return RedirectToAction("Login", "Account");
+            }
+
             return RedirectToAction("Profile", "Account");
         }
 
+        // Xác định phạm vi siêu thị của tài khoản
         private string? LayMaSTCuaToi()
         {
             var maST = HttpContext.Session.GetString("MaST");
-            return string.IsNullOrWhiteSpace(maST) || maST.Equals("ALL", StringComparison.OrdinalIgnoreCase)
+
+            if (string.IsNullOrWhiteSpace(maST))
+            {
+                return string.Empty;
+            }
+
+            return maST.Trim().Equals("ALL", StringComparison.OrdinalIgnoreCase)
                 ? null
                 : maST.Trim();
         }
 
         // ==========================================
-        // 1. INDEX: Danh sách sản phẩm tồn kho
+        // 2. INDEX: DANH SÁCH SẢN PHẨM TỒN KHO
         // ==========================================
+        [HttpGet]
         public async Task<IActionResult> Index(string? maST = null, bool khuyenMai = false)
         {
             if (!CoQuyen("WEB_HH_SANPHAMTONKHO"))
@@ -42,17 +72,37 @@ namespace MiniMart.Web.Controllers
             }
 
             var maSTCuaToi = LayMaSTCuaToi();
+
+            if (maSTCuaToi == string.Empty)
+            {
+                return ChanDirectLink();
+            }
+
             var filterMaST = maSTCuaToi ?? (string.IsNullOrWhiteSpace(maST) ? null : maST.Trim());
 
+            // 2.1. Phân quyền giao diện
+            ViewBag.XemSanPhamTonKho = CoQuyen("WEB_HH_SPTK_XEM");
+            ViewBag.DongBoSanPhamTonKho = CoQuyen("WEB_HH_SPTK_DONGBO");
+            ViewBag.CapNhatSanPhamTonKho = CoQuyen("WEB_HH_SPTK_XEM") && CoQuyen("WEB_HH_SPTK_CAPNHAT");
+
+            // 2.2. Thông tin bộ lọc
             ViewBag.GioiHanSieuThi = maSTCuaToi != null;
             ViewBag.SelectedMaST = filterMaST;
             ViewBag.ChiKhuyenMai = khuyenMai;
 
-            ViewBag.DanhSachSieuThi = await _context.SieuThis
-                .AsNoTracking()
+            // 2.3. Danh sách siêu thị theo phạm vi tài khoản
+            var querySieuThi = _context.SieuThis.AsNoTracking().AsQueryable();
+
+            if (maSTCuaToi != null)
+            {
+                querySieuThi = querySieuThi.Where(s => s.MaST == maSTCuaToi);
+            }
+
+            ViewBag.DanhSachSieuThi = await querySieuThi
                 .OrderBy(s => s.TenST)
                 .ToListAsync();
 
+            // 2.4. Danh sách sản phẩm tồn kho
             var query = _context.SanPhamTonKhos
                 .AsNoTracking()
                 .Include(t => t.SieuThiNavigation)
@@ -74,21 +124,36 @@ namespace MiniMart.Web.Controllers
         }
 
         // ==========================================
-        // 2. ĐỒNG BỘ SẢN PHẨM VÀO TỒN KHO
+        // 3. ĐỒNG BỘ SẢN PHẨM VÀO TỒN KHO
         // ==========================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DongBoSanPham(string? maST = null)
         {
-            if (!CoQuyen("WEB_HH_SPTK_DONGBO"))
+            if (!CoQuyen("WEB_HH_SANPHAMTONKHO") || !CoQuyen("WEB_HH_SPTK_DONGBO"))
             {
                 return ChanDirectLink();
             }
 
             var maSTCuaToi = LayMaSTCuaToi();
+
+            if (maSTCuaToi == string.Empty)
+            {
+                return ChanDirectLink();
+            }
+
+            // Không cho phép đồng bộ sang siêu thị ngoài phạm vi
+            if (maSTCuaToi != null && !string.IsNullOrWhiteSpace(maST)
+                && !string.Equals(maST.Trim(), maSTCuaToi, StringComparison.OrdinalIgnoreCase))
+            {
+                return ChanDirectLink();
+            }
+
             var targetMaST = maSTCuaToi ?? (string.IsNullOrWhiteSpace(maST) ? null : maST.Trim());
 
+            // 3.1. Xác định danh sách siêu thị cần đồng bộ
             List<string> danhSachMaST;
+
             if (!string.IsNullOrEmpty(targetMaST))
             {
                 var tonTaiST = await _context.SieuThis
@@ -111,6 +176,7 @@ namespace MiniMart.Web.Controllers
                     .ToListAsync();
             }
 
+            // 3.2. Lấy danh sách sản phẩm
             var danhSachMaSP = await _context.SanPhams
                 .AsNoTracking()
                 .Select(sp => sp.MaSP)
@@ -119,9 +185,10 @@ namespace MiniMart.Web.Controllers
             if (!danhSachMaST.Any() || !danhSachMaSP.Any())
             {
                 TempData["ErrorMessage"] = "Chưa có dữ liệu siêu thị hoặc sản phẩm để đồng bộ.";
-                return RedirectToAction(nameof(Index), new { maST = maSTCuaToi });
+                return RedirectToAction(nameof(Index), new { maST = targetMaST });
             }
 
+            // 3.3. Lấy các sản phẩm đã tồn tại trong kho
             var daTonTaiSet = (await _context.SanPhamTonKhos
                 .AsNoTracking()
                 .Where(t => danhSachMaST.Contains(t.MaST))
@@ -130,7 +197,9 @@ namespace MiniMart.Web.Controllers
                 .Select(x => $"{x.MaST}||{x.MaSP}")
                 .ToHashSet();
 
+            // 3.4. Khởi tạo các sản phẩm chưa có trong kho
             var banGhiMoi = new List<SanPhamTonKho>();
+
             foreach (var stId in danhSachMaST)
             {
                 foreach (var spId in danhSachMaSP)
@@ -151,13 +220,14 @@ namespace MiniMart.Web.Controllers
                 }
             }
 
+            // 3.5. Lưu dữ liệu đồng bộ
             if (banGhiMoi.Count > 0)
             {
                 await _context.SanPhamTonKhos.AddRangeAsync(banGhiMoi);
                 await _context.SaveChangesAsync();
 
-                TempData["SuccessMessage"] = maSTCuaToi != null
-                    ? $"Đã đồng bộ {banGhiMoi.Count} sản phẩm từ danh mục vào tồn kho siêu thị {maSTCuaToi}."
+                TempData["SuccessMessage"] = targetMaST != null
+                    ? $"Đã đồng bộ {banGhiMoi.Count} sản phẩm từ danh mục vào tồn kho siêu thị {targetMaST}."
                     : $"Đã đồng bộ {banGhiMoi.Count} dòng sản phẩm từ danh mục vào tồn kho.";
             }
             else
@@ -165,16 +235,16 @@ namespace MiniMart.Web.Controllers
                 TempData["SuccessMessage"] = "Tất cả sản phẩm đã được đồng bộ đầy đủ lên tồn kho.";
             }
 
-            return RedirectToAction(nameof(Index), new { maST = maSTCuaToi });
+            return RedirectToAction(nameof(Index), new { maST = targetMaST });
         }
 
         // ==========================================
-        // 3. EDIT (GET): Xem chi tiết / Cập nhật tồn kho
+        // 4. EDIT (GET): XEM CHI TIẾT TỒN KHO
         // ==========================================
         [HttpGet]
         public async Task<IActionResult> Edit(string maST, string maSP)
         {
-            if (!CoQuyen("WEB_HH_SPTK_XEM"))
+            if (!CoQuyen("WEB_HH_SANPHAMTONKHO") || !CoQuyen("WEB_HH_SPTK_XEM"))
             {
                 return ChanDirectLink();
             }
@@ -185,7 +255,15 @@ namespace MiniMart.Web.Controllers
             }
 
             var maSTCuaToi = LayMaSTCuaToi();
-            if (maSTCuaToi != null && !string.Equals(maST.Trim(), maSTCuaToi, StringComparison.OrdinalIgnoreCase))
+
+            if (maSTCuaToi == string.Empty)
+            {
+                return ChanDirectLink();
+            }
+
+            // 4.1. Kiểm tra phạm vi siêu thị
+            if (maSTCuaToi != null
+                && !string.Equals(maST.Trim(), maSTCuaToi, StringComparison.OrdinalIgnoreCase))
             {
                 return ChanDirectLink();
             }
@@ -193,6 +271,7 @@ namespace MiniMart.Web.Controllers
             var targetMaST = maSTCuaToi ?? maST.Trim();
             var targetMaSP = maSP.Trim();
 
+            // 4.2. Lấy thông tin sản phẩm tồn kho
             var item = await _context.SanPhamTonKhos
                 .AsNoTracking()
                 .Include(t => t.SieuThiNavigation)
@@ -205,23 +284,37 @@ namespace MiniMart.Web.Controllers
                 return NotFound();
             }
 
+            // 4.3. Phân quyền cập nhật trên giao diện
+            ViewBag.CapNhatSanPhamTonKho = CoQuyen("WEB_HH_SPTK_CAPNHAT");
+            ViewBag.GioiHanSieuThi = maSTCuaToi != null;
+            ViewBag.SelectedMaST = targetMaST;
+
             return View(item);
         }
 
         // ==========================================
-        // 4. EDIT (POST): Cập nhật tồn kho
+        // 5. EDIT (POST): CẬP NHẬT TỒN KHO
         // ==========================================
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string maST, string maSP, SanPhamTonKho model)
         {
-            if (!CoQuyen("WEB_HH_SPTK_CAPNHAT"))
+            if (!CoQuyen("WEB_HH_SANPHAMTONKHO")
+                || !CoQuyen("WEB_HH_SPTK_XEM")
+                || !CoQuyen("WEB_HH_SPTK_CAPNHAT"))
             {
                 return ChanDirectLink();
             }
 
             var maSTCuaToi = LayMaSTCuaToi();
-            var targetMaST = maSTCuaToi ?? (string.IsNullOrWhiteSpace(model.MaST) ? maST?.Trim() : model.MaST.Trim());
+
+            if (maSTCuaToi == string.Empty)
+            {
+                return ChanDirectLink();
+            }
+
+            // 5.1. Kiểm tra mã siêu thị và mã sản phẩm
+            var targetMaST = string.IsNullOrWhiteSpace(model.MaST) ? maST?.Trim() : model.MaST.Trim();
             var targetMaSP = string.IsNullOrWhiteSpace(model.MaSP) ? maSP?.Trim() : model.MaSP.Trim();
 
             if (string.IsNullOrWhiteSpace(targetMaST) || string.IsNullOrWhiteSpace(targetMaSP))
@@ -229,11 +322,29 @@ namespace MiniMart.Web.Controllers
                 return NotFound();
             }
 
-            if (maSTCuaToi != null && !string.Equals(targetMaST, maSTCuaToi, StringComparison.OrdinalIgnoreCase))
+            // 5.2. Kiểm tra tính nhất quán giữa route và model
+            if (!string.IsNullOrWhiteSpace(maST)
+                && !string.Equals(maST.Trim(), targetMaST, StringComparison.Ordinal))
             {
                 return ChanDirectLink();
             }
 
+            if (!string.IsNullOrWhiteSpace(maSP)
+                && !string.Equals(maSP.Trim(), targetMaSP, StringComparison.Ordinal))
+            {
+                return ChanDirectLink();
+            }
+
+            // 5.3. Kiểm tra phạm vi siêu thị
+            if (maSTCuaToi != null
+                && !string.Equals(targetMaST, maSTCuaToi, StringComparison.OrdinalIgnoreCase))
+            {
+                return ChanDirectLink();
+            }
+
+            targetMaST = maSTCuaToi ?? targetMaST;
+
+            // 5.4. Lấy bản ghi hiện tại
             var existing = await _context.SanPhamTonKhos
                 .Include(t => t.SieuThiNavigation)
                 .Include(t => t.SanPhamNavigation)
@@ -245,41 +356,57 @@ namespace MiniMart.Web.Controllers
                 return NotFound();
             }
 
+            // 5.5. Kiểm tra dữ liệu nhập
             if (model.GiaNhap < 0)
             {
                 ModelState.AddModelError(nameof(SanPhamTonKho.GiaNhap), "Giá nhập không được nhỏ hơn 0.");
             }
+
             if (model.GiaGoc < 0)
             {
                 ModelState.AddModelError(nameof(SanPhamTonKho.GiaGoc), "Giá gốc không được nhỏ hơn 0.");
             }
+
             if (model.GiaBan < 0)
             {
                 ModelState.AddModelError(nameof(SanPhamTonKho.GiaBan), "Giá bán không được nhỏ hơn 0.");
             }
+
             if (model.SoLuongTon < 0)
             {
                 ModelState.AddModelError(nameof(SanPhamTonKho.SoLuongTon), "Số lượng tồn không được nhỏ hơn 0.");
             }
 
+            // 5.6. Trả lại giao diện nếu dữ liệu không hợp lệ
             if (!ModelState.IsValid)
             {
+                model.MaST = existing.MaST;
+                model.MaSP = existing.MaSP;
                 model.SieuThiNavigation = existing.SieuThiNavigation;
                 model.SanPhamNavigation = existing.SanPhamNavigation;
+
+                ViewBag.CapNhatSanPhamTonKho = true;
+                ViewBag.GioiHanSieuThi = maSTCuaToi != null;
+                ViewBag.SelectedMaST = targetMaST;
+
                 return View(model);
             }
 
+            // 5.7. Cập nhật các trường được phép chỉnh sửa
             existing.GiaNhap = Math.Round(model.GiaNhap, 2, MidpointRounding.AwayFromZero);
             existing.GiaGoc = Math.Round(model.GiaGoc, 2, MidpointRounding.AwayFromZero);
             existing.GiaBan = Math.Round(model.GiaBan, 2, MidpointRounding.AwayFromZero);
             existing.SoLuongTon = model.SoLuongTon;
             existing.TrangThaiKinhDoanh = model.TrangThaiKinhDoanh == 1 ? 1 : 0;
 
+            // 5.8. Lưu dữ liệu
             try
             {
                 await _context.SaveChangesAsync();
+
                 TempData["SuccessMessage"] = "Cập nhật tồn kho thành công!";
-                return RedirectToAction(nameof(Index), new { maST = maSTCuaToi });
+
+                return RedirectToAction(nameof(Index), new { maST = targetMaST });
             }
             catch (DbUpdateConcurrencyException)
             {
@@ -287,59 +414,9 @@ namespace MiniMart.Web.Controllers
                 {
                     return NotFound();
                 }
+
                 throw;
             }
-        }
-
-        // ==========================================
-        // 5. DELETE (POST): Xóa sản phẩm tồn kho
-        // ==========================================
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Delete(string maST, string maSP)
-        {
-            if (!CoQuyen("WEB_HH_SPTK_XOA"))
-            {
-                return ChanDirectLink();
-            }
-
-            if (string.IsNullOrWhiteSpace(maST) || string.IsNullOrWhiteSpace(maSP))
-            {
-                return NotFound();
-            }
-
-            var maSTCuaToi = LayMaSTCuaToi();
-            if (maSTCuaToi != null && !string.Equals(maST.Trim(), maSTCuaToi, StringComparison.OrdinalIgnoreCase))
-            {
-                return ChanDirectLink();
-            }
-
-            var targetMaST = maSTCuaToi ?? maST.Trim();
-            var targetMaSP = maSP.Trim();
-
-            var item = await _context.SanPhamTonKhos
-                .Include(t => t.SanPhamNavigation)
-                .FirstOrDefaultAsync(t => t.MaST == targetMaST && t.MaSP == targetMaSP);
-
-            if (item == null)
-            {
-                return NotFound();
-            }
-
-            try
-            {
-                _context.SanPhamTonKhos.Remove(item);
-                await _context.SaveChangesAsync();
-                TempData["SuccessMessage"] = "Xóa sản phẩm tồn kho thành công!";
-            }
-            catch (DbUpdateException)
-            {
-                var tenSP = item.SanPhamNavigation?.TenSP?.Trim() ?? targetMaSP;
-                TempData["ForeignKeyDeleteError"] =
-                    $"Không thể xóa sản phẩm tồn kho \"{tenSP}\" ({targetMaSP} - {targetMaST}) vì còn các thông tin liên quan như chi tiết phiếu nhập...";
-            }
-
-            return RedirectToAction(nameof(Index), new { maST = maSTCuaToi });
         }
     }
 }

@@ -1,0 +1,1158 @@
+/* ==========================================
+   1. KHAI BÁO BIẾN GIAO DIỆN
+   ========================================== */
+:root {
+    --pos-primary: #198754;
+    --pos-primary-hover: #157347;
+    --pos-primary-light: #e8f5ee;
+    --pos-white: #ffffff;
+    --pos-background: #f4f6f9;
+    --pos-text: #212529;
+    --pos-text-secondary: #6c757d;
+    --pos-border: #dee2e6;
+    --pos-danger: #dc3545;
+    --pos-warning: #ffc107;
+    --pos-sidebar-width: 260px;
+    --pos-sidebar-collapsed-width: 64px;
+    --pos-header-height: 64px;
+    --pos-transition: 0.2s ease;
+    --pos-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+/* ==========================================
+   2. CẤU HÌNH GIAO DIỆN CHUNG
+   ========================================== */
+* {
+    box-sizing: border-box;
+}
+html,
+body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+}
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    color: var(--pos-text);
+    background-color: var(--pos-background);
+}
+button,
+input,
+select,
+textarea {
+    font-family: inherit;
+}
+button {
+    cursor: pointer;
+}
+    button:disabled {
+        cursor: not-allowed;
+    }
+[hidden] {
+    display: none !important;
+}
+/* ==========================================
+   3. MAIN LAYOUT
+   ========================================== */
+.pos-app {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+}
+.pos-workspace {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+}
+/* ==========================================
+   4. HEADER
+   ========================================== */
+.pos-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    width: 100%;
+    height: var(--pos-header-height);
+    padding: 0 16px;
+    gap: 16px;
+    background-color: var(--pos-white);
+    border-bottom: 1px solid var(--pos-border);
+    box-shadow: var(--pos-shadow);
+    z-index: 1030;
+}
+.pos-header-left,
+.pos-header-center,
+.pos-header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+.pos-header-left,
+.pos-header-right {
+    flex-shrink: 0;
+}
+.pos-header-center {
+    flex: 1;
+    justify-content: center;
+}
+.pos-header-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--pos-primary);
+    font-size: 20px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+    .pos-header-brand img {
+        width: 36px;
+        height: 36px;
+        object-fit: contain;
+    }
+.pos-sidebar-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--pos-primary);
+    font-size: 24px;
+    transition: background-color var(--pos-transition);
+}
+    .pos-sidebar-toggle:hover {
+        background-color: var(--pos-primary-light);
+    }
+/* ==========================================
+   5. THÔNG TIN SIÊU THỊ VÀ POS
+   ========================================== */
+.pos-device-info {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-width: 0;
+}
+.pos-device-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+    .pos-device-item i {
+        color: var(--pos-primary);
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+.pos-device-label {
+    color: var(--pos-text-secondary);
+    white-space: nowrap;
+}
+.pos-device-value {
+    overflow: hidden;
+    color: var(--pos-text);
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.pos-header-divider {
+    width: 1px;
+    height: 28px;
+    flex-shrink: 0;
+    background-color: var(--pos-border);
+}
+/* ==========================================
+   6. TRẠNG THÁI KẾT NỐI
+   ========================================== */
+.pos-connection {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+.pos-connection-dot {
+    width: 9px;
+    height: 9px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: currentColor;
+}
+.pos-connection.is-online {
+    color: var(--pos-primary);
+    background-color: var(--pos-primary-light);
+}
+.pos-connection.is-offline {
+    color: var(--pos-danger);
+    background-color: #fce8eb;
+}
+.pos-connection.is-checking {
+    color: var(--pos-text-secondary);
+    background-color: #f0f1f3;
+}
+    .pos-connection.is-checking .pos-connection-dot {
+        animation: pos-pulse 1s infinite;
+    }
+@keyframes pos-pulse {
+    0%, 100% {
+        opacity: 1;
+    }
+    50% {
+        opacity: 0.35;
+    }
+}
+/* ==========================================
+   7. THÔNG TIN NHÂN VIÊN
+   ========================================== */
+.pos-account {
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+.pos-account-button {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 8px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--pos-text);
+    transition: background-color var(--pos-transition);
+}
+    .pos-account-button:hover {
+        background-color: var(--pos-primary-light);
+    }
+.pos-account-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--pos-primary-light);
+    color: var(--pos-primary);
+    font-size: 20px;
+}
+.pos-account-info {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    line-height: 1.4;
+}
+.pos-account-name {
+    max-width: 180px;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.pos-account-role {
+    max-width: 180px;
+    overflow: hidden;
+    color: var(--pos-text-secondary);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+.pos-account-dropdown {
+    position: absolute;
+    top: calc(100% + 10px);
+    right: 0;
+    width: 240px;
+    padding: 8px;
+    border: 1px solid var(--pos-border);
+    border-radius: 8px;
+    background-color: var(--pos-white);
+    box-shadow: var(--pos-shadow);
+    z-index: 1040;
+}
+.pos-account-dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 5px;
+    background-color: transparent;
+    color: var(--pos-text);
+    text-align: left;
+}
+    .pos-account-dropdown-item:hover {
+        background-color: var(--pos-primary-light);
+        color: var(--pos-primary);
+    }
+    .pos-account-dropdown-item.is-logout {
+        color: var(--pos-danger);
+    }
+        .pos-account-dropdown-item.is-logout:hover {
+            background-color: #fce8eb;
+        }
+/* ==========================================
+   8. SIDEBAR
+   ========================================== */
+.pos-sidebar {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    width: var(--pos-sidebar-width);
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--pos-white);
+    border-right: 1px solid var(--pos-border);
+    transition: width var(--pos-transition);
+}
+.pos-sidebar-navigation {
+    flex: 1;
+    min-height: 0;
+    padding: 12px 8px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+.pos-sidebar-menu {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.pos-menu-item {
+    width: 100%;
+}
+.pos-menu-link {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: none;
+    border-radius: 6px;
+    background-color: transparent;
+    color: var(--pos-text);
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color var(--pos-transition), color var(--pos-transition);
+}
+    .pos-menu-link:hover {
+        background-color: var(--pos-primary-light);
+        color: var(--pos-primary);
+    }
+    .pos-menu-link.is-active {
+        background-color: var(--pos-primary);
+        color: var(--pos-white);
+        font-weight: 600;
+    }
+    .pos-menu-link:disabled,
+    .pos-menu-link.is-disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+.pos-menu-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    font-size: 20px;
+}
+.pos-menu-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pos-menu-arrow {
+    flex-shrink: 0;
+    font-size: 12px;
+    transition: transform var(--pos-transition);
+}
+.pos-menu-link.is-expanded .pos-menu-arrow {
+    transform: rotate(180deg);
+}
+/* ==========================================
+   9. SIDEBAR SUBMENU
+   ========================================== */
+.pos-submenu {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 4px 0;
+    padding: 0 0 0 24px;
+    list-style: none;
+}
+    .pos-submenu .pos-menu-link {
+        min-height: 38px;
+        padding: 8px 12px;
+        font-size: 13px;
+    }
+    .pos-submenu .pos-menu-icon {
+        font-size: 16px;
+    }
+/* ==========================================
+   10. SIDEBAR FOOTER
+   ========================================== */
+.pos-sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    gap: 6px;
+    min-height: 90px;
+    padding: 12px 8px;
+    overflow: hidden;
+    border-top: 1px solid var(--pos-border);
+    background-color: var(--pos-white);
+}
+.pos-footer-logo {
+    display: block;
+    width: 150px;
+    max-height: 48px;
+    object-fit: contain;
+}
+.pos-footer-name {
+    color: var(--pos-primary);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+.pos-footer-version {
+    color: var(--pos-text-secondary);
+    font-size: 11px;
+    white-space: nowrap;
+}
+/* ==========================================
+   11. SIDEBAR THU GỌN
+   ========================================== */
+.pos-app.is-sidebar-collapsed .pos-sidebar {
+    width: var(--pos-sidebar-collapsed-width);
+}
+.pos-app.is-sidebar-collapsed .pos-sidebar-navigation {
+    padding: 12px 6px;
+}
+.pos-app.is-sidebar-collapsed .pos-menu-link {
+    justify-content: center;
+    gap: 0;
+    padding: 10px 0;
+}
+.pos-app.is-sidebar-collapsed .pos-menu-text,
+.pos-app.is-sidebar-collapsed .pos-menu-arrow,
+.pos-app.is-sidebar-collapsed .pos-submenu,
+.pos-app.is-sidebar-collapsed .pos-footer-name {
+    display: none;
+}
+.pos-app.is-sidebar-collapsed .pos-footer-logo {
+    width: 42px;
+    height: 42px;
+}
+.pos-app.is-sidebar-collapsed .pos-footer-version {
+    font-size: 10px;
+}
+/* ==========================================
+   12. MAIN CONTENT
+   ========================================== */
+.pos-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+    background-color: var(--pos-background);
+}
+.pos-content-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    gap: 16px;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--pos-border);
+    background-color: var(--pos-white);
+}
+.pos-content-title {
+    margin: 0;
+    color: var(--pos-primary);
+    font-size: 22px;
+    font-weight: 700;
+}
+.pos-content-description {
+    margin: 4px 0 0;
+    color: var(--pos-text-secondary);
+    font-size: 13px;
+}
+.pos-content-body {
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 20px;
+    overflow: auto;
+}
+.pos-content-panel {
+    padding: 20px;
+    border: 1px solid var(--pos-border);
+    border-radius: 8px;
+    background-color: var(--pos-white);
+    box-shadow: var(--pos-shadow);
+}
+/* ==========================================
+   13. MÀN HÌNH CHÀO MỪNG
+   ========================================== */
+.pos-welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 30px;
+    text-align: center;
+}
+.pos-welcome-logo {
+    width: 220px;
+    max-width: 80%;
+    max-height: 140px;
+    margin-bottom: 24px;
+    object-fit: contain;
+}
+.pos-welcome-title {
+    margin: 0 0 10px;
+    color: var(--pos-primary);
+    font-size: 26px;
+    font-weight: 700;
+}
+.pos-welcome-description {
+    margin: 0;
+    color: var(--pos-text-secondary);
+    font-size: 15px;
+}
+/* ==========================================
+   14. MÀN HÌNH THÔNG BÁO NGHIỆP VỤ
+   ========================================== */
+.pos-message-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 24px;
+}
+.pos-message-card {
+    width: 100%;
+    max-width: 520px;
+    padding: 32px;
+    border: 1px solid var(--pos-border);
+    border-radius: 12px;
+    background-color: var(--pos-white);
+    box-shadow: var(--pos-shadow);
+    text-align: center;
+}
+.pos-message-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 80px;
+    height: 80px;
+    margin: 0 auto 20px;
+    border-radius: 50%;
+    font-size: 40px;
+}
+    .pos-message-icon.is-danger {
+        background-color: #fce8eb;
+        color: var(--pos-danger);
+    }
+    .pos-message-icon.is-warning {
+        background-color: #fff3cd;
+        color: #997404;
+    }
+    .pos-message-icon.is-success {
+        background-color: var(--pos-primary-light);
+        color: var(--pos-primary);
+    }
+.pos-message-title {
+    margin: 0 0 12px;
+    font-size: 22px;
+    font-weight: 700;
+}
+.pos-message-description {
+    margin: 0 0 24px;
+    color: var(--pos-text-secondary);
+    font-size: 15px;
+    line-height: 1.6;
+}
+.pos-message-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+}
+/* ==========================================
+   15. LOADING OVERLAY
+   ========================================== */
+.pos-loading-overlay {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(3px);
+    z-index: 2000;
+}
+.pos-loading-content {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+    width: 280px;
+    max-width: calc(100% - 32px);
+    padding: 24px 20px;
+    border: 1px solid var(--pos-border);
+    border-radius: 14px;
+    background-color: var(--pos-white);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+    text-align: center;
+}
+.pos-loading-logo {
+    display: block;
+    width: 180px;
+    max-width: 100%;
+    height: 65px;
+    object-fit: contain;
+}
+.pos-loading-spinner {
+    width: 34px;
+    height: 34px;
+    border: 3px solid var(--pos-primary-light);
+    border-top-color: var(--pos-primary);
+    border-radius: 50%;
+    animation: pos-spin 0.8s linear infinite;
+}
+.pos-loading-text {
+    color: var(--pos-primary);
+    font-size: 15px;
+    font-weight: 600;
+}
+@keyframes pos-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+/* ==========================================
+   16. NÚT BẤM DÙNG CHUNG
+   ========================================== */
+.pos-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 18px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: background-color var(--pos-transition);
+}
+.pos-button-primary {
+    border-color: var(--pos-primary);
+    background-color: var(--pos-primary);
+    color: var(--pos-white);
+}
+    .pos-button-primary:hover {
+        border-color: var(--pos-primary-hover);
+        background-color: var(--pos-primary-hover);
+        color: var(--pos-white);
+    }
+.pos-button-secondary {
+    border-color: var(--pos-border);
+    background-color: var(--pos-white);
+    color: var(--pos-text-secondary);
+}
+    .pos-button-secondary:hover {
+        background-color: #e9ecef;
+        color: var(--pos-text);
+    }
+.pos-button-danger {
+    border-color: var(--pos-danger);
+    background-color: var(--pos-danger);
+    color: var(--pos-white);
+}
+    .pos-button-danger:hover {
+        border-color: #bb2d3b;
+        background-color: #bb2d3b;
+        color: var(--pos-white);
+    }
+.pos-button:disabled {
+    opacity: 0.6;
+}
+/* ==========================================
+   17. THANH CUỘN
+   ========================================== */
+.pos-sidebar-navigation::-webkit-scrollbar,
+.pos-content-body::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.pos-sidebar-navigation::-webkit-scrollbar-track,
+.pos-content-body::-webkit-scrollbar-track {
+    background-color: transparent;
+}
+.pos-sidebar-navigation::-webkit-scrollbar-thumb,
+.pos-content-body::-webkit-scrollbar-thumb {
+    border-radius: 6px;
+    background-color: #ced4da;
+}
+    .pos-sidebar-navigation::-webkit-scrollbar-thumb:hover,
+    .pos-content-body::-webkit-scrollbar-thumb:hover {
+        background-color: #adb5bd;
+    }
+/* ==========================================
+   18. HỖ TRỢ ĐIỀU HƯỚNG BẰNG BÀN PHÍM
+   ========================================== */
+.pos-button:focus-visible,
+.pos-menu-link:focus-visible,
+.pos-sidebar-toggle:focus-visible,
+.pos-account-button:focus-visible,
+.pos-account-dropdown-item:focus-visible {
+    outline: 2px solid var(--pos-primary);
+    outline-offset: 2px;
+}
+.pos-menu-link.is-active:focus-visible {
+    outline-offset: -4px;
+    outline-color: var(--pos-white);
+}
+/* ==========================================
+   19. RESPONSIVE
+   ========================================== */
+@media (max-width: 1200px) {
+    .pos-header {
+        gap: 10px;
+        padding: 0 12px;
+    }
+    .pos-header-left,
+    .pos-header-center,
+    .pos-header-right {
+        gap: 10px;
+    }
+    .pos-device-info {
+        gap: 10px;
+    }
+    .pos-device-label {
+        display: none;
+    }
+    .pos-account-name {
+        max-width: 140px;
+    }
+}
+@media (max-width: 992px) {
+    :root {
+        --pos-sidebar-width: 240px;
+    }
+    .pos-header-brand {
+        font-size: 17px;
+    }
+        .pos-header-brand img {
+            width: 30px;
+            height: 30px;
+        }
+    .pos-account-role {
+        display: none;
+    }
+    .pos-content-body {
+        padding: 12px;
+    }
+    .pos-content-header {
+        padding: 12px 16px;
+    }
+}
+@media (max-width: 768px) {
+    .pos-header-brand span,
+    .pos-account-info {
+        display: none;
+    }
+    .pos-header {
+        gap: 8px;
+        padding: 0 8px;
+    }
+    .pos-header-divider {
+        display: none;
+    }
+    .pos-device-info {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+    }
+    .pos-device-value {
+        max-width: 140px;
+        font-size: 12px;
+    }
+    .pos-device-item i {
+        font-size: 14px;
+    }
+    .pos-connection {
+        padding: 5px 8px;
+        font-size: 11px;
+    }
+    .pos-content-title {
+        font-size: 18px;
+    }
+    .pos-message-card {
+        padding: 20px;
+    }
+}
+@media (prefers-reduced-motion: reduce) {
+    .pos-sidebar,
+    .pos-menu-link,
+    .pos-menu-arrow,
+    .pos-button {
+        transition: none;
+    }
+    .pos-connection.is-checking .pos-connection-dot {
+        animation: none;
+    }
+}
+
+/* POS Online • Mở ca và màn hình chào */
+#menuMoCa {
+    background: var(--pos-primary-light);
+    color: #116640;
+    font-weight: 700;
+    border: 1px solid #bee5ce;
+    border-radius: 9px;
+}
+#menuMoCa:hover:enabled, #menuMoCa.is-active {
+    background: #d1efdf;
+    color: #095334;
+}
+.pos-welcome { padding: clamp(12px, 2vw, 30px); gap: 12px; }
+.pos-welcome-logo { width: clamp(120px, 21vh, 210px); }
+.pos-welcome-shift-card {
+    width: min(100%, 660px);
+    padding: 22px;
+    border-radius: 16px;
+    background: white;
+    border: 1px solid var(--pos-border);
+    box-shadow: var(--pos-shadow);
+    text-align: left;
+}
+.pos-welcome-shift-header, .pos-welcome-actions,
+.pos-welcome-shift-status, .pos-shift-toolbar, .pos-shift-toolbar-actions,
+.pos-shift-panel-header, .pos-shift-filter-actions, .pos-shift-pagination,
+.pos-pagination-buttons, .pos-pagination-size, .pos-shift-scope,
+.pos-shift-table-footer, .pos-shift-scope-item {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.pos-welcome-shift-icon, .pos-table-action {
+    display: inline-grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 10px;
+    color: var(--pos-primary-hover);
+    background: var(--pos-primary-light);
+    border: 0;
+}
+.pos-welcome-shift-title, .pos-shift-panel-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+}
+.pos-welcome-shift-description, .pos-section-description,
+.pos-welcome-shift-label, .pos-pagination-summary, .pos-modal-note,
+.pos-welcome-financial-label, .pos-financial-card-label {
+    margin: 0;
+    color: #556373;
+    font-size: 14px;
+}
+.pos-welcome-status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+.pos-welcome-shift-status { margin-left: auto; }
+.pos-welcome-shift-details, .pos-welcome-shift-financial { margin-top: 16px; }
+.pos-welcome-shift-row, .pos-financial-detail-row, .pos-modal-money-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid #edf0f3;
+    overflow-wrap: anywhere;
+}
+.pos-welcome-shift-value, .pos-financial-detail-row > :last-child {
+    text-align: right;
+    font-weight: 600;
+}
+.pos-welcome-actions { justify-content: center; }
+.pos-welcome-action-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    min-width: 190px;
+    padding: 13px 24px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--pos-primary);
+    color: white;
+    font-weight: 700;
+}
+.pos-welcome-action-button:hover:enabled { background: var(--pos-primary-hover); }
+
+/* Danh sách, phạm vi và bộ lọc */
+.pos-shift-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    min-width: 0;
+    font-variant-numeric: tabular-nums;
+}
+.pos-shift-panel, .pos-shift-scope {
+    min-width: 0;
+    background: white;
+    border: 1px solid var(--pos-border);
+    border-radius: 12px;
+    padding: 16px;
+}
+.pos-shift-scope { gap: 12px 26px; background: #f0faf4; color: #15553a; }
+.pos-shift-toolbar, .pos-shift-panel-header-between,
+.pos-shift-pagination, .pos-shift-table-footer { justify-content: space-between; }
+.pos-section-title { font-size: 23px; font-weight: 700; margin: 0 0 4px; }
+.pos-shift-panel-header { margin-bottom: 14px; }
+.pos-shift-result-count, .pos-pagination-current { font-weight: 600; white-space: nowrap; }
+.pos-shift-filter-grid, .pos-shift-detail-grid, .pos-shift-financial-grid,
+.pos-shift-financial-summary, .pos-welcome-shift-financial {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+    gap: 14px;
+}
+.pos-filter-field, .pos-shift-detail-item, .pos-financial-card,
+.pos-welcome-financial-item {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.pos-field-label, .pos-filter-field label, .pos-shift-detail-item > :first-child {
+    color: #526173;
+    font-size: 14px;
+    font-weight: 600;
+}
+.pos-shift-filter-actions { justify-content: flex-end; margin-top: 14px; }
+.pos-shift-filter :is(input,select), .pos-shift-modal .form-control { min-height: 42px; }
+.pos-shift-loading { padding: 32px; text-align: center; }
+.pos-shift-alert { padding: 12px; border-radius: 8px; white-space: pre-line; }
+.pos-shift-alert:not(.alert) { background: #fff3cd; color: #71510a; }
+
+/* Bảng ca và lịch sử cấp tiền */
+.pos-shift-table-wrapper {
+    overflow: auto;
+    max-height: 58vh;
+    border: 1px solid var(--pos-border);
+    border-radius: 9px;
+}
+.pos-shift-table-wrapper table {
+    width: 100%;
+    border-spacing: 0;
+    border-collapse: separate;
+    font-size: 14px;
+    margin: 0;
+}
+.pos-shift-table-wrapper :is(th,td) {
+    vertical-align: middle;
+    white-space: nowrap;
+    padding: 12px;
+    border-bottom: 1px solid #e8edf1;
+}
+.pos-shift-table-wrapper thead th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: #eef3f7;
+    color: #334559;
+}
+.pos-shift-table-wrapper tr:hover td { background: #f3faf6; }
+.pos-shift-table-wrapper td.pos-table-note {
+    white-space: normal;
+    min-width: 170px;
+    max-width: 290px;
+    overflow-wrap: anywhere;
+}
+.pos-shift-table-wrapper tbody tr[data-generated] td:last-child {
+    position: sticky;
+    right: 0;
+    background: white;
+    box-shadow: -3px 0 6px #182d4210;
+}
+.pos-shift-table-wrapper thead th:last-child { right: 0; z-index: 3; }
+.pos-shift-code { font-weight: 600; color: #244860; }
+.pos-shift-status, .pos-cash-status, .pos-welcome-shift-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    color: #11653d;
+    background: var(--pos-primary-light);
+}
+.pos-shift-status.is-closed, .is-no-shift .pos-welcome-shift-status {
+    color: #46566b;
+    background: #edf1f5;
+}
+.pos-cash-status.is-cancelled, .pos-table-action.is-cancel {
+    background: #fdebed;
+    color: #ad2332;
+}
+.pos-cash-history-row.is-cancelled td { color: #667284; }
+.pos-table-action:hover:enabled { box-shadow: inset 0 0 0 2px currentColor; }
+.pos-table-action:disabled, .pos-welcome-action-button:disabled {
+    cursor: not-allowed;
+    opacity: .48;
+}
+.pos-shift-pagination, .pos-shift-table-footer { padding-top: 14px; }
+.pos-pagination-size select { width: auto; }
+.pos-pagination-buttons { gap: 6px; }
+
+/* Tài chính và xác nhận giao dịch */
+.pos-financial-card, .pos-welcome-financial-item {
+    padding: 14px;
+    background: #f5f7fa;
+    border-radius: 10px;
+}
+.pos-financial-card-value, .pos-welcome-financial-value {
+    font-size: 18px;
+    font-weight: 700;
+}
+.pos-financial-card.is-primary, .pos-financial-card.is-total,
+.pos-welcome-financial-item:last-child, .pos-direct-authorization,
+.pos-modal-money-summary.is-positive {
+    background: var(--pos-primary-light);
+    color: #11653d;
+}
+.pos-financial-card.is-danger, .pos-modal-money-summary.is-negative {
+    background: #fff0f1;
+    color: #ac2838;
+}
+.pos-financial-detail-list { min-width: 0; }
+.pos-modal-fieldset {
+    padding: 14px;
+    border-radius: 10px;
+    border: 1px solid var(--pos-border);
+    margin: 12px 0;
+}
+.pos-modal-legend {
+    float: none;
+    width: auto;
+    font-size: 16px;
+    padding: 0 6px;
+    font-weight: 700;
+}
+.pos-readonly-input { background: #f3f6f8; }
+.pos-money-input { font-size: 20px; text-align: right; font-weight: 700; }
+.pos-modal-money-summary, .pos-direct-authorization {
+    padding: 12px;
+    margin-top: 10px;
+    border-radius: 8px;
+}
+.pos-modal-money-summary strong { text-align: right; }
+.pos-password-toggle { min-width: 44px; }
+.pos-shift-screen button:focus-visible, .pos-welcome-action-button:focus-visible {
+    outline: 3px solid #168450;
+    outline-offset: 3px;
+}
+@media (max-width: 780px) {
+    .pos-shift-panel, .pos-welcome-shift-card { padding: 12px; }
+    .pos-shift-toolbar-actions, .pos-shift-filter-actions { width: 100%; }
+    .pos-shift-toolbar-actions > button, .pos-shift-filter-actions > button { flex: 1; }
+    .pos-shift-pagination { justify-content: center; }
+    .pos-welcome-shift-row, .pos-modal-money-summary { flex-wrap: wrap; }
+}
+
+/* Cùng màu với trạng thái Ngoại Tuyến */
+#menuMoCa, #menuDongCa, #menuMoCa .pos-menu-text, #menuDongCa .pos-menu-text { text-transform: none; }
+#menuDongCa {
+    color: var(--pos-danger);
+    background-color: #fce8eb;
+    border: 1px solid #f6cbd2;
+    border-radius: 9px;
+    font-weight: 700;
+}
+#menuDongCa:hover:enabled { background-color: #fad8df; color: #a51d32; }
+#menuDongCa:disabled { opacity: .55; cursor: not-allowed; }
+
+#modalMoCa .alert.pos-modal-note {
+    background-color: #fce8eb;
+    border-color: #f6cbd2;
+    color: var(--pos-danger);
+}
+
+/* Chỉ phân cách các nhóm hiện có theo quyền của phiên POS. */
+#posSidebarMenu .pos-empty { display: none; }
+#posSidebarMenu .pos-group-start::before {
+    content: "";
+    display: block;
+    height: 1px;
+    background-color: #ced6de;
+    margin: 7px 4px 12px;
+}
+#menuDoanhThu {
+    background-color: #ffb454;
+    color: #502600;
+    font-weight: 700;
+    border-radius: 9px;
+    border: 1px solid #ed9d38;
+}
+#menuDoanhThu:hover:enabled, #menuDoanhThu.is-active {
+    background-color: #ffa331;
+    color: #412000;
+}
+#menuDongCa:disabled {
+    opacity: 1;
+    color: #9e4051;
+    background-color: #fce8eb;
+    cursor: not-allowed;
+}
+
+#modalDongCa .modal-dialog { max-width: min(620px, calc(100% - 24px)); margin-inline: auto; }
+#modalDongCa .dc-card { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#modalDongCa .dc-card > div + div { margin-top: 8px; }
+#modalDongCa .dc-row { display: flex; justify-content: space-between; gap: 12px; }
+#modalDongCa .dc-row strong { text-align: right; }
+#modalDongCa .dc-split { border-left: 3px solid var(--pos-primary); font-size: 13px; }
+#modalDongCa .dc-split .dc-row { padding: 5px; }
+#modalDongCa .dc-split .dc-row + .dc-row { border-top: 1px dashed #dee2e6; }
+#modalDongCa .dc-amber { color: #795600; }
+#modalDongCa svg { vertical-align: -0.2em; }

@@ -1,0 +1,777 @@
+@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@model MiniMart.Web.Models.HoaDon
+@using MiniMart.Web.Models
+@using System.Globalization
+
+@{
+    Layout = null;
+
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");
+    var dsChiTietHoaDon = ViewBag.DanhSachChiTietHoaDon as IEnumerable<ChiTietHoaDon> ?? Enumerable.Empty<ChiTietHoaDon>();
+    var dsSanPham = ViewBag.DanhSachSanPham as IDictionary<string, string> ?? new Dictionary<string, string>();
+    var dsChiTietThanhToan = ViewBag.DanhSachChiTietThanhToan as IEnumerable<ChiTietThanhToan> ?? Enumerable.Empty<ChiTietThanhToan>();
+    var dsSoLuongTra = ViewBag.DanhSachSoLuongTra as IDictionary<string, int> ?? new Dictionary<string, int>();
+    var dsChiTietThue = ViewBag.ChiTietThue as IDictionary<decimal, decimal> ?? new Dictionary<decimal, decimal>();
+
+    decimal tongTienHoanTra = ViewBag.TongTienHoanTra as decimal? ?? 0m;
+    decimal giaTriDonHang = ViewBag.GiaTriDonHang as decimal? ?? ((Model.TongTienThanhToan ?? 0m) - (Model.TienThua ?? 0m) - tongTienHoanTra);
+
+    var caBanHang = Model.CaBanHangNavigation;
+    var sieuThi = caBanHang?.SieuThi;
+
+    string tenST = sieuThi?.TenST ?? "---";
+    string tenNV = caBanHang?.NhanVien?.HoTen ?? "---";
+    bool laKhachVangLai = Model.MaKH == "KHVLMINIMART";
+    string tenKH = laKhachVangLai ? string.Empty : (Model.KhachHangNavigation?.TenKH ?? "Khách lẻ");
+    string tenPOS = ViewBag.TenPOS as string ?? caBanHang?.MaPOS ?? "---";
+
+    string trangThai = Model.TrangThai switch
+    {
+        0 => "Chưa thanh toán",
+        1 => "Hoàn thành",
+        2 => "Đã trả một phần",
+        3 => "Đã trả toàn bộ",
+        4 => "Đã hủy",
+        _ => "Chưa xác định"
+    };
+
+    string HienThiTien(decimal? soTien)
+    {
+        return (soTien ?? 0m).ToString("#,0.##", viVN);
+    }
+
+    string HienThiGio(DateTime? thoiGian)
+    {
+        return thoiGian?.ToString("dd/MM/yyyy HH:mm:ss", viVN) ?? "---";
+    }
+
+    string HienThiThueSuat(decimal? thueSuat)
+    {
+        return ((thueSuat ?? 0m) * 100).ToString("0.##", viVN) + "%";
+    }
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hóa đơn bán hàng - @Model.MaHD</title>
+
+    <style>
+        /* ======================================================
+           1. CẤU HÌNH KHỔ GIẤY A4
+           ====================================================== */
+        @@page {
+            size: A4 portrait;
+            margin: 15mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #e9ecef;
+            color: #000;
+            font-family: "Times New Roman", serif;
+            font-size: 12pt;
+            line-height: 1.4;
+        }
+
+        /* ======================================================
+           2. THANH CÔNG CỤ
+           ====================================================== */
+        .print-toolbar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            font-family: Arial, sans-serif;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 6px;
+            padding: 10px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-print {
+            background: #198754;
+            color: #fff;
+        }
+
+        .btn-print:hover {
+            background: #157347;
+        }
+
+        .btn-close {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        .btn-close:hover {
+            background: #5c636a;
+        }
+
+        .paper-size {
+            color: #6c757d;
+            font-size: 13px;
+        }
+
+        /* ======================================================
+           3. TRANG HÓA ĐƠN
+           ====================================================== */
+        .invoice {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 20px auto;
+            padding: 15mm;
+            background: #fff;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+        }
+
+        .invoice-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #000;
+        }
+
+        .logo {
+            width: 130px;
+            max-height: 75px;
+            object-fit: contain;
+            filter: grayscale(100%);
+        }
+
+        .store-info {
+            flex: 1;
+        }
+
+        .store-name {
+            font-size: 16pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .invoice-title {
+            text-align: center;
+            margin: 22px 0;
+        }
+
+        .invoice-title h1 {
+            font-size: 22pt;
+            margin: 0 0 5px;
+        }
+
+        .invoice-title p {
+            margin: 3px 0;
+        }
+
+        .status {
+            display: inline-block;
+            border: 1px solid #000;
+            padding: 3px 14px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        /* ======================================================
+           4. THÔNG TIN ĐƠN HÀNG
+           ====================================================== */
+        .section-title {
+            font-size: 12pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 18px 0 8px;
+            break-after: avoid;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        .info-table td {
+            padding: 3px 4px;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .info-label {
+            font-weight: bold;
+            width: 19%;
+        }
+
+        /* ======================================================
+           5. DANH SÁCH SẢN PHẨM
+           ====================================================== */
+        .product-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10pt;
+            table-layout: fixed;
+        }
+
+        .product-table th,
+        .product-table td {
+            border: 1px solid #000;
+            padding: 6px 4px;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+        }
+
+        .product-table th {
+            background: #f0f0f0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .product-table tfoot {
+            font-weight: bold;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .money {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ======================================================
+           6. THÔNG TIN THANH TOÁN
+           ====================================================== */
+        .payment-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11pt;
+        }
+
+        .payment-table th,
+        .payment-table td {
+            border: 1px solid #000;
+            padding: 6px 8px;
+        }
+
+        .payment-table th {
+            background: #f0f0f0;
+        }
+
+        .payment-note {
+            margin: 6px 0;
+            font-size: 10pt;
+            font-style: italic;
+        }
+
+        /* ======================================================
+           7. TỔNG KẾT HÓA ĐƠN
+           ====================================================== */
+        .summary-wrapper {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 18px;
+            break-inside: avoid;
+        }
+
+        .summary-table {
+            width: 65%;
+            border-collapse: collapse;
+            font-size: 12pt;
+        }
+
+        .summary-table td {
+            padding: 5px 8px;
+        }
+
+        .summary-table td:last-child {
+            text-align: right;
+            font-weight: bold;
+        }
+
+        .tax-detail td {
+            font-size: 10pt;
+            font-style: italic;
+            padding: 2px 8px;
+        }
+
+        .tax-detail td:first-child {
+            padding-left: 25px;
+        }
+
+        .total-row {
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            font-weight: bold;
+        }
+
+        .final-row {
+            border-top: 2px solid #000;
+            border-bottom: 2px solid #000;
+            font-size: 14pt;
+            font-weight: bold;
+        }
+
+        .note-box {
+            margin-top: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        /* ======================================================
+           8. CHỮ KÝ VÀ FOOTER
+           ====================================================== */
+        .signature-section {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            margin-top: 25px;
+            break-inside: avoid;
+        }
+
+        .signature-box {
+            width: 45%;
+        }
+
+        .signature-title {
+            font-weight: bold;
+        }
+
+        .signature-note {
+            font-size: 10pt;
+            font-style: italic;
+        }
+
+        .signature-space {
+            height: 65px;
+        }
+
+        .invoice-footer {
+            margin-top: 25px;
+            padding-top: 12px;
+            border-top: 1px solid #000;
+            text-align: center;
+            break-inside: avoid;
+        }
+
+        .thank-you {
+            font-size: 13pt;
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        .footer-note {
+            font-size: 10pt;
+            margin-top: 4px;
+        }
+
+        /* ======================================================
+           9. CẤU HÌNH KHI IN
+           ====================================================== */
+        @@media print {
+            html,
+            body {
+                width: auto;
+                margin: 0;
+                padding: 0;
+                background: #fff;
+            }
+
+            .print-toolbar {
+                display: none !important;
+            }
+
+            .invoice {
+                width: 100%;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-row-group;
+            }
+
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .invoice-header,
+            .invoice-title,
+            .summary-wrapper,
+            .signature-section,
+            .invoice-footer {
+                break-inside: avoid;
+            }
+
+            .product-table th,
+            .payment-table th {
+                background: #f0f0f0 !important;
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ======================================================
+         1. THANH CÔNG CỤ IN
+         ====================================================== -->
+    <div class="print-toolbar">
+        <button type="button" class="btn btn-print" onclick="window.print()">
+            In Hóa Đơn
+        </button>
+
+        <button type="button" class="btn btn-close" onclick="window.close()">
+            Đóng
+        </button>
+
+        <span class="paper-size">A4 - Portrait (210 × 297 mm)</span>
+    </div>
+
+    <main class="invoice">
+        <!-- ==================================================
+             2. THÔNG TIN SIÊU THỊ
+             ================================================== -->
+        <header class="invoice-header">
+            <img src="@Url.Content("~/Images/Branding/Minimart_Back Office_Logo_2.png")"
+                 class="logo"
+                 alt="MiniMart" />
+
+            <div class="store-info">
+                <div class="store-name">@tenST</div>
+                <div>Điện thoại: @(sieuThi?.SoDT ?? "---")</div>
+                <div>Địa chỉ: @(sieuThi?.DiaChi ?? "---")</div>
+            </div>
+        </header>
+
+        <!-- ==================================================
+             3. TIÊU ĐỀ HÓA ĐƠN
+             ================================================== -->
+        <div class="invoice-title">
+            <h1>HÓA ĐƠN BÁN HÀNG</h1>
+            <p>Mã hóa đơn: <strong>@Model.MaHD</strong></p>
+            <span class="status">@trangThai</span>
+        </div>
+
+        <!-- ==================================================
+             4. THÔNG TIN ĐƠN HÀNG
+             ================================================== -->
+        <div class="section-title">I. Thông tin đơn hàng</div>
+
+        <table class="info-table">
+            <tbody>
+                <tr>
+                    <td class="info-label">Mã đơn hàng:</td>
+                    <td>@Model.MaHD</td>
+                    <td class="info-label">Quầy POS:</td>
+                    <td>@tenPOS</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Thu ngân:</td>
+                    <td>@tenNV</td>
+                    <td class="info-label">Mã ca:</td>
+                    <td>@Model.MaCa</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Ngày lập:</td>
+                    <td>@HienThiGio(Model.NgayLap)</td>
+                    <td class="info-label">Hoàn thành:</td>
+                    <td>@HienThiGio(Model.NgayHoanThanh)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- ==================================================
+             5. THÔNG TIN KHÁCH HÀNG
+             ================================================== -->
+        <div class="section-title">II. Thông tin khách hàng</div>
+
+        <table class="info-table">
+            <tbody>
+                <tr>
+                    <td class="info-label" style="width: 25%;">Mã KH:</td>
+                    <td>@(Model.MaKH ?? "---")</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Khách hàng:</td>
+                    <td>@(laKhachVangLai ? "........................................................" : tenKH)</td>
+                </tr>
+                <tr>
+                    <td class="info-label">Địa chỉ giao hàng:</td>
+                    <td>@(string.IsNullOrWhiteSpace(Model.DiaChiGiaoHang) ? "---" : Model.DiaChiGiaoHang)</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <!-- ==================================================
+             6. DANH SÁCH SẢN PHẨM
+             ================================================== -->
+        <div class="section-title">III. Danh sách sản phẩm</div>
+
+        <div class="text-right" style="font-size: 10pt; margin-bottom: 5px;">
+            Đơn vị tiền tệ: VNĐ
+        </div>
+
+        <table class="product-table">
+            <colgroup>
+                <col style="width: 5%;" />
+                <col style="width: 12%;" />
+                <col style="width: 24%;" />
+                <col style="width: 12%;" />
+                <col style="width: 7%;" />
+                <col style="width: 7%;" />
+                <col style="width: 7%;" />
+                <col style="width: 12%;" />
+                <col style="width: 14%;" />
+            </colgroup>
+
+            <thead>
+                <tr>
+                    <th>STT</th>
+                    <th>Mã SP</th>
+                    <th>Tên sản phẩm</th>
+                    <th>Đơn giá</th>
+                    <th>SL mua</th>
+                    <th>SL trả</th>
+                    <th>Thuế suất</th>
+                    <th>Tiền thuế</th>
+                    <th>Thành tiền</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (dsChiTietHoaDon.Any())
+                {
+                    int stt = 1;
+
+                    foreach (var ct in dsChiTietHoaDon)
+                    {
+                        string tenSP = dsSanPham.TryGetValue(ct.MaSP, out var tenSPHienTai) ? tenSPHienTai : ct.MaSP;
+                        int soLuongTra = dsSoLuongTra.TryGetValue(ct.MaSP, out var slTra) ? slTra : 0;
+
+                        <tr>
+                            <td class="text-center">@stt</td>
+                            <td>@ct.MaSP</td>
+                            <td>@tenSP</td>
+                            <td class="text-right money">@HienThiTien(ct.DonGia)</td>
+                            <td class="text-center">@ct.SoLuong</td>
+                            <td class="text-center">@soLuongTra</td>
+                            <td class="text-center">@HienThiThueSuat(ct.ThueSuat)</td>
+                            <td class="text-right money">@HienThiTien(ct.TienThue)</td>
+                            <td class="text-right money">@HienThiTien(ct.ThanhTien)</td>
+                        </tr>
+
+                        stt++;
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="9" class="text-center">
+                            Không có dữ liệu sản phẩm.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+
+            <tfoot>
+                <tr>
+                    <td colspan="4" class="text-right">Tổng cộng:</td>
+                    <td class="text-center">@dsChiTietHoaDon.Sum(ct => ct.SoLuong)</td>
+                    <td class="text-center">@dsSoLuongTra.Values.Sum()</td>
+                    <td></td>
+                    <td class="text-right">@HienThiTien(dsChiTietHoaDon.Sum(ct => ct.TienThue ?? 0m))</td>
+                    <td class="text-right">@HienThiTien(dsChiTietHoaDon.Sum(ct => ct.ThanhTien))</td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- ==================================================
+             7. CHI TIẾT THANH TOÁN
+             ================================================== -->
+        <div class="section-title">IV. Chi tiết thanh toán</div>
+
+        <table class="payment-table">
+            <thead>
+                <tr>
+                    <th style="width: 8%;">STT</th>
+                    <th class="text-left">Phương thức thanh toán</th>
+                    <th style="width: 30%;" class="text-right">Số tiền (VNĐ)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                @if (dsChiTietThanhToan.Any())
+                {
+                    int sttThanhToan = 1;
+
+                    foreach (var ct in dsChiTietThanhToan)
+                    {
+                        <tr>
+                            <td class="text-center">@sttThanhToan</td>
+                            <td>@(ct.PTThanhToan?.TenPTTT ?? ct.MaPTTT)</td>
+                            <td class="text-right">@HienThiTien(ct.SoTienThanhToan)</td>
+                        </tr>
+
+                        sttThanhToan++;
+                    }
+                }
+                else
+                {
+                    <tr>
+                        <td colspan="3" class="text-center">
+                            Chưa có thông tin thanh toán.
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+
+        @if (Model.TrangThai == 0)
+        {
+            <p class="payment-note">
+                Đơn hàng chưa thanh toán. Thông tin phương thức thanh toán là thông tin dự kiến.
+            </p>
+        }
+
+        @if (Model.TrangThai == 4)
+        {
+            <p class="payment-note">
+                Đơn hàng đã hủy. Không ghi nhận doanh thu từ đơn hàng này.
+            </p>
+        }
+
+        <!-- ==================================================
+             8. TỔNG KẾT ĐƠN HÀNG
+             ================================================== -->
+        <div class="section-title">V. Tổng kết đơn hàng</div>
+
+        <div class="summary-wrapper">
+            <table class="summary-table">
+                <tbody>
+                    <tr>
+                        <td>Tổng tiền trước thuế:</td>
+                        <td>@HienThiTien(Model.TongTienTruocThue) ₫</td>
+                    </tr>
+                    <tr>
+                        <td>Tổng tiền thuế:</td>
+                        <td>@HienThiTien(Model.TongTienThue) ₫</td>
+                    </tr>
+
+                    @foreach (var thue in dsChiTietThue)
+                    {
+                        <tr class="tax-detail">
+                            <td>Thuế suất @HienThiThueSuat(thue.Key):</td>
+                            <td>@HienThiTien(thue.Value) ₫</td>
+                        </tr>
+                    }
+
+                    <tr class="total-row">
+                        <td>Tổng tiền đơn hàng:</td>
+                        <td>@HienThiTien(Model.TongTien) ₫</td>
+                    </tr>
+                    <tr>
+                        <td>Tổng tiền thanh toán:</td>
+                        <td>@HienThiTien(Model.TongTienThanhToan) ₫</td>
+                    </tr>
+                    <tr>
+                        <td>Tổng tiền hoàn trả:</td>
+                        <td>@HienThiTien(tongTienHoanTra) ₫</td>
+                    </tr>
+                    <tr>
+                        <td>Tiền thừa:</td>
+                        <td>@HienThiTien(Model.TienThua) ₫</td>
+                    </tr>
+                    <tr class="final-row">
+                        <td>Giá trị đơn hàng:</td>
+                        <td>@HienThiTien(giaTriDonHang) ₫</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- ==================================================
+             9. GHI CHÚ
+             ================================================== -->
+        @if (!string.IsNullOrWhiteSpace(Model.GhiChu))
+        {
+            <div class="note-box">
+                <strong>Ghi chú:</strong> @Model.GhiChu
+            </div>
+        }
+
+        <!-- ==================================================
+             10. CHỮ KÝ
+             ================================================== -->
+        <div class="signature-section">
+            <div class="signature-box">
+                <div class="signature-title">Khách hàng</div>
+                <div class="signature-note">(Ký và ghi rõ họ tên)</div>
+                <div class="signature-space"></div>
+                @if (!laKhachVangLai)
+                {
+                    <strong>@tenKH</strong>
+                }
+            </div>
+
+            <div class="signature-box">
+                <div class="signature-title">Nhân viên bán hàng</div>
+                <div class="signature-note">(Ký và ghi rõ họ tên)</div>
+                <div class="signature-space"></div>
+                <strong>@tenNV</strong>
+            </div>
+        </div>
+
+        <!-- ==================================================
+             11. FOOTER
+             ================================================== -->
+        <footer class="invoice-footer">
+            <div class="thank-you">
+                Cảm ơn quý khách và hẹn gặp lại!
+            </div>
+
+            <div class="footer-note">
+                Vui lòng giữ lại hóa đơn để đối chiếu khi cần thiết.
+            </div>
+
+            <div class="footer-note">
+                MiniMart Management System
+            </div>
+        </footer>
+    </main>
+</body>
+</html>

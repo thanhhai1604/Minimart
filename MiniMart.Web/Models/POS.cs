@@ -26,6 +26,10 @@ namespace MiniMart.Web.Models
         [Display(Name = "Tên POS")]
         public string TenPOS { get; set; } = string.Empty;
 
+        [Column("UUID")]
+        [Display(Name = "UUID POS")]
+        public Guid? UUID { get; set; }
+
         [Display(Name = "Trạng thái sử dụng")]
         [Column("TrangThaiSuDung")]
         public int TrangThai { get; set; } = 0; // 0: Chưa sử dụng, 1: Đã sử dụng

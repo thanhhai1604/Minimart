@@ -1,18 +1,54 @@
 @using MiniMart.Web.Helpers
 
 @{
+    // 1. Xác định trạng thái Layout và đăng nhập
     bool bare = ViewData["BareLayout"] as bool? == true;
+    bool daDangNhap = !string.IsNullOrEmpty(Context.Session.GetString("MaNV"));
+    bool coQuyenTongQuan = daDangNhap && Html.HasPermission("WEB") && Html.HasPermission("WEB_TONGQUAN");
+
+    // 2. Xác định trang đích khi click Logo
+    string logoController = coQuyenTongQuan ? "Home" : "Account";
+    string logoAction = !daDangNhap ? "Login" : coQuyenTongQuan ? "Index" : "Profile";
+
+    // 3. Xác định Controller và Action hiện tại
+    string controllerHienTai = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    string actionHienTai = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    // 4. Kiểm tra menu đang được chọn
+    bool LaController(params string[] danhSachController)
+    {
+        return danhSachController.Contains(controllerHienTai, StringComparer.OrdinalIgnoreCase);
+    }
+
+    bool LaAction(string controller, string action)
+    {
+        return string.Equals(controllerHienTai, controller, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(actionHienTai, action, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // 5. Xác định nhóm menu đang được chọn
+    bool chonTongQuan = LaController("Home");
+    bool chonQuanLy = LaController("SieuThi", "POS", "NhanVien", "NhaCungCap");
+    bool chonHangHoa = LaController("DanhMuc", "SanPham", "Thue", "NhapHang", "SanPhamTonKho");
+    bool chonBanHang = LaController("CaBanHang", "DonHang", "TraHang");
+    bool chonKhachHang = LaController("KhachHang");
+    bool chonThongKe = LaController("ThongKe");
+    bool chonHeThong = LaController("Account", "VaiTro", "PTThanhToan");
 }
 
 <!DOCTYPE html>
 <html lang="vi">
 <head>
+    @* ====================================================== *@
+    @* 1. THÔNG TIN TRANG VÀ THƯ VIỆN                          *@
+    @* ====================================================== *@
+
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
     <title>@ViewData["Title"] - MiniMart Management</title>
 
-    <!-- FAVICON -->
+    <!-- Favicon -->
     <link rel="icon" type="image/x-icon" href="~/Images/Branding/favicon.ico" />
 
     <script type="importmap"></script>
@@ -21,346 +57,600 @@
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
 
     <!-- Bootstrap Icons -->
-    <link rel="stylesheet"
-          href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
 
     <!-- CSS hệ thống -->
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <link rel="stylesheet" href="~/MiniMart.Web.styles.css" asp-append-version="true" />
 
+    <!-- CSS riêng của từng View -->
     @await RenderSectionAsync("Styles", required: false)
 
+    @* ====================================================== *@
+    @* 2. CSS DÙNG CHUNG                                      *@
+    @* ====================================================== *@
+
     <style>
-            body {
-                background-color: #f4f7f5;
-                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                padding-top: 65px;
-                padding-bottom: 45px;
-            }
+        /* 2.1. Giao diện tổng thể */
+        body {
+            background-color: #f4f7f5;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding-top: 65px;
+            padding-bottom: 45px;
+        }
 
-            .navbar {
-                background: #ffffff !important;
-                box-shadow: 0 2px 15px rgba(0,0,0,0.05) !important;
-                z-index: 1030;
-            }
+        body.layout-bare {
+            margin: 0;
+            padding: 0;
+        }
 
-            .nav-link {
-                font-weight: 500;
-                padding: 0.5rem 1rem !important;
-                border-radius: 6px;
-                transition: all 0.2s;
-            }
+        /* 2.2. Thanh điều hướng */
+        .navbar {
+            background: #ffffff !important;
+            box-shadow: 0 2px 15px rgba(0,0,0,0.05) !important;
+            z-index: 1030;
+        }
 
-                .nav-link:hover {
-                    background-color: #e8f5e9;
-                    color: #198754 !important;
-                }
+        .nav-link {
+            font-weight: 500;
+            padding: 0.5rem 1rem !important;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
 
-            .banner-container {
-                width: 100%;
-                background-color: #ffffff;
-                overflow: hidden;
-                border-bottom: 4px solid #ffc107;
-                box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-                line-height: 0;
-            }
+        .nav-link:hover {
+            background-color: #e8f5e9;
+            color: #198754 !important;
+        }
 
-            .banner-img {
-                display: block;
-                width: 100%;
-                height: auto;
-            }
+        /* 2.3. Highlight menu đang được chọn */
+        .navbar .navbar-menu-chinh > .nav-item > .nav-link.menu-active {
+            background-color: #198754;
+            color: #ffffff !important;
+        }
 
+        .navbar .navbar-menu-chinh > .nav-item > .nav-link.menu-active i {
+            color: #ffffff !important;
+        }
+
+        /* Giữ nguyên hiệu ứng Hover của hệ thống */
+        .navbar .navbar-menu-chinh > .nav-item > .nav-link.menu-active:hover {
+            background-color: #e8f5e9;
+            color: #198754 !important;
+        }
+
+        .navbar .navbar-menu-chinh > .nav-item > .nav-link.menu-active:hover i {
+            color: #198754 !important;
+        }
+
+        /* Highlight chức năng con đang được chọn */
+        .navbar .navbar-menu-chinh .dropdown-item.menu-item-active {
+            background-color: #198754;
+            color: #ffffff !important;
+            font-weight: 600;
+        }
+
+        .navbar .navbar-menu-chinh .dropdown-item.menu-item-active i {
+            color: #ffffff !important;
+        }
+
+        .navbar .navbar-menu-chinh .dropdown-item.menu-item-active:hover {
+            background-color: #e8f5e9;
+            color: #198754 !important;
+        }
+
+        .navbar .navbar-menu-chinh .dropdown-item.menu-item-active:hover i {
+            color: #198754 !important;
+        }
+
+        /* 2.4. Banner hệ thống */
+        .banner-container {
+            width: 100%;
+            background-color: #ffffff;
+            overflow: hidden;
+            border-bottom: 4px solid #ffc107;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            line-height: 0;
+        }
+
+        .banner-img {
+            display: block;
+            width: 100%;
+            height: auto;
+        }
+
+        /* 2.5. Khung nội dung chính */
+        .main-content-card {
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.04);
+            border: none;
+            padding: 25px;
+            margin-top: 0;
+            position: relative;
+        }
+
+        /* 2.6. Footer */
+        .footer {
+            background-color: #ffffff !important;
+            border-top: 1px solid #dee2e6;
+            color: #6c757d;
+            z-index: 1020;
+        }
+
+        /* 2.7. Thứ tự hiển thị Popup */
+        .modal {
+            z-index: 1055;
+        }
+
+        .modal-backdrop {
+            z-index: 1050;
+        }
+
+        body.modal-open .footer {
+            z-index: 1;
+        }
+
+        /* 2.8. Biểu tượng Popup xác nhận */
+        .soft-modal-icon {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            background: #fff4d6;
+            color: #e0a100;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.9rem;
+        }
+
+        /* 2.9. Giao diện Popup phân quyền */
+        .popup-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .popup-icon-danger {
+            background: #fde8ea;
+            color: #dc3545;
+        }
+
+        .popup-icon-warning {
+            background: #fff4d6;
+            color: #e0a100;
+        }
+
+        .popup-title {
+            margin: 0 0 4px;
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #212529;
+        }
+
+        .popup-text {
+            margin: 0;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            color: #6c757d;
+        }
+
+        .popup-btn {
+            min-width: 140px;
+            font-weight: 600;
+        }
+
+        /* 2.10. Responsive */
+        @@media (max-width: 768px) {
             .main-content-card {
-                background: #ffffff;
-                border-radius: 12px;
-                box-shadow: 0 4px 20px rgba(0,0,0,0.04);
-                border: none;
-                padding: 25px;
-                margin-top: 0;
-                position: relative;
+                padding: 15px;
             }
 
-            .footer {
-                background-color: #ffffff !important;
-                border-top: 1px solid #dee2e6;
-                color: #6c757d;
-                z-index: 1020;
+            .navbar-nav {
+                margin-left: 0 !important;
             }
-
-            .modal {
-                z-index: 1055;
-            }
-
-            .modal-backdrop {
-                z-index: 1050;
-            }
-
-            body.modal-open .footer {
-                z-index: 1;
-            }
-
-            .soft-modal-icon {
-                width: 64px;
-                height: 64px;
-                border-radius: 50%;
-                background: #fff4d6;
-                color: #e0a100;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 1.9rem;
-            }
-
-            body.layout-bare {
-                margin: 0;
-                padding: 0;
-            }
-
-            .popup-icon {
-                width: 52px;
-                height: 52px;
-                border-radius: 50%;
-                display: inline-flex;
-                align-items: center;
-                justify-content: center;
-                font-size: 1.5rem;
-            }
-
-            .popup-icon-danger {
-                background: #fde8ea;
-                color: #dc3545;
-            }
-
-            .popup-icon-warning {
-                background: #fff4d6;
-                color: #e0a100;
-            }
-
-            .popup-title {
-                margin: 0 0 4px;
-                font-size: 1.1rem;
-                font-weight: 700;
-                color: #212529;
-            }
-
-            .popup-text {
-                margin: 0;
-                font-size: 0.9rem;
-                line-height: 1.45;
-                color: #6c757d;
-            }
-
-            .popup-btn {
-                min-width: 140px;
-                font-weight: 600;
-            }
-
-            @@media (max-width: 768px) {
-                .main-content-card {
-                    padding: 15px;
-                }
-
-                .navbar-nav {
-                    margin-left: 0 !important;
-                }
-            }
+        }
     </style>
 </head>
 
 <body class="@(bare ? "layout-bare" : "")">
 
+    @* ====================================================== *@
+    @* 3. HIỂN THỊ LAYOUT                                    *@
+    @* ====================================================== *@
+
     @if (bare)
     {
+        // Layout rút gọn: Không hiển thị Menu, Banner và Footer
         @RenderBody()
     }
     else
     {
-        <!-- HEADER - NAVIGATION -->
+        @* ================================================== *@
+        @* 4. HEADER VÀ THANH ĐIỀU HƯỚNG                      *@
+        @* ================================================== *@
+
         <header>
             <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light border-bottom mb-0 py-2 fixed-top">
                 <div class="container-fluid px-4">
-                    <a class="navbar-brand d-flex align-items-center" asp-area="" asp-controller="Home" asp-action="Index">
-                        <img src="~/Images/Branding/Minimart_Back Office_Logo_2.png"
-                             alt="MiniMart Backoffice Logo"
-                             style="height: 40px; width: auto; object-fit: contain;" />
+
+                    <!-- Logo hệ thống -->
+                    <a class="navbar-brand d-flex align-items-center" asp-area="" asp-controller="@logoController" asp-action="@logoAction">
+                        <img src="~/Images/Branding/Minimart_Back Office_Logo_2.png" alt="MiniMart Backoffice Logo" style="height: 40px; width: auto; object-fit: contain;" />
                     </a>
 
+                    <!-- Nút thu gọn Menu -->
                     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
                         <span class="navbar-toggler-icon"></span>
                     </button>
 
                     <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                        <ul class="navbar-nav flex-grow-1 ms-3">
+                        <ul class="navbar-nav navbar-menu-chinh flex-grow-1 ms-3">
+
+                            @* ========================================== *@
+                            @* 4.1. MENU TỔNG QUAN                         *@
+                            @* ========================================== *@
+
                             @if (Html.HasPermission("WEB_TONGQUAN"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
-                                        <i class="bi bi-grid-1x2-fill text-success me-1"></i> Tổng quan
+                                    <a class="nav-link text-dark @(chonTongQuan ? "menu-active" : "")" asp-area="" asp-controller="Home" asp-action="Index">
+                                        <i class="bi bi-grid-1x2-fill text-success me-1"></i>
+                                        Tổng quan
                                     </a>
                                 </li>
                             }
+
+                            @* ========================================== *@
+                            @* 4.2. MENU QUẢN LÝ                           *@
+                            @* ========================================== *@
 
                             @if (Html.HasPermission("WEB_QUANLY"))
                             {
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle text-dark" href="#" id="quanLyDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-building-gear text-success me-1"></i> Quản lý
+                                    <a class="nav-link dropdown-toggle text-dark @(chonQuanLy ? "menu-active" : "")" href="#" id="quanLyDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-building-gear text-success me-1"></i>
+                                        Quản lý
                                     </a>
+
                                     <ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="quanLyDropdown">
+
+                                        <!-- Siêu thị -->
                                         @if (Html.HasPermission("WEB_QL_SIEUTHI"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="SieuThi" asp-action="Index"><i class="bi bi-shop-window me-2 text-success"></i> Siêu thị</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("SieuThi") ? "menu-item-active" : "")" asp-controller="SieuThi" asp-action="Index">
+                                                    <i class="bi bi-shop-window me-2 text-success"></i>
+                                                    Siêu thị
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- POS -->
                                         @if (Html.HasPermission("WEB_QL_POS"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="POS" asp-action="Index"><i class="bi bi-pc-display me-2 text-success"></i> POS</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("POS") ? "menu-item-active" : "")" asp-controller="POS" asp-action="Index">
+                                                    <i class="bi bi-pc-display me-2 text-success"></i>
+                                                    POS
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- Nhân viên -->
                                         @if (Html.HasPermission("WEB_QL_NHANVIEN"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="NhanVien" asp-action="Index"><i class="bi bi-people me-2 text-success"></i> Nhân viên</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("NhanVien") ? "menu-item-active" : "")" asp-controller="NhanVien" asp-action="Index">
+                                                    <i class="bi bi-people me-2 text-success"></i>
+                                                    Nhân viên
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- Nhà cung cấp -->
                                         @if (Html.HasPermission("WEB_QL_NHACUNGCAP"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="NhaCungCap" asp-action="Index"><i class="bi bi-truck me-2 text-success"></i> Nhà cung cấp</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("NhaCungCap") ? "menu-item-active" : "")" asp-controller="NhaCungCap" asp-action="Index">
+                                                    <i class="bi bi-truck me-2 text-success"></i>
+                                                    Nhà cung cấp
+                                                </a>
+                                            </li>
                                         }
                                     </ul>
                                 </li>
                             }
+
+                            @* ========================================== *@
+                            @* 4.3. MENU HÀNG HÓA                          *@
+                            @* ========================================== *@
 
                             @if (Html.HasPermission("WEB_HANGHOA"))
                             {
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle text-dark" href="#" id="hangHoaDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-box-seam text-success me-1"></i> Hàng hóa
+                                    <a class="nav-link dropdown-toggle text-dark @(chonHangHoa ? "menu-active" : "")" href="#" id="hangHoaDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-box-seam text-success me-1"></i>
+                                        Hàng hóa
                                     </a>
+
                                     <ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="hangHoaDropdown">
+
+                                        <!-- Danh mục -->
                                         @if (Html.HasPermission("WEB_HH_DANHMUC"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="DanhMuc" asp-action="Index"><i class="bi bi-tags me-2 text-success"></i> Danh mục</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("DanhMuc") ? "menu-item-active" : "")" asp-controller="DanhMuc" asp-action="Index">
+                                                    <i class="bi bi-tags me-2 text-success"></i>
+                                                    Danh mục
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- Sản phẩm -->
                                         @if (Html.HasPermission("WEB_HH_SANPHAM"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="SanPham" asp-action="Index"><i class="bi bi-box me-2 text-success"></i> Sản phẩm</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("SanPham") ? "menu-item-active" : "")" asp-controller="SanPham" asp-action="Index">
+                                                    <i class="bi bi-box-seam me-2 text-success"></i>
+                                                    Sản phẩm
+                                                </a>
+                                            </li>
                                         }
-                                        @if (Html.HasPermission("WEB_HH_SANPHAMTONKHO"))
-                                        {
-                                            <li><a class="dropdown-item py-2" asp-controller="SanPhamTonKho" asp-action="Index"><i class="bi bi-boxes me-2 text-success"></i> Sản phẩm tồn kho</a></li>
-                                        }
-                                        @if (Html.HasPermission("WEB_HH_NHAPHANG"))
-                                        {
-                                            <li><a class="dropdown-item py-2" asp-controller="NhapHang" asp-action="Index"><i class="bi bi-file-earmark-plus me-2 text-success"></i> Nhập hàng</a></li>
-                                        }
+
+                                        <!-- Thuế -->
                                         @if (Html.HasPermission("WEB_HH_THUE"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="Thue" asp-action="Index"><i class="bi bi-receipt me-2 text-success"></i> Thuế</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("Thue") ? "menu-item-active" : "")" asp-controller="Thue" asp-action="Index">
+                                                    <i class="bi bi-percent me-2 text-success"></i>
+                                                    Thuế
+                                                </a>
+                                            </li>
+                                        }
+
+                                        <!-- Nhập hàng -->
+                                        @if (Html.HasPermission("WEB_HH_NHAPHANG"))
+                                        {
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("NhapHang") ? "menu-item-active" : "")" asp-controller="NhapHang" asp-action="Index">
+                                                    <i class="bi bi-box-arrow-in-down me-2 text-success"></i>
+                                                    Nhập hàng
+                                                </a>
+                                            </li>
+                                        }
+
+                                        <!-- Sản phẩm tồn kho -->
+                                        @if (Html.HasPermission("WEB_HH_SANPHAMTONKHO"))
+                                        {
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("SanPhamTonKho") ? "menu-item-active" : "")" asp-controller="SanPhamTonKho" asp-action="Index">
+                                                    <i class="bi bi-boxes me-2 text-success"></i>
+                                                    Sản phẩm tồn kho
+                                                </a>
+                                            </li>
                                         }
                                     </ul>
                                 </li>
                             }
+
+                            @* ========================================== *@
+                            @* 4.4. MENU BÁN HÀNG                          *@
+                            @* ========================================== *@
 
                             @if (Html.HasPermission("WEB_BANHANG"))
                             {
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle text-dark" href="#" id="banHangDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-cart-check text-success me-1"></i> Bán hàng
+                                    <a class="nav-link dropdown-toggle text-dark @(chonBanHang ? "menu-active" : "")" href="#" id="banHangDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-cart3 text-success me-1"></i>
+                                        Bán hàng
                                     </a>
+
                                     <ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="banHangDropdown">
-                                        @if (Html.HasPermission("WEB_QL_CA"))
+
+                                        <!-- Ca bán hàng -->
+                                        @if (Html.HasPermission("WEB_BH_CA"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="CaBanHang" asp-action="Index"><i class="bi bi-clock-history me-2 text-success"></i> Ca bán hàng</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("CaBanHang") ? "menu-item-active" : "")" asp-controller="CaBanHang" asp-action="Index">
+                                                    <i class="bi bi-clock-history me-2 text-success"></i>
+                                                    Ca bán hàng
+                                                </a>
+                                            </li>
                                         }
-                                        @if (Html.HasPermission("WEB_QL_DONHANG"))
+
+                                        <!-- Đơn hàng -->
+                                        @if (Html.HasPermission("WEB_BH_DONHANG"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="DonHang" asp-action="Index"><i class="bi bi-receipt-cutoff me-2 text-success"></i> Đơn hàng</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("DonHang") ? "menu-item-active" : "")" asp-controller="DonHang" asp-action="Index">
+                                                    <i class="bi bi-receipt me-2 text-success"></i>
+                                                    Đơn hàng
+                                                </a>
+                                            </li>
                                         }
-                                        @if (Html.HasPermission("WEB_QL_TRAHANG"))
+
+                                        <!-- Trả hàng -->
+                                        @if (Html.HasPermission("WEB_BH_TRAHANG"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="TraHang" asp-action="Index"><i class="bi bi-arrow-counterclockwise me-2 text-success"></i> Lịch sử trả hàng</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaController("TraHang") ? "menu-item-active" : "")" asp-controller="TraHang" asp-action="Index">
+                                                    <i class="bi bi-arrow-counterclockwise me-2 text-success"></i>
+                                                    Trả hàng
+                                                </a>
+                                            </li>
                                         }
                                     </ul>
                                 </li>
                             }
 
-                            <!-- KHÁCH HÀNG: Truy cập thẳng không có menu con / mũi tên -->
+                            @* ========================================== *@
+                            @* 4.5. MENU KHÁCH HÀNG                       *@
+                            @* ========================================== *@
+
                             @if (Html.HasPermission("WEB_KHACHHANG"))
                             {
                                 <li class="nav-item">
-                                    <a class="nav-link text-dark" asp-controller="KhachHang" asp-action="Index">
-                                        <i class="bi bi-people-fill text-success me-1"></i> Khách hàng
+                                    <a class="nav-link text-dark @(chonKhachHang ? "menu-active" : "")" asp-controller="KhachHang" asp-action="Index">
+                                        <i class="bi bi-people text-success me-1"></i>
+                                        Khách hàng
                                     </a>
                                 </li>
                             }
 
-                            <!-- THỐNG KÊ: Đầy đủ 4 menu con chuẩn xác -->
+                            @* ========================================== *@
+                            @* 4.6. MENU THỐNG KÊ                          *@
+                            @* ========================================== *@
+
                             @if (Html.HasPermission("WEB_THONGKE"))
                             {
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle text-dark" href="#" id="thongKeDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-bar-chart-fill text-success me-1"></i> Thống kê
+                                    <a class="nav-link dropdown-toggle text-dark @(chonThongKe ? "menu-active" : "")" href="#" id="thongKeDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-bar-chart-line text-success me-1"></i>
+                                        Thống kê
                                     </a>
+
                                     <ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="thongKeDropdown">
+
+                                        <!-- Thống kê doanh thu -->
                                         @if (Html.HasPermission("WEB_TK_DOANHTHU"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="ThongKe" asp-action="DoanhThu"><i class="bi bi-currency-dollar me-2 text-success"></i> Thống kê doanh thu tổng hợp</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaAction("ThongKe", "DoanhThu") ? "menu-item-active" : "")" asp-controller="ThongKe" asp-action="DoanhThu">
+                                                    <i class="bi bi-currency-dollar me-2 text-success"></i>
+                                                    Thống kê doanh thu tổng hợp
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- Thống kê trả hàng -->
                                         @if (Html.HasPermission("WEB_TK_TRAHANG"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="ThongKe" asp-action="TraHang"><i class="bi bi-arrow-counterclockwise me-2 text-success"></i> Thống kê trả hàng</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaAction("ThongKe", "TraHang") ? "menu-item-active" : "")" asp-controller="ThongKe" asp-action="TraHang">
+                                                    <i class="bi bi-arrow-counterclockwise me-2 text-success"></i>
+                                                    Thống kê trả hàng
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- Thống kê thanh toán điểm thưởng -->
                                         @if (Html.HasPermission("WEB_TK_TTDIEMTHUONG"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="ThongKe" asp-action="ThanhToanDiemThuong"><i class="bi bi-star-fill me-2 text-success"></i> Thống kê đơn hàng thanh toán điểm thưởng</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaAction("ThongKe", "ThanhToanDiemThuong") ? "menu-item-active" : "")" asp-controller="ThongKe" asp-action="ThanhToanDiemThuong">
+                                                    <i class="bi bi-star-fill me-2 text-success"></i>
+                                                    Thống kê đơn hàng thanh toán điểm thưởng
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- Thống kê khách hàng thân thiết -->
                                         @if (Html.HasPermission("WEB_TK_DONHANGKHTT"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="ThongKe" asp-action="DonHangKhachHangThanThiet"><i class="bi bi-award-fill me-2 text-success"></i> Thống kê đơn hàng theo khách hàng thân thiết</a></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaAction("ThongKe", "DonHangKhachHangThanThiet") ? "menu-item-active" : "")" asp-controller="ThongKe" asp-action="DonHangKhachHangThanThiet">
+                                                    <i class="bi bi-award-fill me-2 text-success"></i>
+                                                    Thống kê đơn hàng theo khách hàng thân thiết
+                                                </a>
+                                            </li>
                                         }
                                     </ul>
                                 </li>
                             }
+
+                            @* ========================================== *@
+                            @* 4.7. MENU HỆ THỐNG                          *@
+                            @* ========================================== *@
 
                             @if (Html.HasPermission("WEB_HETHONG"))
                             {
                                 <li class="nav-item dropdown">
-                                    <a class="nav-link dropdown-toggle text-dark" href="#" id="heThongDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
-                                        <i class="bi bi-gear-wide-connected text-success me-1"></i> Hệ thống
+                                    <a class="nav-link dropdown-toggle text-dark @(chonHeThong ? "menu-active" : "")" href="#" id="heThongDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        <i class="bi bi-gear-wide-connected text-success me-1"></i>
+                                        Hệ thống
                                     </a>
+
                                     <ul class="dropdown-menu shadow border-0 rounded-3 mt-2" aria-labelledby="heThongDropdown">
+
+                                        <!-- Tài khoản của tôi -->
                                         @if (Html.HasPermission("WEB_HT_TAIKHOAN"))
                                         {
-                                            <li><a class="dropdown-item py-2" asp-controller="Account" asp-action="Profile"><i class="bi bi-person-badge me-2 text-success"></i> Tài khoản của tôi</a></li>
-                                            <li><hr class="dropdown-divider my-1"></li>
+                                            <li>
+                                                <a class="dropdown-item py-2 @(LaAction("Account", "Profile") ? "menu-item-active" : "")" asp-controller="Account" asp-action="Profile">
+                                                    <i class="bi bi-person-badge me-2 text-success"></i>
+                                                    Tài khoản của tôi
+                                                </a>
+                                            </li>
+
+                                            <li>
+                                                <hr class="dropdown-divider my-1">
+                                            </li>
                                         }
+
+                                        <!-- Vai trò và phân quyền -->
                                         @if (Html.HasPermission("WEB_HT_VAITRO"))
                                         {
-                                            <li><h6 class="dropdown-header text-uppercase fw-bold text-success" style="font-size: 0.75rem;">Phân quyền</h6></li>
-                                            <li><a class="dropdown-item py-2 ps-4" asp-controller="VaiTro" asp-action="Index"><i class="bi bi-shield-lock me-2 text-success"></i> Vai trò nhân viên</a></li>
+                                            <li>
+                                                <h6 class="dropdown-header text-uppercase fw-bold text-success" style="font-size: 0.75rem;">
+                                                    Phân quyền
+                                                </h6>
+                                            </li>
+
+                                            <li>
+                                                <a class="dropdown-item py-2 ps-4 @(LaController("VaiTro") ? "menu-item-active" : "")" asp-controller="VaiTro" asp-action="Index">
+                                                    <i class="bi bi-shield-lock me-2 text-success"></i>
+                                                    Vai trò nhân viên
+                                                </a>
+                                            </li>
                                         }
+
+                                        <!-- Phương thức thanh toán -->
                                         @if (Html.HasPermission("WEB_HT_PTTT"))
                                         {
-                                            <!-- <li><hr class="dropdown-divider my-1"></li> -->
-                                            <li><h6 class="dropdown-header text-uppercase fw-bold text-success" style="font-size: 0.75rem;">Cấu hình</h6></li>
-                                            <li><a class="dropdown-item py-2" asp-controller="PTThanhToan" asp-action="Index"><i class="bi bi-credit-card-2-front me-2 text-success"></i> Phương thức thanh toán</a></li>
+                                            <li>
+                                                <h6 class="dropdown-header text-uppercase fw-bold text-success" style="font-size: 0.75rem;">
+                                                    Cấu hình
+                                                </h6>
+                                            </li>
+
+                                            <li>
+                                                <a class="dropdown-item py-2 ps-4 @(LaController("PTThanhToan") ? "menu-item-active" : "")" asp-controller="PTThanhToan" asp-action="Index">
+                                                    <i class="bi bi-credit-card-2-front me-2 text-success"></i>
+                                                    Phương thức thanh toán
+                                                </a>
+                                            </li>
                                         }
                                     </ul>
                                 </li>
                             }
                         </ul>
 
-                        <!-- THÔNG TIN TÀI KHOẢN -->
+                        @* ============================================== *@
+                        @* 4.8. THÔNG TIN TÀI KHOẢN                       *@
+                        @* ============================================== *@
+
                         <ul class="navbar-nav ms-auto align-items-center">
                             @if (Context.Session.GetString("TenDN") != null)
                             {
                                 <li class="nav-item dropdown">
                                     <a class="nav-link dropdown-toggle text-dark d-flex align-items-center" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+
+                                        <!-- Avatar -->
                                         <div class="avatar-icon bg-success text-white rounded-circle d-flex align-items-center justify-content-center me-2 shadow-sm" style="width: 38px; height: 38px;">
                                             <i class="bi bi-person-fill fs-5"></i>
                                         </div>
+
+                                        <!-- Họ tên và chức vụ -->
                                         <div class="d-flex flex-column text-start lh-sm me-1">
                                             <span class="fw-bold text-dark" style="font-size: 0.9rem;">
                                                 @Context.Session.GetString("HoTen")
                                             </span>
+
                                             <div class="mt-1">
                                                 <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-0.5" style="font-size: 0.7rem; font-weight: 600;">
                                                     @Context.Session.GetString("ChucVu")
@@ -369,29 +659,43 @@
                                         </div>
                                     </a>
 
+                                    <!-- Menu tài khoản -->
                                     <ul class="dropdown-menu dropdown-menu-end shadow border-0 mt-2 rounded-3 py-2" style="min-width: 280px;" aria-labelledby="profileDropdown">
+
+                                        <!-- Siêu thị trực thuộc -->
                                         <li class="px-3 py-2 border-bottom mb-1 bg-light">
                                             <div class="d-flex align-items-start">
                                                 <i class="bi bi-building-fill text-success me-2 mt-1"></i>
+
                                                 <div class="lh-sm">
                                                     <div class="text-secondary small fw-semibold" style="margin-bottom: 6px;">
                                                         Siêu thị trực thuộc
                                                     </div>
+
                                                     <div class="fw-bold text-dark small">
                                                         @Context.Session.GetString("TenST")
                                                     </div>
                                                 </div>
                                             </div>
                                         </li>
+
+                                        <!-- Thông tin tài khoản -->
                                         <li>
                                             <a class="dropdown-item py-2 text-secondary small" asp-controller="Account" asp-action="Profile">
-                                                <i class="bi bi-person-badge me-2 text-success"></i> Thông tin tài khoản
+                                                <i class="bi bi-person-badge me-2 text-success"></i>
+                                                Thông tin tài khoản
                                             </a>
                                         </li>
-                                        <li><hr class="dropdown-divider my-1"></li>
+
+                                        <li>
+                                            <hr class="dropdown-divider my-1">
+                                        </li>
+
+                                        <!-- Đăng xuất -->
                                         <li>
                                             <a class="dropdown-item py-2 text-danger small" asp-controller="Account" asp-action="Logout">
-                                                <i class="bi bi-box-arrow-right me-2"></i> Đăng xuất
+                                                <i class="bi bi-box-arrow-right me-2"></i>
+                                                Đăng xuất
                                             </a>
                                         </li>
                                     </ul>
@@ -403,19 +707,28 @@
             </nav>
         </header>
 
-        <!-- BANNER -->
+        @* ================================================== *@
+        @* 5. BANNER HỆ THỐNG                                 *@
+        @* ================================================== *@
+
         <div class="banner-container">
             <img src="~/Images/Branding/Minimart_Banner.png" class="banner-img" alt="MiniMart Banner System" />
         </div>
 
-        <!-- MAIN CONTENT -->
+        @* ================================================== *@
+        @* 6. NỘI DUNG CHÍNH                                 *@
+        @* ================================================== *@
+
         <main class="container-fluid px-4 pb-5 mb-5" style="margin-top: 15px;">
             <div class="main-content-card">
                 @RenderBody()
             </div>
         </main>
 
-        <!-- FOOTER -->
+        @* ================================================== *@
+        @* 7. FOOTER                                         *@
+        @* ================================================== *@
+
         <footer class="border-top footer text-muted bg-white position-fixed bottom-0 w-100 py-2">
             <div class="container-fluid text-center small">
                 &copy; 2026 - MiniMart System - Nền tảng điều hành chuỗi siêu thị bán lẻ thông minh
@@ -423,35 +736,89 @@
         </footer>
     }
 
-    <!-- NHÚNG BỘ POPUP DÙNG CHUNG -->
-    <partial name="_SharedPopups" />
+    @* ====================================================== *@
+    @* 8. POPUP DÙNG CHUNG TOÀN HỆ THỐNG                    *@
+    @* ====================================================== *@
 
-    <!-- SCRIPTS KÍCH HOẠT TỰ ĐỘNG -->
+    @*
+        Tất cả Popup Back Office và POS được quản lý tập trung
+        trong một Partial View duy nhất: _SharedPopups.cshtml.
+
+        Danh sách Popup:
+
+        01. loginErrorModal
+        02. directLinkErrorModal
+        03. permissionErrorModal
+        04. softConfirmModal
+        05. clearFormConfirmModal
+        06. foreignKeyDeleteErrorModal
+        07. posConfigModal
+        08. posReleaseConfirmModal
+        09. dbTimeoutErrorModal
+
+        Chỉ render một lần để tránh trùng ID trong DOM.
+        Áp dụng cho cả Layout đầy đủ và BareLayout.
+    *@
+
+    <partial name="~/Views/Shared/_SharedPopups.cshtml" />
+
+    @* ====================================================== *@
+    @* 9. THƯ VIỆN JAVASCRIPT                                 *@
+    @* ====================================================== *@
+
+    <!-- jQuery -->
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+
+    <!-- Bootstrap -->
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- JavaScript hệ thống -->
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @* ====================================================== *@
+    @* 10. POPUP KHÔNG CÓ QUYỀN ĐĂNG NHẬP                    *@
+    @* ====================================================== *@
+
     @if (TempData["ShowLoginErrorModal"] as bool? == true)
     {
         <script>
-                document.addEventListener("DOMContentLoaded", function () {
-                    var loginModal = new bootstrap.Modal(document.getElementById('loginErrorModal'));
-                    loginModal.show();
-                });
+            document.addEventListener("DOMContentLoaded", function () {
+                const modalEl = document.getElementById('loginErrorModal');
+
+                if (modalEl) {
+                    Reflect.get(window, 'bootstrap').Modal.getOrCreateInstance(modalEl).show();
+                } else {
+                    console.error('Không tìm thấy popup loginErrorModal.');
+                }
+            });
         </script>
     }
+
+    @* ====================================================== *@
+    @* 11. POPUP TRUY CẬP DIRECT LINK KHÔNG CÓ QUYỀN          *@
+    @* ====================================================== *@
 
     @if (Context.Session.GetString("ShowDirectLinkError") == "true")
     {
+        // Xóa trạng thái lỗi để Popup chỉ hiển thị một lần
         Context.Session.Remove("ShowDirectLinkError");
+
         <script>
-                document.addEventListener("DOMContentLoaded", function () {
-                    var directModal = new bootstrap.Modal(document.getElementById('directLinkErrorModal'));
-                    directModal.show();
-                });
+            document.addEventListener("DOMContentLoaded", function () {
+                const modalEl = document.getElementById('directLinkErrorModal');
+
+                if (modalEl) {
+                    Reflect.get(window, 'bootstrap').Modal.getOrCreateInstance(modalEl).show();
+                } else {
+                    console.error('Không tìm thấy popup directLinkErrorModal.');
+                }
+            });
         </script>
     }
 
-    <!-- JAVASCRIPT -->
-    <script src="~/lib/jquery/dist/jquery.min.js"></script>
-    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    @* ====================================================== *@
+    @* 12. JAVASCRIPT RIÊNG CỦA TỪNG VIEW                     *@
+    @* ====================================================== *@
 
     @await RenderSectionAsync("Scripts", required: false)
 

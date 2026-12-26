@@ -1,0 +1,862 @@
+@model MiniMart.Web.Models.TraHang
+
+@using MiniMart.Web.Models
+@using System.Globalization
+
+@{
+    ViewData["Title"] = "Chi tiết trả hàng";
+
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");
+
+    // Danh sách chi tiết trả hàng
+    var dsChiTietTraHang = ViewBag.DanhSachChiTietTraHang
+        as IEnumerable<ChiTietTraHang>
+        ?? Enumerable.Empty<ChiTietTraHang>();
+
+    // Quyền xem chi tiết đơn hàng và ca bán hàng
+    bool inTraHang = ViewBag.InTraHang as bool? == true;
+    bool xemDonHang = ViewBag.XemDonHang as bool? == true;
+
+    bool xemCaBanHang = ViewBag.XemCaBanHang as bool? == true;
+
+    // Thông tin ca bán hàng thực hiện trả hàng
+    var caBanHang = Model.CaBanHangNavigation;
+
+    // Tên khách hàng từ hóa đơn gốc
+    string tenKH = Model.HoaDonNavigation?
+        .KhachHangNavigation?.TenKH
+        ?? "---";
+
+    // Tên nhân viên thực hiện trả hàng
+    string tenNV = Model.NhanVien?.HoTen
+        ?? Model.MaNV
+        ?? "---";
+
+    // Tên siêu thị
+    string tenST = caBanHang?.SieuThi?.TenST
+        ?? caBanHang?.MaST
+        ?? "---";
+
+    // Loại trả hàng
+    string loaiTraHang = Model.LoaiTraHang switch
+    {
+        0 => "Trả một phần",
+        2 => "Trả toàn phần",
+        _ => "Chưa xác định"
+    };
+
+    string loaiTraHangClass = Model.LoaiTraHang switch
+    {
+        0 => "text-warning",
+        2 => "text-danger",
+        _ => "text-secondary"
+    };
+
+    // Định dạng tiền tệ
+    string HienThiTien(decimal? soTien)
+    {
+        return soTien.HasValue
+            ? $"{soTien.Value.ToString("#,0.##", viVN)} ₫"
+            : "---";
+    }
+
+    // Định dạng ngày giờ
+    string HienThiGio(DateTime? thoiGian)
+    {
+        return thoiGian?.ToString("dd/MM/yyyy HH:mm:ss", viVN)
+            ?? "---";
+    }
+
+    // Định dạng thuế suất
+    string HienThiThueSuat(decimal? thueSuat)
+    {
+        return thueSuat.HasValue
+            ? $"{thueSuat.Value.ToString("0.##", viVN)}%"
+            : "---";
+    }
+}
+
+
+<!-- ====================================================== -->
+<!-- 1. CSS                                                 -->
+<!-- ====================================================== -->
+
+<style>
+
+    .readonly-field {
+        background-color: #f8f9fa !important;
+        cursor: default;
+    }
+
+    .detail-table {
+        font-size: 14px;
+    }
+
+        .detail-table th {
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+
+        .detail-table td {
+            vertical-align: middle;
+        }
+
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        padding: 10px 0;
+        border-bottom: 1px solid #eef0f2;
+    }
+
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+
+    .summary-label {
+        color: #6c757d;
+        font-weight: 500;
+    }
+
+    .summary-value {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+
+    .summary-total {
+        background-color: #eaf6ee;
+        border-radius: 8px;
+        padding: 14px 15px;
+        margin: 8px 0;
+        border-bottom: none;
+    }
+
+        .summary-total .summary-label {
+            color: #198754;
+            font-weight: 700;
+        }
+
+        .summary-total .summary-value {
+            color: #198754;
+            font-size: 20px;
+            font-weight: 700;
+        }
+</style>
+
+
+<div class="container-fluid px-4 mt-4">
+
+    <!-- ================================================== -->
+    <!-- 2. TIÊU ĐỀ TRANG                                    -->
+    <!-- ================================================== -->
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+
+        <div>
+
+            <h3 class="fw-bold mb-0 text-success"
+                style="color: #198754 !important;">
+
+                Chi Tiết Trả Hàng
+
+            </h3>
+
+            <p class="text-success fw-bold small mb-0">
+
+                Xem thông tin phiếu trả hàng @Model.MaTH
+
+            </p>
+
+        </div>
+
+
+        <!-- Nút in và quay lại -->
+        <div class="d-flex gap-2">
+            @if (inTraHang)
+            {
+                <a asp-controller="TraHang" asp-action="Print" asp-route-id="@Model.MaTH" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success fw-semibold shadow-sm">
+                    <i class="bi bi-printer me-1"></i> In Phiếu Trả Hàng
+                </a>
+            }
+
+            <a asp-action="Index"
+               class="btn btn-outline-secondary fw-semibold shadow-sm scalable back">
+
+                <i class="bi bi-arrow-left me-1"></i>
+
+                Quay lại
+
+            </a>
+
+        </div>
+
+    </div>
+
+    <hr />
+
+
+    <!-- ================================================== -->
+    <!-- 3. THÔNG TIN PHIẾU TRẢ HÀNG                        -->
+    <!-- ================================================== -->
+
+    <div class="row justify-content-center mb-4">
+
+        <div class="col-md-10">
+
+            <div class="card border-0 shadow-sm rounded-3">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold text-success mb-3">
+
+                        <i class="bi bi-info-circle me-2"></i>
+
+                        Thông tin phiếu trả hàng
+
+                    </h5>
+
+
+                    <!-- ================================== -->
+                    <!-- 3.1. THÔNG TIN CHUNG               -->
+                    <!-- ================================== -->
+
+                    <div class="row">
+
+                        <!-- Mã phiếu trả hàng -->
+                        <div class="col-md-4 mb-3">
+
+                            <label for="MaTH"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Mã Phiếu Trả Hàng
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 text-success">
+
+                                    <i class="bi bi-receipt"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="MaTH"
+                                       class="form-control readonly-field border-start-0 ps-0 fw-bold text-success"
+                                       value="@Model.MaTH"
+                                       readonly />
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Ngày trả hàng -->
+                        <div class="col-md-4 mb-3">
+
+                            <label for="NgayTra"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Ngày Trả Hàng
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 text-primary">
+
+                                    <i class="bi bi-calendar-event"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="NgayTra"
+                                       class="form-control readonly-field border-start-0 ps-0"
+                                       value="@HienThiGio(Model.NgayTra)"
+                                       readonly />
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Loại trả hàng -->
+                        <div class="col-md-4 mb-3">
+
+                            <label for="LoaiTraHang"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Loại Trả Hàng
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 @loaiTraHangClass">
+
+                                    <i class="bi bi-arrow-counterclockwise"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="LoaiTraHang"
+                                       class="form-control readonly-field border-start-0 ps-0 fw-bold @loaiTraHangClass"
+                                       value="@loaiTraHang"
+                                       readonly />
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================== -->
+                    <!-- 3.2. HÓA ĐƠN GỐC VÀ KHÁCH HÀNG    -->
+                    <!-- ================================== -->
+
+                    <div class="row">
+
+                        <!-- Mã hóa đơn gốc -->
+                        <div class="col-md-6 mb-3">
+
+                            <label for="MaHD"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Mã Hóa Đơn Gốc
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 text-success">
+
+                                    <i class="bi bi-cart3"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="MaHD"
+                                       class="form-control readonly-field border-start-0 ps-0"
+                                       value="@Model.MaHD"
+                                       readonly />
+
+                                @if (xemDonHang &&
+                                     !string.IsNullOrWhiteSpace(Model.MaHD))
+                                {
+                                    <a asp-controller="DonHang"
+                                       asp-action="Details"
+                                       asp-route-id="@Model.MaHD"
+                                       class="btn btn-outline-success"
+                                       title="Xem chi tiết đơn hàng">
+
+                                        <i class="bi bi-box-arrow-up-right"></i>
+
+                                    </a>
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Khách hàng -->
+                        <div class="col-md-6 mb-3">
+
+                            <label for="TenKhachHang"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Khách Hàng
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 text-secondary">
+
+                                    <i class="bi bi-person"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="TenKhachHang"
+                                       class="form-control readonly-field border-start-0 ps-0"
+                                       value="@tenKH"
+                                       readonly />
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================== -->
+                    <!-- 3.3. NHÂN VIÊN VÀ SIÊU THỊ         -->
+                    <!-- ================================== -->
+
+                    <div class="row">
+
+                        <!-- Nhân viên xử lý -->
+                        <div class="col-md-6 mb-3">
+
+                            <label for="TenNhanVien"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Nhân Viên Xử Lý
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 text-secondary">
+
+                                    <i class="bi bi-person-badge"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="TenNhanVien"
+                                       class="form-control readonly-field border-start-0 ps-0"
+                                       value="@tenNV"
+                                       readonly />
+
+                            </div>
+
+                        </div>
+
+
+                        <!-- Siêu thị -->
+                        <div class="col-md-6 mb-3">
+
+                            <label for="TenSieuThi"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Siêu Thị
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 text-success">
+
+                                    <i class="bi bi-shop-window"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="TenSieuThi"
+                                       class="form-control readonly-field border-start-0 ps-0"
+                                       value="@tenST"
+                                       readonly />
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================== -->
+                    <!-- 3.4. CA BÁN HÀNG                   -->
+                    <!-- ================================== -->
+
+                    <div class="row">
+
+                        <div class="col-md-6 mb-3">
+
+                            <label for="MaCa"
+                                   class="form-label fw-semibold small text-secondary">
+
+                                Ca Bán Hàng Thực Hiện Trả Hàng
+
+                            </label>
+
+                            <div class="input-group">
+
+                                <span class="input-group-text bg-light border-end-0 text-success">
+
+                                    <i class="bi bi-clock-history"></i>
+
+                                </span>
+
+                                <input type="text"
+                                       id="MaCa"
+                                       class="form-control readonly-field border-start-0 ps-0"
+                                       value="@Model.MaCa"
+                                       readonly />
+
+                                @if (xemCaBanHang &&
+                                     !string.IsNullOrWhiteSpace(Model.MaCa))
+                                {
+                                    <a asp-controller="CaBanHang"
+                                       asp-action="Details"
+                                       asp-route-id="@Model.MaCa"
+                                       class="btn btn-outline-success"
+                                       title="Xem chi tiết ca bán hàng">
+
+                                        <i class="bi bi-box-arrow-up-right"></i>
+
+                                    </a>
+                                }
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- ================================== -->
+                    <!-- 3.5. LÝ DO TRẢ HÀNG                -->
+                    <!-- ================================== -->
+
+                    <div class="mb-0">
+
+                        <label for="LyDoTra"
+                               class="form-label fw-semibold small text-secondary">
+
+                            Lý Do Trả Hàng
+
+                        </label>
+
+                        <textarea id="LyDoTra"
+                                  class="form-control readonly-field"
+                                  rows="3"
+                                  readonly>@(string.IsNullOrWhiteSpace(Model.LyDoTra) ? "---" : Model.LyDoTra)</textarea>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================================== -->
+    <!-- 4. DANH SÁCH SẢN PHẨM TRẢ HÀNG                     -->
+    <!-- ================================================== -->
+
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+
+        <div class="card-body p-4">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+
+                <h5 class="fw-bold text-success mb-0">
+
+                    <i class="bi bi-box-seam me-2"></i>
+
+                    Danh Sách Sản Phẩm Trả Hàng
+
+                </h5>
+
+                <div class="d-flex flex-wrap gap-2">
+
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+
+                        Số loại sản phẩm: @dsChiTietTraHang.Count()
+
+                    </span>
+
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+
+                        Tổng số lượng trả: @dsChiTietTraHang.Sum(ct => ct.SoLuongTra)
+
+                    </span>
+
+                </div>
+
+            </div>
+
+
+            <div class="table-responsive">
+
+                <table id="sanPhamTraHangTable"
+                       class="table table-bordered table-hover align-middle detail-table mb-0">
+
+                    <!-- ================================== -->
+                    <!-- 4.1. TIÊU ĐỀ CỘT                   -->
+                    <!-- ================================== -->
+
+                    <thead class="table-light text-secondary">
+
+                        <tr>
+
+                            <th class="text-center">STT</th>
+
+                            <th>Mã Sản Phẩm</th>
+
+                            <th>Tên Sản Phẩm</th>
+
+                            <th class="text-center">Số Lượng Trả</th>
+
+                            <th class="text-end">Đơn Giá Trả</th>
+
+                            <th class="text-center">Thuế Suất</th>
+
+                            <th class="text-end">Tiền Thuế</th>
+
+                            <th class="text-end">Thành Tiền Trả</th>
+
+                            <th>Ghi Chú</th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <!-- ================================== -->
+                    <!-- 4.2. DỮ LIỆU SẢN PHẨM              -->
+                    <!-- ================================== -->
+
+                    <tbody>
+
+                        @if (dsChiTietTraHang.Any())
+                        {
+                            int stt = 1;
+
+                            foreach (var ct in dsChiTietTraHang)
+                            {
+                                // Tên sản phẩm
+                                string tenSP = ct.SanPhamNavigation?.TenSP
+                                    ?? ct.MaSP;
+
+                                <tr>
+
+                                    <!-- STT -->
+                                    <td class="text-center fw-semibold text-muted">
+
+                                        @stt
+
+                                    </td>
+
+
+                                    <!-- Mã sản phẩm -->
+                                    <td class="fw-semibold text-success">
+
+                                        @ct.MaSP
+
+                                    </td>
+
+
+                                    <!-- Tên sản phẩm -->
+                                    <td>
+
+                                        @tenSP
+
+                                    </td>
+
+
+                                    <!-- Số lượng trả -->
+                                    <td class="text-center fw-semibold">
+
+                                        @ct.SoLuongTra.ToString("N0", viVN)
+
+                                    </td>
+
+
+                                    <!-- Đơn giá trả -->
+                                    <td class="text-end text-nowrap">
+
+                                        @HienThiTien(ct.DonGiaTra)
+
+                                    </td>
+
+
+                                    <!-- Thuế suất -->
+                                    <td class="text-center">
+
+                                        @HienThiThueSuat(ct.ThueSuat)
+
+                                    </td>
+
+
+                                    <!-- Tiền thuế -->
+                                    <td class="text-end text-nowrap">
+
+                                        @HienThiTien(ct.TienThue)
+
+                                    </td>
+
+
+                                    <!-- Thành tiền trả -->
+                                    <td class="text-end text-nowrap fw-semibold">
+
+                                        @HienThiTien(ct.ThanhTienTra)
+
+                                    </td>
+
+
+                                    <!-- Ghi chú -->
+                                    <td>
+
+                                        @(string.IsNullOrWhiteSpace(ct.GhiChu)
+                                            ? "---"
+                                            : ct.GhiChu)
+
+                                    </td>
+
+                                </tr>
+
+                                stt++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+
+                                <td colspan="9"
+                                    class="text-center text-muted py-4">
+
+                                    <i class="bi bi-inbox me-2"></i>
+
+                                    Không có dữ liệu sản phẩm trả hàng.
+
+                                </td>
+
+                            </tr>
+                        }
+
+                    </tbody>
+
+
+                    <!-- ================================== -->
+                    <!-- 4.3. TỔNG CỘNG                     -->
+                    <!-- ================================== -->
+
+                    <tfoot>
+
+                        <tr class="table-light fw-bold">
+
+                            <td colspan="3"
+                                class="text-end text-dark">
+
+                                Tổng cộng:
+
+                            </td>
+
+                            <td class="text-center">
+
+                                @dsChiTietTraHang.Sum(ct => ct.SoLuongTra).ToString("N0", viVN)
+
+                            </td>
+
+                            <td></td>
+
+                            <td></td>
+
+                            <td class="text-end text-nowrap">
+
+                                @HienThiTien(dsChiTietTraHang.Sum(ct => ct.TienThue ?? 0m))
+
+                            </td>
+
+                            <td class="text-end text-nowrap text-success">
+
+                                @HienThiTien(dsChiTietTraHang.Sum(ct => ct.ThanhTienTra))
+
+                            </td>
+
+                            <td></td>
+
+                        </tr>
+
+                    </tfoot>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- ================================================== -->
+    <!-- 5. TỔNG TIỀN HOÀN TRẢ                              -->
+    <!-- ================================================== -->
+
+    <div class="row justify-content-end mb-5">
+
+        <div class="col-lg-5 col-md-7">
+
+            <div class="card border-0 shadow-sm rounded-3">
+
+                <div class="card-body p-4">
+
+                    <h5 class="fw-bold text-success mb-3">
+
+                        <i class="bi bi-wallet2 me-2"></i>
+
+                        Tổng Tiền Hoàn Trả
+
+                    </h5>
+
+
+                    <!-- Tổng tiền trước thuế -->
+                    <div class="summary-row">
+
+                        <span class="summary-label">
+
+                            Tổng tiền trước thuế
+
+                        </span>
+
+                        <span class="summary-value">
+
+                            @HienThiTien(Model.TongTienTruocThue)
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- Tổng tiền thuế -->
+                    <div class="summary-row">
+
+                        <span class="summary-label">
+
+                            Tổng tiền thuế
+
+                        </span>
+
+                        <span class="summary-value">
+
+                            @HienThiTien(Model.TongTienThue)
+
+                        </span>
+
+                    </div>
+
+
+                    <!-- Tổng tiền hoàn trả -->
+                    <div class="summary-row summary-total">
+
+                        <span class="summary-label">
+
+                            Tổng tiền hoàn trả
+
+                        </span>
+
+                        <span class="summary-value">
+
+                            @HienThiTien(Model.TongTienTra)
+
+                        </span>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>

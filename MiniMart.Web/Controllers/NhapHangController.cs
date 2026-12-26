@@ -139,6 +139,7 @@ namespace MiniMart.Web.Controllers
                 .Select(tk => new
                 {
                     tk.MaSP,
+                    UPC = tk.SanPhamNavigation != null ? tk.SanPhamNavigation.UPC ?? string.Empty : string.Empty,
                     TenSP = tk.SanPhamNavigation != null ? tk.SanPhamNavigation.TenSP : tk.MaSP,
                     GiaNhap = Convert.ToInt64(Math.Round(tk.GiaNhap, 0, MidpointRounding.AwayFromZero))
                 })
@@ -233,7 +234,7 @@ namespace MiniMart.Web.Controllers
             foreach (var ct in chiTiets)
             {
                 decimal giaNhapMoi = ct.DonGiaNhap;
-                decimal giaGocMoi = Math.Round(giaNhapMoi * 1.2m, 0, MidpointRounding.AwayFromZero);
+                decimal giaGocMoi = Math.Round(giaNhapMoi * 1.25m, 0, MidpointRounding.AwayFromZero);
 
                 var tonKho = await _context.SanPhamTonKhos
                     .FirstOrDefaultAsync(t => t.MaST == phieuNhap.MaST && t.MaSP == ct.MaSP);

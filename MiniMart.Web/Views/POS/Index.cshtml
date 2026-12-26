@@ -50,6 +50,7 @@
                             <th class="text-center" style="width: 5%;">STT</th>
                             <th>Mã POS</th>
                             <th>Tên POS</th>
+                            <th>UUID POS</th>
                             <th>Siêu Thị Trực Thuộc</th>
                             <th class="text-center">Trạng Thái Sử Dụng</th>
                         </tr>
@@ -57,8 +58,9 @@
                             <th class="text-center"></th>
                             <th><input type="text" class="form-control form-control-sm column-search" data-col="1" placeholder="Nhập mã POS..." /></th>
                             <th><input type="text" class="form-control form-control-sm column-search" data-col="2" placeholder="Nhập tên POS..." /></th>
+                            <th><input type="text" class="form-control form-control-sm column-search" data-col="3" placeholder="Nhập UUID POS..." /></th>
                             <th>
-                                <select class="form-select form-select-sm select2-filter" data-col="3" style="width: 100%;">
+                                <select class="form-select form-select-sm select2-filter" data-col="4" style="width: 100%;">
                                     <option value="">Tất cả siêu thị</option>
                                     @if (Model != null)
                                     {
@@ -70,7 +72,7 @@
                                 </select>
                             </th>
                             <th class="text-center">
-                                <select class="form-select form-select-sm select2-filter" data-col="4" style="width: 100%;">
+                                <select class="form-select form-select-sm select2-filter" data-col="5" style="width: 100%;">
                                     <option value="">Tất cả trạng thái</option>
                                     <option value="Đã sử dụng">Đã sử dụng</option>
                                     <option value="Chưa sử dụng">Chưa sử dụng</option>
@@ -89,6 +91,7 @@
                                     <td class="text-center fw-semibold text-muted">@chiSo</td>
                                     <td class="fw-bold text-success">@item.MaPOS</td>
                                     <td class="fw-semibold text-dark">@item.TenPOS</td>
+                                    <td class="text-muted text-break">@item.UUID</td>
                                     <td>
                                         <span class="text-primary fw-semibold">
                                             @(item.SieuThiNavigation != null ? item.SieuThiNavigation.TenST : item.MaST)
