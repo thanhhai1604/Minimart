@@ -1,0 +1,2715 @@
+@* MiniMart POS - Giao diện đồng bộ dữ liệu dùng trong Login.cshtml. *@
+<style>
+    /* ==================================================
+           1. GIAO DIỆN LỚP PHỦ ĐỒNG BỘ
+           ================================================== */
+    #posDongBoOverlay[hidden] {
+        display: none !important;
+    }
+    #posDongBoOverlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: #f4f6f5;
+        font-family: 'Segoe UI', sans-serif;
+    }
+    /* ==================================================
+           2. KHUNG ĐỒNG BỘ DỮ LIỆU
+           ================================================== */
+    .pos-db-card {
+        width: min(720px, 100%);
+        padding: 36px;
+        background: white;
+        border: 1px solid #dce5df;
+        border-radius: 16px;
+        text-align: center;
+        box-shadow: 0 12px 40px #173b2520;
+    }
+    .pos-db-logo {
+        width: 210px;
+        max-width: 100%;
+        height: auto;
+    }
+    .pos-db-title {
+        font-size: 24px;
+        color: #198754;
+        margin: 22px 0 12px;
+        font-weight: 700;
+    }
+    /* ==================================================
+           3. THANH TIẾN TRÌNH VÀ HIỆU ỨNG XE ĐẨY
+           ================================================== */
+    .pos-db-progress {
+        width: 100%;
+        height: 76px;
+        margin: 16px 0;
+    }
+        .pos-db-progress[hidden] {
+            display: none !important;
+        }
+        .pos-db-progress svg {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+    .pos-db-cart {
+        animation: posDbCartRun 2.823529s linear infinite;
+    }
+    .pos-db-fill {
+        animation: posDbFillRun 2.823529s linear infinite;
+        transform-origin: 12px 63px;
+    }
+    @@keyframes posDbCartRun {
+        from {
+            transform: translateX(12px);
+        }
+        to {
+            transform: translateX(372px);
+        }
+    }
+    @@keyframes posDbFillRun {
+        from {
+            transform: scaleX(0.1193);
+        }
+        to {
+            transform: scaleX(0.945);
+        }
+    }
+    .pos-db-progress[data-done='true'] .pos-db-cart {
+        animation: none;
+        transform: translateX(372px);
+    }
+    .pos-db-progress[data-done='true'] .pos-db-fill {
+        animation: none;
+        transform: scaleX(1);
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .pos-db-cart {
+            animation: none;
+            transform: translateX(192px);
+        }
+        .pos-db-fill {
+            animation: none;
+            transform: scaleX(0.53);
+        }
+    }
+    /* ==================================================
+           3.1. ICON GIỎ HÀNG LỖI
+           ================================================== */
+    #posDbErrorIcon[hidden] {
+        display: none !important;
+    }
+    #posDbErrorIcon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+        margin: 12px 0 16px;
+    }
+        #posDbErrorIcon img {
+            display: block;
+            width: 100px;
+            height: 100px;
+            max-width: 100%;
+            object-fit: contain;
+            user-select: none;
+            pointer-events: none;
+        }
+    /* ==================================================
+           4. DANH SÁCH CÁC BƯỚC ĐỒNG BỘ
+           ================================================== */
+    .pos-db-steps {
+        list-style: none;
+        padding: 0;
+        text-align: left;
+        margin: 16px 0;
+    }
+        .pos-db-steps li {
+            padding: 9px 0;
+            color: #68736c;
+        }
+            .pos-db-steps li[data-state='done'] {
+                color: #198754;
+            }
+            .pos-db-steps li[data-state='active'] {
+                color: #198754;
+                font-weight: 700;
+            }
+            .pos-db-steps li[data-state='error'] {
+                color: #b42318;
+                font-weight: 700;
+            }
+            .pos-db-steps li[data-state='skip'] {
+                color: #929b95;
+            }
+    .pos-db-icon {
+        display: inline-block;
+        width: 28px;
+    }
+    /* ==================================================
+           5. THÔNG BÁO TRẠNG THÁI
+           ================================================== */
+    #posDbMessage {
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+        #posDbMessage[data-error='true'] {
+            color: #b42318;
+        }
+    .pos-db-note {
+        color: #68736c;
+        font-size: 14px;
+    }
+    /* ==================================================
+           6. NHÓM NÚT THAO TÁC
+           ================================================== */
+    #posDbActions[hidden] {
+        display: none !important;
+    }
+    #posDbActions:not([hidden]) {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        align-items: center;
+        gap: 10px;
+        margin-top: 20px;
+    }
+    #posDbRetry,
+    #posDbReset {
+        min-height: 40px;
+        padding: 9px 20px;
+        font-weight: 500;
+        border-radius: 8px;
+    }
+        #posDbReset[hidden] {
+            display: none !important;
+        }
+    /* ==================================================
+           7. NÚT QUAY LẠI
+           ================================================== */
+    #posDbCancel {
+        position: absolute;
+        bottom: 24px;
+        left: 24px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 42px;
+        padding: 10px 18px;
+        background: #ffffff;
+        color: #495057;
+        border: 1px solid #dce5df;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 2px 8px #173b2510;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+        #posDbCancel:hover {
+            background: #e9f5ed;
+            border-color: #198754;
+            color: #198754;
+        }
+        #posDbCancel:active {
+            background: #dcefe3;
+        }
+        #posDbCancel:focus-visible {
+            outline: 2px solid #198754;
+            outline-offset: 3px;
+        }
+        #posDbCancel svg {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+        }
+    /* ==================================================
+           8. POPUP XÁC NHẬN XÓA DỮ LIỆU
+           ================================================== */
+    #posDbConfirm[hidden] {
+        display: none !important;
+    }
+    #posDbConfirm {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        background: rgba(0, 0, 0, 0.45);
+        overflow-y: auto;
+    }
+    .pos-db-confirm-dialog {
+        width: min(580px, 100%);
+        max-height: calc(100vh - 48px);
+        display: flex;
+        flex-direction: column;
+        background: #ffffff;
+        border: 1px solid #dee2e6;
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.22);
+        text-align: left;
+    }
+    /* ==================================================
+           8.1. HEADER POPUP
+           ================================================== */
+    .pos-db-confirm-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 20px;
+        background: #dc3545;
+        color: #ffffff;
+        flex-shrink: 0;
+    }
+    .pos-db-confirm-heading {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+        .pos-db-confirm-heading svg {
+            width: 23px;
+            height: 23px;
+            flex-shrink: 0;
+        }
+    #posDbConfirmTitle {
+        margin: 0;
+        font-size: 19px;
+        font-weight: 600;
+        color: #ffffff;
+        line-height: 1.4;
+    }
+    #posDbConfirmClose {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 30px;
+        height: 30px;
+        padding: 4px;
+        border: 0;
+        border-radius: 5px;
+        background: transparent;
+        color: #ffffff;
+        cursor: pointer;
+        flex-shrink: 0;
+    }
+        #posDbConfirmClose svg {
+            width: 20px;
+            height: 20px;
+        }
+        #posDbConfirmClose:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.18);
+        }
+        #posDbConfirmClose:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    /* ==================================================
+           8.2. NỘI DUNG POPUP
+           ================================================== */
+    .pos-db-confirm-body {
+        padding: 20px;
+        overflow-y: auto;
+        min-height: 0;
+    }
+    .pos-db-confirm-description {
+        margin: 0 0 14px;
+        color: #212529;
+        font-size: 15px;
+        line-height: 1.6;
+    }
+    /* ==================================================
+           8.3. THÔNG TIN POS CŨ
+           ================================================== */
+    .pos-db-confirm-info {
+        padding: 14px 16px;
+        margin-bottom: 16px;
+        background: #f8f9fa;
+        border: 1px solid #e2e6ea;
+        border-radius: 6px;
+    }
+    .pos-db-info-row {
+        display: grid;
+        grid-template-columns: 145px minmax(0, 1fr);
+        gap: 10px;
+        align-items: start;
+        padding: 5px 0;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+    .pos-db-info-label {
+        font-weight: 600;
+        color: #495057;
+    }
+    .pos-db-info-value {
+        font-weight: 500;
+        color: #212529;
+        overflow-wrap: anywhere;
+        word-break: break-word;
+    }
+    #posDbOldMaPOS {
+        font-weight: 700;
+    }
+    #posDbOldUUID {
+        font-family: Consolas, monospace;
+        font-size: 13px;
+    }
+    #posDbOldTenST {
+        color: #0d6efd;
+        font-weight: 600;
+    }
+    /* ==================================================
+           8.4. CẢNH BÁO XÓA DỮ LIỆU
+           ================================================== */
+    .pos-db-confirm-warning {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        padding: 12px 14px;
+        margin-bottom: 20px;
+        background: #fff1f2;
+        color: #b42318;
+        border: 1px solid #f1b8be;
+        border-radius: 6px;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+        .pos-db-confirm-warning svg {
+            width: 18px;
+            height: 18px;
+            margin-top: 2px;
+            flex-shrink: 0;
+        }
+    /* ==================================================
+           8.5. KHUNG XÁC NHẬN TÀI KHOẢN
+           ================================================== */
+    .pos-db-auth-fieldset {
+        min-width: 0;
+        margin: 0;
+        padding: 14px 16px 16px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+    }
+        .pos-db-auth-fieldset legend {
+            float: none;
+            width: auto;
+            margin: 0;
+            padding: 0 8px;
+            color: #198754;
+            font-size: 15px;
+            font-weight: 600;
+        }
+    .pos-db-auth-group {
+        margin-bottom: 14px;
+    }
+        .pos-db-auth-group:last-child {
+            margin-bottom: 0;
+        }
+    .pos-db-auth-label {
+        display: block;
+        margin-bottom: 7px;
+        color: #212529;
+        font-size: 14px;
+        font-weight: 600;
+    }
+    .pos-db-auth-required {
+        color: #dc3545;
+    }
+    .pos-db-auth-input {
+        display: block;
+        width: 100%;
+        min-height: 42px;
+        padding: 10px 12px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #212529;
+        font-size: 14px;
+        outline: none;
+        box-sizing: border-box;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+        .pos-db-auth-input:focus {
+            border-color: #198754;
+            box-shadow: 0 0 0 3px rgba(25, 135, 84, 0.12);
+        }
+        .pos-db-auth-input[aria-invalid='true'] {
+            border-color: #dc3545;
+        }
+            .pos-db-auth-input[aria-invalid='true']:focus {
+                box-shadow: 0 0 0 3px rgba(220, 53, 69, 0.12);
+            }
+        .pos-db-auth-input:disabled {
+            background: #f1f3f5;
+            cursor: not-allowed;
+        }
+    /* ==================================================
+           8.6. HIỂN THỊ VÀ ẨN MẬT KHẨU
+           ================================================== */
+    .pos-db-password-wrapper {
+        position: relative;
+    }
+        .pos-db-password-wrapper .pos-db-auth-input {
+            padding-right: 46px;
+        }
+    #posDbTogglePassword {
+        position: absolute;
+        top: 50%;
+        right: 5px;
+        transform: translateY(-50%);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 34px;
+        padding: 5px;
+        background: transparent;
+        border: 0;
+        border-radius: 5px;
+        color: #6c757d;
+        cursor: pointer;
+    }
+        #posDbTogglePassword:hover:not(:disabled) {
+            color: #198754;
+            background: #edf5ef;
+        }
+        #posDbTogglePassword:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        #posDbTogglePassword svg {
+            width: 20px;
+            height: 20px;
+        }
+    #posDbEyeOpen[hidden],
+    #posDbEyeClosed[hidden] {
+        display: none !important;
+    }
+    /* ==================================================
+           8.7. THÔNG BÁO LỖI XÁC THỰC
+           ================================================== */
+    #posDbAuthError[hidden] {
+        display: none !important;
+    }
+    #posDbAuthError {
+        margin: 12px 0 0;
+        padding: 10px 12px;
+        background: #fff1f2;
+        color: #b42318;
+        border: 1px solid #f1b8be;
+        border-radius: 6px;
+        font-size: 14px;
+        line-height: 1.5;
+        overflow-wrap: anywhere;
+        white-space: pre-line;
+    }
+    /* ==================================================
+           8.8. TRẠNG THÁI ĐANG XÁC THỰC
+           ================================================== */
+    #posDbAuthStatus[hidden] {
+        display: none !important;
+    }
+    #posDbAuthStatus {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        color: #198754;
+        font-size: 14px;
+    }
+    .pos-db-auth-spinner {
+        display: inline-block;
+        width: 17px;
+        height: 17px;
+        border: 2px solid rgba(25, 135, 84, 0.2);
+        border-top-color: #198754;
+        border-radius: 50%;
+        animation: posDbAuthSpin 0.7s linear infinite;
+        flex-shrink: 0;
+    }
+    @@keyframes posDbAuthSpin {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+    @@media (prefers-reduced-motion: reduce) {
+        .pos-db-auth-spinner {
+            animation: none;
+        }
+    }
+    /* ==================================================
+           8.9. FOOTER POPUP
+           ================================================== */
+    .pos-db-confirm-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        padding: 14px 20px;
+        border-top: 1px solid #dee2e6;
+        background: #ffffff;
+        flex-shrink: 0;
+    }
+        .pos-db-confirm-actions button {
+            min-height: 40px;
+            padding: 9px 18px;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+    #posDbConfirmCancel {
+        background: #6c757d;
+        border-color: #6c757d;
+        color: #ffffff;
+    }
+        #posDbConfirmCancel:hover:not(:disabled) {
+            background: #5c636a;
+            border-color: #565e64;
+        }
+    #posDbConfirmDelete {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+        #posDbConfirmDelete svg {
+            width: 17px;
+            height: 17px;
+        }
+        #posDbConfirmDelete:disabled,
+        #posDbConfirmCancel:disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+    /* ==================================================
+           9. RESPONSIVE
+           ================================================== */
+    @@media (max-width: 576px) {
+        #posDongBoOverlay {
+            padding: 24px 16px 80px;
+            overflow-y: auto;
+        }
+        .pos-db-card {
+            padding: 24px;
+        }
+        #posDbCancel {
+            bottom: 16px;
+            left: 16px;
+        }
+        .pos-db-title {
+            font-size: 21px;
+        }
+        #posDbActions:not([hidden]) {
+            gap: 8px;
+        }
+        #posDbErrorIcon img {
+            width: 80px;
+            height: 80px;
+        }
+        #posDbConfirm {
+            padding: 16px;
+        }
+        .pos-db-confirm-dialog {
+            max-height: calc(100vh - 32px);
+        }
+        .pos-db-confirm-header {
+            padding: 14px 16px;
+        }
+        #posDbConfirmTitle {
+            font-size: 17px;
+        }
+        .pos-db-confirm-body {
+            padding: 16px;
+        }
+        .pos-db-confirm-info {
+            padding: 10px 12px;
+        }
+        .pos-db-info-row {
+            grid-template-columns: 115px minmax(0, 1fr);
+            gap: 8px;
+            font-size: 13px;
+        }
+        .pos-db-auth-fieldset {
+            padding: 12px;
+        }
+        .pos-db-confirm-actions {
+            padding: 12px 16px;
+        }
+            .pos-db-confirm-actions button {
+                padding: 9px 14px;
+            }
+    }
+</style>
+@* ==================================================
+   10. GIAO DIỆN ĐỒNG BỘ DỮ LIỆU
+   ================================================== *@
+<div id="posDongBoOverlay"
+     hidden
+     role="dialog"
+     aria-modal="true"
+     aria-labelledby="posDbTitle"
+     tabindex="-1">
+    <section class="pos-db-card">
+        @* 10.1. Logo MiniMart POS *@
+        <img class="pos-db-logo"
+             src="@Url.Content("~/Images/Branding/Minimart_POS_Logo.png")"
+             alt="MiniMart POS" />
+        @* 10.2. Tiêu đề *@
+        <h2 id="posDbTitle"
+            class="pos-db-title">
+            ĐỒNG BỘ DỮ LIỆU
+        </h2>
+        @* 10.3. Thông báo trạng thái *@
+        <p id="posDbMessage"
+           role="status"
+           aria-live="polite">
+            Đang chuẩn bị đồng bộ...
+        </p>
+        @* 10.4. Thanh tiến trình và hiệu ứng xe đẩy *@
+        <div id="posDbProgress"
+             class="pos-db-progress"
+             role="progressbar"
+             aria-label="Tiến trình đồng bộ"
+             aria-valuemin="0"
+             aria-valuemax="100">
+            <svg viewBox="0 0 460 76"
+                 aria-hidden="true">
+                <path d="M12 63 H448"
+                      stroke="#DAF2E1"
+                      stroke-width="18"
+                      stroke-linecap="round" />
+                <path class="pos-db-fill"
+                      d="M12 63 H448"
+                      stroke="#008C31"
+                      stroke-width="18"
+                      stroke-linecap="round" />
+                <g class="pos-db-cart">
+                    <g transform="translate(0 14)">
+                        <path d="M7 17 H23 M2 25 H25 M9 33 H27"
+                              stroke="#41B45B"
+                              stroke-width="3"
+                              stroke-linecap="round"
+                              fill="none" />
+                        <g stroke="#008C31"
+                           stroke-width="4.5"
+                           stroke-linecap="round"
+                           stroke-linejoin="round">
+                            <path d="M29 12 H72 L65 35 H36 Z"
+                                  fill="white" />
+                            <path d="M18 5 H27 L39 41 H65 M33 23 H68 M43 13 L47 34 M59 13 L57 34"
+                                  fill="none" />
+                        </g>
+                        <circle cx="40"
+                                cy="49"
+                                r="7"
+                                fill="white" />
+                        <circle cx="64"
+                                cy="49"
+                                r="7"
+                                fill="white" />
+                        <circle cx="40"
+                                cy="49"
+                                r="5"
+                                fill="#008C31" />
+                        <circle cx="64"
+                                cy="49"
+                                r="5"
+                                fill="#008C31" />
+                        <circle cx="40"
+                                cy="49"
+                                r="2"
+                                fill="white" />
+                        <circle cx="64"
+                                cy="49"
+                                r="2"
+                                fill="white" />
+                    </g>
+                </g>
+            </svg>
+        </div>
+        @* ==================================================
+           10.4.1. ICON GIỎ HÀNG LỖI
+           ================================================== *@
+        <div id="posDbErrorIcon" hidden>
+            <img src="@Url.Content("~/Images/Icons/ShoppingCartError.png")"
+                 alt="Đồng bộ dữ liệu thất bại"
+                 draggable="false" />
+        </div>
+        @* 10.5. Danh sách các bước đồng bộ *@
+        <ul class="pos-db-steps"
+            id="posDbSteps">
+            <li>
+                <span class="pos-db-icon">○</span>
+                Khởi tạo cơ sở dữ liệu
+            </li>
+            <li>
+                <span class="pos-db-icon">○</span>
+                Kiểm tra kết nối máy chủ
+            </li>
+            <li>
+                <span class="pos-db-icon">○</span>
+                Tải và lưu dữ liệu
+            </li>
+            <li>
+                <span class="pos-db-icon">○</span>
+                Hoàn thành
+            </li>
+        </ul>
+        @* 10.6. Ghi chú *@
+        <p id="posDbNote"
+           class="pos-db-note">
+            Vui lòng không tắt ứng dụng trong quá trình đồng bộ.
+        </p>
+        @* 10.7. Các nút xử lý khi đồng bộ thất bại *@
+        <div id="posDbActions" hidden>
+            @* Nút thử lại *@
+            <button type="button"
+                    id="posDbRetry"
+                    class="btn btn-success">
+                Thử lại
+            </button>
+            @* Nút xóa dữ liệu cục bộ *@
+            <button type="button"
+                    id="posDbReset"
+                    class="btn btn-danger"
+                    hidden>
+                Xóa dữ liệu cục bộ
+            </button>
+            @* Nút quay lại - góc dưới bên trái *@
+            <button type="button"
+                    id="posDbCancel"
+                    aria-label="Quay lại màn hình đăng nhập">
+                <svg xmlns="http://www.w3.org/2000/svg"
+                     viewBox="0 0 24 24"
+                     fill="none"
+                     stroke="currentColor"
+                     stroke-width="2"
+                     stroke-linecap="round"
+                     stroke-linejoin="round"
+                     aria-hidden="true">
+                    <path d="M19 12H5" />
+                    <path d="M12 19l-7-7 7-7" />
+                </svg>
+                <span>Quay lại</span>
+            </button>
+        </div>
+    </section>
+    @* ==================================================
+       11. POPUP XÁC NHẬN XÓA DỮ LIỆU CỤC BỘ
+       ================================================== *@
+    <div id="posDbConfirm"
+         hidden
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="posDbConfirmTitle"
+         tabindex="-1">
+        <section class="pos-db-confirm-dialog">
+            @* ==================================================
+               11.1. HEADER POPUP
+               ================================================== *@
+            <div class="pos-db-confirm-header">
+                <div class="pos-db-confirm-heading">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                        <line x1="12"
+                              y1="9"
+                              x2="12"
+                              y2="13" />
+                        <line x1="12"
+                              y1="17"
+                              x2="12.01"
+                              y2="17" />
+                    </svg>
+                    <h3 id="posDbConfirmTitle">
+                        Xác nhận xóa dữ liệu cục bộ!
+                    </h3>
+                </div>
+                <button type="button"
+                        id="posDbConfirmClose"
+                        aria-label="Đóng popup xác nhận"
+                        title="Đóng">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M18 6L6 18" />
+                        <path d="M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+            @* ==================================================
+               11.2. NỘI DUNG POPUP
+               ================================================== *@
+            <div class="pos-db-confirm-body">
+                <p class="pos-db-confirm-description">
+                    Bạn có chắc chắn muốn xóa dữ liệu của POS sau?
+                </p>
+                @* ==================================================
+                   11.3. THÔNG TIN POS CŨ
+                   ================================================== *@
+                <div class="pos-db-confirm-info">
+                    <div class="pos-db-info-row">
+                        <span class="pos-db-info-label">
+                            Mã POS:
+                        </span>
+                        <span id="posDbOldMaPOS"
+                              class="pos-db-info-value">
+                            —
+                        </span>
+                    </div>
+                    <div class="pos-db-info-row">
+                        <span class="pos-db-info-label">
+                            UUID POS:
+                        </span>
+                        <span id="posDbOldUUID"
+                              class="pos-db-info-value">
+                            —
+                        </span>
+                    </div>
+                    <div class="pos-db-info-row">
+                        <span class="pos-db-info-label">
+                            Tên POS:
+                        </span>
+                        <span id="posDbOldTenPOS"
+                              class="pos-db-info-value">
+                            —
+                        </span>
+                    </div>
+                    <div class="pos-db-info-row">
+                        <span class="pos-db-info-label">
+                            Siêu thị trực thuộc:
+                        </span>
+                        <span id="posDbOldTenST"
+                              class="pos-db-info-value">
+                            —
+                        </span>
+                    </div>
+                </div>
+                @* ==================================================
+                   11.4. CẢNH BÁO XÓA DỮ LIỆU
+                   ================================================== *@
+                <div class="pos-db-confirm-warning">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <circle cx="12"
+                                cy="12"
+                                r="10" />
+                        <line x1="12"
+                              y1="8"
+                              x2="12"
+                              y2="12" />
+                        <line x1="12"
+                              y1="16"
+                              x2="12.01"
+                              y2="16" />
+                    </svg>
+                    <span>
+                        <strong>
+                        Dữ liệu cục bộ và thông tin xác thực ngoại tuyến của POS cũ sẽ bị xóa khỏi thiết bị này.
+                        </strong>
+                    </span>
+                </div>
+                @* ==================================================
+                   11.5. XÁC NHẬN TÀI KHOẢN
+                   ==================================================
+                   Không sử dụng form lồng trong Login.cshtml.
+                   Không tự động lấy tài khoản đăng nhập hiện tại.
+                   Không lưu thông tin xác thực vào IndexedDB.
+                   ================================================== *@
+                <fieldset id="posDbAuthFieldset"
+                          class="pos-db-auth-fieldset">
+                    <legend>
+                        Xác nhận tài khoản
+                    </legend>
+                    @* 11.5.1. Tên đăng nhập *@
+                    <div class="pos-db-auth-group">
+                        <label for="posDbAuthUsername"
+                               class="pos-db-auth-label">
+                            Tên đăng nhập
+                            <span class="pos-db-auth-required">*</span>
+                        </label>
+                        <input type="text"
+                               id="posDbAuthUsername"
+                               class="pos-db-auth-input"
+                               placeholder="Nhập tên đăng nhập"
+                               autocomplete="off"
+                               autocapitalize="none"
+                               spellcheck="false"
+                               maxlength="256"
+                               aria-required="true"
+                               aria-describedby="posDbAuthError" />
+                    </div>
+                    @* 11.5.2. Mật khẩu *@
+                    <div class="pos-db-auth-group">
+                        <label for="posDbAuthPassword"
+                               class="pos-db-auth-label">
+                            Mật khẩu
+                            <span class="pos-db-auth-required">*</span>
+                        </label>
+                        <div class="pos-db-password-wrapper">
+                            <input type="password"
+                                   id="posDbAuthPassword"
+                                   class="pos-db-auth-input"
+                                   placeholder="Nhập mật khẩu"
+                                   autocomplete="off"
+                                   maxlength="1024"
+                                   aria-required="true"
+                                   aria-describedby="posDbAuthError" />
+                            @* 11.5.3. Nút ẩn/hiện mật khẩu *@
+                            <button type="button"
+                                    id="posDbTogglePassword"
+                                    aria-label="Hiển thị mật khẩu"
+                                    aria-pressed="false"
+                                    title="Hiển thị mật khẩu">
+                                @* Icon mắt mở *@
+                                <svg id="posDbEyeOpen"
+                                     xmlns="http://www.w3.org/2000/svg"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true">
+                                    <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z" />
+                                    <circle cx="12"
+                                            cy="12"
+                                            r="3" />
+                                </svg>
+                                @* Icon mắt đóng *@
+                                <svg id="posDbEyeClosed"
+                                     xmlns="http://www.w3.org/2000/svg"
+                                     viewBox="0 0 24 24"
+                                     fill="none"
+                                     stroke="currentColor"
+                                     stroke-width="1.8"
+                                     stroke-linecap="round"
+                                     stroke-linejoin="round"
+                                     aria-hidden="true"
+                                     hidden>
+                                    <path d="M3 3l18 18" />
+                                    <path d="M10.6 10.6a2 2 0 0 0 2.8 2.8" />
+                                    <path d="M9.9 5.2A11 11 0 0 1 12 5c6.5 0 10 7 10 7a16 16 0 0 1-2.2 3.1" />
+                                    <path d="M6.2 6.2C3.5 8 2 12 2 12s3.5 7 10 7a10.7 10.7 0 0 0 5.8-1.8" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    @* 11.5.4. Thông báo lỗi xác thực *@
+                    <div id="posDbAuthError"
+                         role="alert"
+                         aria-live="assertive"
+                         hidden>
+                    </div>
+                    @* 11.5.5. Trạng thái đang xác thực *@
+                    <div id="posDbAuthStatus"
+                         role="status"
+                         aria-live="polite"
+                         hidden>
+                        <span class="pos-db-auth-spinner"
+                              aria-hidden="true">
+                        </span>
+                        <span id="posDbAuthStatusText">
+                            Đang xác thực tài khoản...
+                        </span>
+                    </div>
+                </fieldset>
+            </div>
+            @* ==================================================
+               11.6. FOOTER POPUP
+               ================================================== *@
+            <div class="pos-db-confirm-actions">
+                <button type="button"
+                        id="posDbConfirmCancel"
+                        class="btn btn-secondary">
+                    Hủy bỏ
+                </button>
+                <button type="button"
+                        id="posDbConfirmDelete"
+                        class="btn btn-danger">
+                    <svg xmlns="http://www.w3.org/2000/svg"
+                         viewBox="0 0 24 24"
+                         fill="none"
+                         stroke="currentColor"
+                         stroke-width="2"
+                         stroke-linecap="round"
+                         stroke-linejoin="round"
+                         aria-hidden="true">
+                        <path d="M3 6h18" />
+                        <path d="M8 6V4h8v2" />
+                        <path d="M19 6l-1 14H6L5 6" />
+                        <path d="M10 10v6" />
+                        <path d="M14 10v6" />
+                    </svg>
+                    <span id="posDbConfirmDeleteText">
+                        Xóa và đồng bộ lại
+                    </span>
+                </button>
+            </div>
+        </section>
+    </div>
+</div>
+<script>
+    (() => {
+        'use strict';
+        /* Không dùng chú thích JSDoc vì Razor bắt viết hai ký tự a còng,
+           khiến Visual Studio không đọc được kiểu. */
+        // Giá trị mẫu có kiểu "any" cho tham số (giá trị là undefined).
+        const batKy = Reflect.get({}, 'batKy');
+        function layPhanTu(id = '') {
+            const el = document.getElementById(id);
+            if (!(el instanceof HTMLElement)) throw new Error('Thiếu thành phần giao diện: ' + id);
+            return el;
+        }
+        function layNut(id = '') {
+            const el = layPhanTu(id);
+            if (!(el instanceof HTMLButtonElement)) throw new Error('Thiếu thành phần giao diện: ' + id);
+            return el;
+        }
+        function layONhap(id = '') {
+            const el = layPhanTu(id);
+            if (!(el instanceof HTMLInputElement)) throw new Error('Thiếu thành phần giao diện: ' + id);
+            return el;
+        }
+        function layNhomO(id = '') {
+            const el = layPhanTu(id);
+            if (!(el instanceof HTMLFieldSetElement)) throw new Error('Thiếu thành phần giao diện: ' + id);
+            return el;
+        }
+        // Các module POS được nạp từ các script riêng.
+        const posWindow = {
+            get POSDongBo() { return Reflect.get(window, 'POSDongBo'); },
+            get POSIndexedDB() { return Reflect.get(window, 'POSIndexedDB'); },
+            get POSXacThucOffline() { return Reflect.get(window, 'POSXacThucOffline'); },
+            get miniMartDeviceUUID() { return Reflect.get(window, 'miniMartDeviceUUID'); },
+            get POSGiaoDienDongBo() { return Reflect.get(window, 'POSGiaoDienDongBo'); },
+            set POSGiaoDienDongBo(giaTri) { Reflect.set(window, 'POSGiaoDienDongBo', giaTri); }
+        };
+        // ==================================================
+        // 12. KHAI BÁO CÁC THÀNH PHẦN GIAO DIỆN
+        // ==================================================
+        const overlay =
+            layPhanTu('posDongBoOverlay');
+        const message =
+            layPhanTu('posDbMessage');
+        const progress =
+            layPhanTu('posDbProgress');
+        const errorIcon =
+            layPhanTu('posDbErrorIcon');
+        const actions =
+            layPhanTu('posDbActions');
+        const note =
+            layPhanTu('posDbNote');
+        const steps = [
+            ...Array.from(document.querySelectorAll('#posDbSteps li')).flatMap(el => el instanceof HTMLElement ? [el] : [])
+        ];
+        const retry =
+            layNut('posDbRetry');
+        const cancel =
+            layNut('posDbCancel');
+        const reset =
+            layNut('posDbReset');
+        const mainCard =
+            overlay.querySelector('.pos-db-card');
+        // ==================================================
+        // 12.1. CÁC THÀNH PHẦN POPUP XÁC NHẬN
+        // ==================================================
+        const confirmBox =
+            layPhanTu('posDbConfirm');
+        const confirmClose =
+            layNut('posDbConfirmClose');
+        const confirmCancel =
+            layNut('posDbConfirmCancel');
+        const confirmDelete =
+            layNut('posDbConfirmDelete');
+        const confirmDeleteText =
+            layPhanTu('posDbConfirmDeleteText');
+        // ==================================================
+        // 12.2. THÔNG TIN POS CŨ
+        // ==================================================
+        const oldMaPOS =
+            layPhanTu('posDbOldMaPOS');
+        const oldUUID =
+            layPhanTu('posDbOldUUID');
+        const oldTenPOS =
+            layPhanTu('posDbOldTenPOS');
+        const oldTenST =
+            layPhanTu('posDbOldTenST');
+        // ==================================================
+        // 12.3. THÔNG TIN XÁC THỰC TÀI KHOẢN
+        // ==================================================
+        const authFieldset =
+            layNhomO('posDbAuthFieldset');
+        const authUsername =
+            layONhap('posDbAuthUsername');
+        const authPassword =
+            layONhap('posDbAuthPassword');
+        const authError =
+            layPhanTu('posDbAuthError');
+        const authStatus =
+            layPhanTu('posDbAuthStatus');
+        const authStatusText =
+            layPhanTu('posDbAuthStatusText');
+        const togglePassword =
+            layNut('posDbTogglePassword');
+        const eyeOpen =
+            document.getElementById('posDbEyeOpen');
+        const eyeClosed =
+            document.getElementById('posDbEyeClosed');
+        // ==================================================
+        // 13. CẤU HÌNH CÁC BƯỚC ĐỒNG BỘ
+        // ==================================================
+        // 0: Khởi tạo cơ sở dữ liệu.
+        // 1: Kiểm tra kết nối máy chủ.
+        // 2: Tải và lưu dữ liệu.
+        // 3: Hoàn thành.
+        const codes = Object.freeze({
+            KHOITAO: 0,
+            KETNOI: 1,
+            KIEMTRAPHIENBAN: 1,
+            XACTHUCXOA: 1,
+            DAXACTHUCXOA: 1,
+            XOADULIEU: 2,
+            DAXOADULIEU: 2,
+            KHOITAOFULLSYNC: 2,
+            FULLSYNC: 2,
+            DELTASYNC: 2,
+            CHUYENFULLSYNC: 2,
+            TAILUUDULIEU: 2,
+            LUUDULIEU: 2,
+            HOANTHANH: 3
+        });
+        // ==================================================
+        // 13.1. TRẠNG THÁI XỬ LÝ
+        // ==================================================
+        let busy = false;
+        let current = -1;
+        let previousFocus = JSON.parse('null');
+        let backgrounds = [{ el: document.body, inert: false }].slice(0, 0);
+        // Trạng thái đang đọc thông tin POS cũ.
+        let dangDocPOSCu = false;
+        // Trạng thái đang xác thực và xóa dữ liệu.
+        let dangXacThucXoa = false;
+        // Phạm vi POS cũ đang được hiển thị trong popup.
+        let posCuHienThi = JSON.parse('null');
+        // ==================================================
+        // 14. CẬP NHẬT TRẠNG THÁI CÁC BƯỚC
+        // ==================================================
+        function paint(
+            index = 0,
+            error = false,
+            skipped = false
+        ) {
+            steps.forEach((step, i) => {
+                let state = 'wait';
+                // 14.1. Không cần tải lại dữ liệu.
+                if (skipped && i === 2) {
+                    state = 'skip';
+                }
+                // 14.2. Bước xảy ra lỗi.
+                else if (error && i === index) {
+                    state = 'error';
+                }
+                // 14.3. Bước đã hoàn thành.
+                else if (
+                    i < index ||
+                    (index === 3 && !error)
+                ) {
+                    state = 'done';
+                }
+                // 14.4. Bước đang thực hiện.
+                else if (i === index) {
+                    state = 'active';
+                }
+                // 14.5. Cập nhật trạng thái.
+                step.dataset.state = state;
+                const icons = new Map(Object.entries({
+                    done: '✓',
+                    active: '◉',
+                    error: '!',
+                    wait: '○',
+                    skip: '–'
+                }));
+                const icon = step.querySelector('.pos-db-icon');
+                if (icon) icon.textContent = icons.get(state) ?? '';
+            });
+        }
+        // ==================================================
+        // 14.6. HIỂN THỊ ICON THEO TRẠNG THÁI ĐỒNG BỘ
+        // ==================================================
+        function hienThiIconLoi(coLoi = false) {
+            progress.hidden = coLoi;
+            errorIcon.hidden = !coLoi;
+        }
+        // ==================================================
+        // 15. HIỂN THỊ GIAO DIỆN ĐỒNG BỘ
+        // ==================================================
+        function show() {
+            previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+            backgrounds = [];
+            // 15.1. Vô hiệu hóa các thành phần
+            // nằm ngoài giao diện đồng bộ.
+            let node = overlay;
+            while (node.parentElement) {
+                const cha = node.parentElement;
+                for (
+                    const sibling
+                    of cha.children
+                ) {
+                    if (
+                        sibling instanceof HTMLElement &&
+                        sibling !== node &&
+                        ![
+                            'SCRIPT',
+                            'STYLE',
+                            'LINK'
+                        ].includes(sibling.tagName)
+                    ) {
+                        backgrounds.push({ el: sibling, inert: sibling.inert });
+                        sibling.inert = true;
+                    }
+                }
+                if (
+                    cha === document.body
+                ) {
+                    break;
+                }
+                node = cha;
+            }
+            // 15.2. Hiển thị lớp phủ.
+            overlay.hidden = false;
+            overlay.focus();
+        }
+        // ==================================================
+        // 16. ĐÓNG GIAO DIỆN ĐỒNG BỘ
+        // ==================================================
+        function hide() {
+            // 16.1. Đóng popup xác nhận.
+            dongPopupXacNhan();
+            // 16.2. Xóa thông tin tài khoản.
+            xoaThongTinXacThuc();
+            // 16.3. Khôi phục trạng thái xử lý.
+            dangDocPOSCu = false;
+            dangXacThucXoa = false;
+            posCuHienThi = null;
+            datTrangThaiXacThuc(false);
+            // 16.4. Xóa các sự kiện thao tác.
+            retry.onclick = null;
+            cancel.onclick = null;
+            reset.onclick = null;
+            retry.disabled = false;
+            cancel.disabled = false;
+            reset.disabled = false;
+            // 16.5. Ẩn các nút thao tác.
+            actions.hidden = true;
+            reset.hidden = true;
+            // 16.6. Ẩn icon giỏ hàng lỗi.
+            errorIcon.hidden = true;
+            // 16.7. Đóng lớp phủ.
+            overlay.hidden = true;
+            // 16.8. Khôi phục trạng thái giao diện.
+            backgrounds.forEach(({ el, inert }) => {
+                el.inert = inert;
+            });
+            backgrounds = [];
+            // 16.9. Khôi phục focus.
+            previousFocus?.focus();
+            previousFocus = null;
+        }
+        // ==================================================
+        // 17. CẬP NHẬT TIẾN TRÌNH ĐỒNG BỘ
+        // ==================================================
+        function update({
+            buoc,
+            thongBao,
+            phanTram
+        } = batKy) {
+            // 17.1. Lỗi xác thực phải được xử lý
+            // trong popup xác nhận tài khoản.
+            if (buoc === 'XACTHUCXOATHATBAI') {
+                return;
+            }
+            // 17.2. Cập nhật thông báo.
+            message.textContent =
+                thongBao || '';
+            // 17.3. Xử lý đồng bộ thất bại.
+            if (buoc === 'THATBAI') {
+                message.dataset.error = 'true';
+                paint(
+                    Math.max(current, 0),
+                    true
+                );
+                hienThiIconLoi(true);
+                return;
+            }
+            // 17.4. Cập nhật bước hiện tại.
+            const index = new Map(Object.entries(codes)).get(buoc) ?? Number.NaN;
+            if (Number.isInteger(index)) {
+                current = Math.max(
+                    current,
+                    index
+                );
+                paint(current);
+            }
+            // 17.5. Cập nhật phần trăm tiến trình.
+            if (Number.isFinite(phanTram)) {
+                const giaTri = Math.min(
+                    100,
+                    Math.max(
+                        0,
+                        Math.floor(phanTram)
+                    )
+                );
+                progress.setAttribute(
+                    'aria-valuenow',
+                    String(giaTri)
+                );
+            }
+        }
+        // ==================================================
+        // 18. KIỂM TRA ĐIỀU KIỆN HIỂN THỊ NÚT XÓA
+        // ==================================================
+        // Đây chỉ là điều kiện hiển thị giao diện.
+        // Quyền POS_DL_XOADULIEUCUCBO phải được xác thực
+        // tại Backend, không kiểm tra quyền bằng giao diện.
+        function kiemTraHienThiNutXoa(
+            result = batKy,
+            phanHoiDangNhap = batKy
+        ) {
+            return (
+                // 18.1. Dữ liệu cục bộ thuộc POS khác.
+                result?.maLoi ===
+                'DULIEUCUCBOKHACPOS' &&
+                // 18.2. Đăng nhập thành công.
+                phanHoiDangNhap?.success === true &&
+                // 18.3. Môi trường Online.
+                navigator.onLine &&
+                location.protocol === 'https:' &&
+                location.pathname ===
+                '/POSClient/Login' &&
+                window.top === window &&
+                new URLSearchParams(
+                    location.search
+                ).get('mode') !== 'offline' &&
+                document.body?.dataset.cheDo !==
+                'OFFLINE' &&
+                // 18.4. Kiểm tra DongBo.js.
+                typeof posWindow.POSDongBo
+                    ?.xoaVaDongBoLai === 'function' &&
+                // 18.5. Kiểm tra IndexedDB.js.
+                typeof posWindow.POSIndexedDB
+                    ?.xoaDuLieuCucBo === 'function' &&
+                typeof posWindow.POSIndexedDB
+                    ?.layThongTinDongBo === 'function' &&
+                typeof posWindow.POSIndexedDB
+                    ?.lay === 'function' &&
+                // 18.6. Kiểm tra XacThucOffline.js.
+                typeof posWindow.POSXacThucOffline
+                    ?.xoaXacThucPOSCu === 'function'
+            );
+        }
+        // ==================================================
+        // 19. CÁC HÀM HỖ TRỢ POPUP XÁC NHẬN
+        // ==================================================
+        // ==================================================
+        // 19.1. CHUẨN HÓA GIÁ TRỊ HIỂN THỊ
+        // ==================================================
+        function giaTriHienThi(giaTri = batKy) {
+            if (
+                giaTri === null ||
+                giaTri === undefined
+            ) {
+                return '—';
+            }
+            const noiDung =
+                String(giaTri).trim();
+            return noiDung || '—';
+        }
+        // ==================================================
+        // 19.2. KIỂM TRA UUID
+        // ==================================================
+        function uuidHopLe(uuid = batKy) {
+            return typeof uuid === 'string' &&
+                /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(uuid) &&
+                !/^(0{8}(-0{4}){3}-0{12}|f{8}(-f{4}){3}-f{12})$/i.test(uuid);
+        }
+        // ==================================================
+        // 19.3. KIỂM TRA PHẠM VI POS CŨ
+        // ==================================================
+        function cungPOSCu(meta = batKy, posCu = batKy) {
+            return !!(
+                meta &&
+                posCu &&
+                meta.MaST === posCu.maST &&
+                meta.MaPOS === posCu.maPOS &&
+                uuidHopLe(meta.UUID) &&
+                uuidHopLe(posCu.uuid) &&
+                meta.UUID.toLowerCase() ===
+                posCu.uuid.toLowerCase()
+            );
+        }
+        // ==================================================
+        // 19.4. ĐỌC THÔNG TIN POS CŨ TỪ INDEXEDDB
+        // ==================================================
+        // Đọc dữ liệu thuộc POS cũ, không sử dụng thông tin
+        // POS mới trong phản hồi đăng nhập để hiển thị.
+        async function layThongTinPOSCu(result = batKy) {
+            const db = posWindow.POSIndexedDB;
+            if (!db) {
+                throw new Error(
+                    'Chưa nạp IndexedDB.js.'
+                );
+            }
+            await db.khoiTao();
+            const meta =
+                await db.layThongTinDongBo();
+            // Kiểm tra metadata.
+            if (!meta) {
+                throw new Error(
+                    'Không tìm thấy thông tin POS cũ.'
+                );
+            }
+            if (
+                typeof meta.MaST !== 'string' ||
+                !meta.MaST.trim() ||
+                typeof meta.MaPOS !== 'string' ||
+                !meta.MaPOS.trim() ||
+                !uuidHopLe(meta.UUID)
+            ) {
+                throw new Error(
+                    'Thông tin POS cũ không hợp lệ.'
+                );
+            }
+            // Kiểm tra UUID thiết bị hiện tại.
+            const uuid =
+                posWindow.miniMartDeviceUUID;
+            if (
+                !uuidHopLe(uuid) ||
+                uuid.toLowerCase() !==
+                meta.UUID.toLowerCase()
+            ) {
+                throw new Error(
+                    'Dữ liệu cục bộ không thuộc thiết bị Windows hiện tại.'
+                );
+            }
+            // Kiểm tra thông tin POS cũ trong phản hồi
+            // phát hiện dữ liệu cục bộ khác POS.
+            const posCuPhanHoi =
+                result?.duLieu?.posCu;
+            if (
+                posCuPhanHoi &&
+                !cungPOSCu(
+                    meta,
+                    posCuPhanHoi
+                )
+            ) {
+                throw new Error(
+                    'Thông tin POS cũ đã thay đổi. Vui lòng thử lại đồng bộ.'
+                );
+            }
+            // Đọc bảng POS và SIEUTHI.
+            const [
+                pos,
+                sieuThi
+            ] = await Promise.all([
+                db.lay(
+                    'POS',
+                    [
+                        meta.MaST,
+                        meta.MaPOS
+                    ]
+                ),
+                db.lay(
+                    'SIEUTHI',
+                    meta.MaST
+                )
+            ]);
+            // Kiểm tra metadata không thay đổi
+            // trong quá trình đọc thông tin.
+            const metaHienTai =
+                await db.layThongTinDongBo();
+            const phamViPOSCu = {
+                maST: meta.MaST,
+                maPOS: meta.MaPOS,
+                uuid: meta.UUID
+            };
+            if (
+                !cungPOSCu(
+                    metaHienTai,
+                    phamViPOSCu
+                )
+            ) {
+                throw new Error(
+                    'Dữ liệu POS đã thay đổi. Vui lòng thử lại đồng bộ.'
+                );
+            }
+            // Trả về thông tin hiển thị.
+            // Nếu không tìm thấy tên, hiển thị mã siêu thị
+            // hoặc thông báo không có thông tin.
+            return Object.freeze({
+                maST: meta.MaST,
+                maPOS: meta.MaPOS,
+                uuid: meta.UUID,
+                tenPOS:
+                    pos?.TenPOS ||
+                    pos?.tenPOS ||
+                    'Không có thông tin',
+                tenST:
+                    sieuThi?.TenST ||
+                    sieuThi?.tenST ||
+                    meta.MaST
+            });
+        }
+        // ==================================================
+        // 19.5. HIỂN THỊ THÔNG TIN POS CŨ
+        // ==================================================
+        function hienThiThongTinPOSCu(posCu = batKy) {
+            oldMaPOS.textContent =
+                giaTriHienThi(
+                    posCu?.maPOS
+                );
+            oldUUID.textContent =
+                giaTriHienThi(
+                    posCu?.uuid
+                );
+            oldTenPOS.textContent =
+                giaTriHienThi(
+                    posCu?.tenPOS
+                );
+            oldTenST.textContent =
+                giaTriHienThi(
+                    posCu?.tenST
+                );
+        }
+        // ==================================================
+        // 19.6. HIỂN THỊ VÀ ẨN MẬT KHẨU
+        // ==================================================
+        function datHienThiMatKhau(
+            hienThi = false
+        ) {
+            authPassword.type =
+                hienThi
+                    ? 'text'
+                    : 'password';
+            eyeOpen?.toggleAttribute('hidden', hienThi);
+            eyeClosed?.toggleAttribute('hidden', !hienThi);
+            togglePassword.setAttribute(
+                'aria-pressed',
+                String(hienThi)
+            );
+            const nhan =
+                hienThi
+                    ? 'Ẩn mật khẩu'
+                    : 'Hiển thị mật khẩu';
+            togglePassword.setAttribute(
+                'aria-label',
+                nhan
+            );
+            togglePassword.title = nhan;
+        }
+        togglePassword.addEventListener(
+            'click',
+            () => {
+                if (dangXacThucXoa) {
+                    return;
+                }
+                datHienThiMatKhau(
+                    authPassword.type ===
+                    'password'
+                );
+            }
+        );
+        // ==================================================
+        // 19.7. HIỂN THỊ LỖI XÁC THỰC
+        // ==================================================
+        function hienThiLoiXacThuc(
+            thongBao = '',
+            truongLoi = ''
+        ) {
+            authError.textContent =
+                thongBao ||
+                'Không thể xác thực tài khoản.';
+            authError.hidden = false;
+            authUsername.removeAttribute(
+                'aria-invalid'
+            );
+            authPassword.removeAttribute(
+                'aria-invalid'
+            );
+            if (truongLoi === 'username') {
+                authUsername.setAttribute(
+                    'aria-invalid',
+                    'true'
+                );
+                authUsername.focus();
+            }
+            else if (truongLoi === 'password') {
+                authPassword.setAttribute(
+                    'aria-invalid',
+                    'true'
+                );
+                authPassword.focus();
+            }
+            else if (truongLoi === 'credentials') {
+                authUsername.setAttribute(
+                    'aria-invalid',
+                    'true'
+                );
+                authPassword.setAttribute(
+                    'aria-invalid',
+                    'true'
+                );
+                authPassword.focus();
+            }
+        }
+        // ==================================================
+        // 19.8. XÓA THÔNG BÁO LỖI XÁC THỰC
+        // ==================================================
+        function xoaLoiXacThuc() {
+            authError.hidden = true;
+            authError.textContent = '';
+            authUsername.removeAttribute(
+                'aria-invalid'
+            );
+            authPassword.removeAttribute(
+                'aria-invalid'
+            );
+        }
+        // Xóa thông báo lỗi khi người dùng nhập lại.
+        authUsername.addEventListener(
+            'input',
+            () => {
+                if (!dangXacThucXoa) {
+                    xoaLoiXacThuc();
+                }
+            }
+        );
+        authPassword.addEventListener(
+            'input',
+            () => {
+                if (!dangXacThucXoa) {
+                    xoaLoiXacThuc();
+                }
+            }
+        );
+        // ==================================================
+        // 19.9. XÓA THÔNG TIN XÁC THỰC
+        // ==================================================
+        function xoaThongTinXacThuc() {
+            authUsername.value = '';
+            authPassword.value = '';
+            datHienThiMatKhau(false);
+            xoaLoiXacThuc();
+            authStatus.hidden = true;
+            authStatusText.textContent =
+                'Đang xác thực tài khoản...';
+        }
+        // ==================================================
+        // 19.10. CẬP NHẬT TRẠNG THÁI XÁC THỰC
+        // ==================================================
+        // Trong quá trình xác thực:
+        // - Không cho nhập lại tài khoản.
+        // - Không cho gửi nhiều yêu cầu.
+        // - Không cho đóng popup hoặc hủy bỏ.
+        // - Không cho thực hiện đồng bộ khác.
+        function datTrangThaiXacThuc(
+            dangXuLy = false,
+            thongBao = ''
+        ) {
+            authFieldset.disabled =
+                dangXuLy;
+            authUsername.disabled =
+                dangXuLy;
+            authPassword.disabled =
+                dangXuLy;
+            togglePassword.disabled =
+                dangXuLy;
+            confirmClose.disabled =
+                dangXuLy;
+            confirmCancel.disabled =
+                dangXuLy;
+            confirmDelete.disabled =
+                dangXuLy;
+            confirmBox.setAttribute(
+                'aria-busy',
+                String(dangXuLy)
+            );
+            authStatus.hidden =
+                !dangXuLy;
+            authStatusText.textContent =
+                thongBao ||
+                'Đang xác thực tài khoản...';
+            confirmDeleteText.textContent =
+                dangXuLy
+                    ? 'Đang xác thực...'
+                    : 'Xóa và đồng bộ lại';
+        }
+        // ==================================================
+        // 19.11. KIỂM TRA THÔNG TIN NHẬP
+        // ==================================================
+        function kiemTraThongTinXacThuc() {
+            const tenDN =
+                authUsername.value.trim();
+            const matKhau =
+                authPassword.value;
+            if (!tenDN) {
+                hienThiLoiXacThuc(
+                    'Vui lòng nhập tên đăng nhập!',
+                    'username'
+                );
+                return false;
+            }
+            if (!matKhau.trim()) {
+                hienThiLoiXacThuc(
+                    'Vui lòng nhập mật khẩu!',
+                    'password'
+                );
+                return false;
+            }
+            if (
+                tenDN.length > 256 ||
+                matKhau.length > 1024
+            ) {
+                hienThiLoiXacThuc(
+                    'Thông tin xác thực không hợp lệ!',
+                    'credentials'
+                );
+                return false;
+            }
+            return true;
+        }
+        // ==================================================
+        // 19.12. HIỂN THỊ POPUP XÁC NHẬN
+        // ==================================================
+        function moPopupXacNhan(posCu = batKy) {
+            posCuHienThi = posCu;
+            xoaThongTinXacThuc();
+            datTrangThaiXacThuc(false);
+            hienThiThongTinPOSCu(posCu);
+            // Vô hiệu hóa giao diện phía sau popup.
+            if (mainCard instanceof HTMLElement) mainCard.inert = true;
+            // Tránh hai dialog cùng được đánh dấu modal.
+            overlay.setAttribute(
+                'aria-modal',
+                'false'
+            );
+            confirmBox.hidden = false;
+            authUsername.focus();
+        }
+        // ==================================================
+        // 19.13. ĐÓNG POPUP XÁC NHẬN
+        // ==================================================
+        function dongPopupXacNhan() {
+            confirmBox.hidden = true;
+            if (mainCard instanceof HTMLElement) mainCard.inert = false;
+            overlay.setAttribute(
+                'aria-modal',
+                'true'
+            );
+            confirmClose.onclick = null;
+            confirmCancel.onclick = null;
+            confirmDelete.onclick = null;
+            confirmBox.onkeydown = null;
+            posCuHienThi = null;
+            xoaThongTinXacThuc();
+            datTrangThaiXacThuc(false);
+        }
+        // ==================================================
+        // 19.14. XỬ LÝ BÀN PHÍM TRONG POPUP
+        // ==================================================
+        function xuLyBanPhimPopup(e = batKy) {
+            // Escape: Hủy bỏ nếu chưa xử lý.
+            if (e.key === 'Escape') {
+                e.preventDefault();
+                e.stopPropagation();
+                if (!dangXacThucXoa) {
+                    confirmCancel.click();
+                }
+                return;
+            }
+            // Enter: Xác nhận khi đang nhập tài khoản.
+            if (
+                e.key === 'Enter' &&
+                (
+                    e.target === authUsername ||
+                    e.target === authPassword
+                )
+            ) {
+                e.preventDefault();
+                e.stopPropagation();
+                if (
+                    !dangXacThucXoa &&
+                    !confirmDelete.disabled
+                ) {
+                    confirmDelete.click();
+                }
+                return;
+            }
+            // Tab: Giữ focus trong popup.
+            if (e.key === 'Tab') {
+                const focusable = [
+                    confirmClose,
+                    authUsername,
+                    authPassword,
+                    togglePassword,
+                    confirmCancel,
+                    confirmDelete
+                ].filter(el =>
+                    !el.disabled &&
+                    !el.hidden &&
+                    el.getClientRects().length > 0
+                );
+                if (focusable.length === 0) {
+                    e.preventDefault();
+                    confirmBox.focus();
+                    return;
+                }
+                const first =
+                    focusable[0];
+                const last =
+                    focusable[focusable.length - 1];
+                const active =
+                    document.activeElement;
+                if (!(active instanceof HTMLElement) || !focusable.some(el => el === active)) {
+                    e.preventDefault();
+                    if (e.shiftKey) {
+                        last.focus();
+                    } else {
+                        first.focus();
+                    }
+                    return;
+                }
+                if (
+                    e.shiftKey &&
+                    active === first
+                ) {
+                    e.preventDefault();
+                    last.focus();
+                }
+                else if (
+                    !e.shiftKey &&
+                    active === last
+                ) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            }
+        }
+        // ==================================================
+        // 19.15. XỬ LÝ THÔNG BÁO LỖI TỪ BACKEND
+        // ==================================================
+        function xuLyLoiXacThuc(result = batKy) {
+            const maLoi =
+                result?.maLoi || 'LOIXACTHUC';
+            // Tài khoản không có quyền xóa dữ liệu.
+            if (
+                maLoi ===
+                'KHONGCOQUYENXOADULIEUCUCBO'
+            ) {
+                hienThiLoiXacThuc(
+                    'Tài khoản không có quyền xóa dữ liệu cục bộ!'
+                );
+                authUsername.focus();
+                return;
+            }
+            // Sai thông tin xác thực.
+            if (
+                maLoi === 'SAITHONGTINXACTHUC' ||
+                maLoi === 'THIEUTHONGTINXACTHUC' ||
+                maLoi === 'THONGTINXACTHUCKHONGHOPLE'
+            ) {
+                hienThiLoiXacThuc(
+                    result?.thongBao ||
+                    'Tên đăng nhập hoặc mật khẩu không chính xác!',
+                    'credentials'
+                );
+                return;
+            }
+            // Các lỗi nghiệp vụ khác được trả về
+            // từ DongBo.js, WinForms hoặc Backend.
+            hienThiLoiXacThuc(
+                result?.thongBao ||
+                'Không thể xác thực quyền xóa dữ liệu cục bộ!'
+            );
+            authUsername.focus();
+        }
+        // ==================================================
+        // 20. KHỞI TẠO LẠI TRẠNG THÁI GIAO DIỆN
+        // ==================================================
+        function khoiTaoGiaoDien() {
+            current = -1;
+            paint(-1);
+            message.dataset.error = 'false';
+            message.textContent =
+                'Đang chuẩn bị đồng bộ...';
+            // 20.1. Ẩn icon lỗi và hiển thị xe đẩy.
+            hienThiIconLoi(false);
+            // 20.2. Khởi tạo lại thanh tiến trình.
+            progress.dataset.done = 'false';
+            progress.removeAttribute(
+                'aria-valuenow'
+            );
+            // 20.3. Ẩn các nút thao tác.
+            actions.hidden = true;
+            reset.hidden = true;
+            // 20.4. Đóng popup xác nhận.
+            dongPopupXacNhan();
+            // 20.5. Khôi phục nội dung ghi chú.
+            note.textContent =
+                'Vui lòng không tắt ứng dụng trong quá trình đồng bộ.';
+        }
+        // ==================================================
+        // 21. THỰC HIỆN XÁC THỰC, XÓA VÀ ĐỒNG BỘ LẠI
+        // ==================================================
+        // Popup chỉ đóng sau khi nhận được DAXACTHUCXOA.
+        //
+        // Nếu xác thực thất bại:
+        // - Giữ nguyên popup.
+        // - Hiển thị lỗi.
+        // - Cho phép nhập lại tài khoản.
+        //
+        // Nếu xác thực thành công:
+        // - Đóng popup.
+        // - Hiển thị tiến trình đồng bộ.
+        // - Không gọi lại yêu cầu xóa lần thứ hai.
+        async function xacThucXoaVaDongBoLai(
+            phanHoiDangNhap = batKy,
+            resultBanDau = batKy
+        ) {
+            if (dangXacThucXoa) {
+                return {
+                    thanhCong: false,
+                    daXacThucXoa: false,
+                    daXoaDuLieuCucBo: false,
+                    maLoi: 'DANGXACTHUC',
+                    thongBao:
+                        'Đang xác thực quyền xóa dữ liệu.'
+                };
+            }
+            // 21.1. Kiểm tra thông tin nhập.
+            xoaLoiXacThuc();
+            if (!kiemTraThongTinXacThuc()) {
+                return null;
+            }
+            // 21.2. Kiểm tra điều kiện Online.
+            if (
+                !kiemTraHienThiNutXoa(
+                    resultBanDau,
+                    phanHoiDangNhap
+                )
+            ) {
+                hienThiLoiXacThuc(
+                    'Chỉ được xóa dữ liệu cục bộ khi đăng nhập Online!'
+                );
+                return null;
+            }
+            // 21.3. Lấy thông tin tài khoản xác nhận.
+            let tenDN =
+                authUsername.value.trim();
+            let matKhau =
+                authPassword.value;
+            const posCu =
+                posCuHienThi;
+            let daXacThucThanhCong = false;
+            let daXoaDuLieu = false;
+            dangXacThucXoa = true;
+            datHienThiMatKhau(false);
+            datTrangThaiXacThuc(
+                true,
+                'Đang kiểm tra tài khoản và quyền xóa dữ liệu...'
+            );
+            confirmBox.focus();
+            try {
+                // 21.4. Kiểm tra lại dữ liệu POS cũ
+                // trước khi gửi yêu cầu xác thực.
+                const meta =
+                    await posWindow.POSIndexedDB
+                        .layThongTinDongBo();
+                if (
+                    !cungPOSCu(
+                        meta,
+                        posCu
+                    )
+                ) {
+                    throw Object.assign(
+                        new Error(
+                            'Dữ liệu POS cũ đã thay đổi. Vui lòng hủy bỏ và thử lại đồng bộ.'
+                        ),
+                        {
+                            maLoi: 'DULIEUDATHAYDOI'
+                        }
+                    );
+                }
+                // 21.5. Kiểm tra UUID thiết bị hiện tại.
+                const uuid =
+                    posWindow.miniMartDeviceUUID;
+                if (
+                    !uuidHopLe(uuid) ||
+                    uuid.toLowerCase() !==
+                    posCu.uuid.toLowerCase()
+                ) {
+                    throw Object.assign(
+                        new Error(
+                            'UUID thiết bị POS đã thay đổi!'
+                        ),
+                        {
+                            maLoi: 'THIETBITHAYDOI'
+                        }
+                    );
+                }
+                // 21.6. Kiểm tra module đồng bộ.
+                if (
+                    typeof posWindow.POSDongBo
+                        ?.xoaVaDongBoLai !== 'function'
+                ) {
+                    throw new Error(
+                        'Chưa hỗ trợ chức năng xóa dữ liệu cục bộ.'
+                    );
+                }
+                // 21.7. Gọi DongBo.js.
+                //
+                // Tài khoản xác nhận được chuyển đến
+                // WinForms và Backend để kiểm tra quyền:
+                //
+                // POS_DL_XOADULIEUCUCBO
+                //
+                // Không sử dụng tài khoản đăng nhập hiện tại
+                // để thay thế tài khoản xác nhận.
+                const yeuCau =
+                    posWindow.POSDongBo.xoaVaDongBoLai(
+                        phanHoiDangNhap,
+                        {
+                            daXacNhan: true,
+                            tenDN,
+                            matKhau,
+                            tienTrinh: (tienTrinh = batKy) => {
+                                const buoc =
+                                    tienTrinh?.buoc;
+                                // 21.7.1. Theo dõi trạng thái
+                                // IndexedDB đã được xóa.
+                                if (
+                                    tienTrinh?.daXoaDuLieuCucBo === true
+                                ) {
+                                    daXoaDuLieu = true;
+                                }
+                                // 21.7.2. Xác thực thành công.
+                                if (
+                                    buoc === 'DAXACTHUCXOA'
+                                ) {
+                                    if (!daXacThucThanhCong) {
+                                        daXacThucThanhCong = true;
+                                        // Xóa thông tin tài khoản
+                                        // khỏi các biến của giao diện.
+                                        tenDN = '';
+                                        matKhau = '';
+                                        // Đóng popup và hiển thị
+                                        // lại giao diện tiến trình.
+                                        khoiTaoGiaoDien();
+                                        overlay.focus();
+                                    }
+                                    update(tienTrinh);
+                                    return;
+                                }
+                                // 21.7.3. Chưa xác thực thành công.
+                                // Giữ nguyên popup xác nhận.
+                                if (!daXacThucThanhCong) {
+                                    if (
+                                        buoc !==
+                                        'XACTHUCXOATHATBAI' &&
+                                        tienTrinh?.thongBao
+                                    ) {
+                                        authStatusText.textContent =
+                                            tienTrinh.thongBao;
+                                    }
+                                    return;
+                                }
+                                // 21.7.4. Đã xác thực thành công.
+                                // Cập nhật tiến trình đồng bộ.
+                                update(tienTrinh);
+                            }
+                        }
+                    );
+                // 21.8. Không giữ mật khẩu trong giao diện
+                // trong thời gian chờ Backend phản hồi.
+                authPassword.value = '';
+                tenDN = '';
+                matKhau = '';
+                // 21.9. Chờ kết quả xóa và đồng bộ.
+                const result =
+                    await yeuCau;
+                // 21.10. Cập nhật trạng thái cuối cùng.
+                daXacThucThanhCong =
+                    daXacThucThanhCong ||
+                    result?.daXacThucXoa === true;
+                daXoaDuLieu =
+                    daXoaDuLieu ||
+                    result?.daXoaDuLieuCucBo === true;
+                // 21.11. Xác thực thành công hoặc dữ liệu
+                // đã bị xóa nhưng chưa nhận được sự kiện.
+                // Không cho phép gửi lại yêu cầu xóa.
+                if (
+                    daXacThucThanhCong ||
+                    daXoaDuLieu
+                ) {
+                    if (!confirmBox.hidden) {
+                        khoiTaoGiaoDien();
+                        overlay.focus();
+                    }
+                }
+                // 21.12. Xác thực thất bại.
+                if (
+                    result?.thanhCong !== true &&
+                    !daXacThucThanhCong &&
+                    !daXoaDuLieu
+                ) {
+                    datTrangThaiXacThuc(false);
+                    authPassword.value = '';
+                    datHienThiMatKhau(false);
+                    xuLyLoiXacThuc(result);
+                    // Trả về null để tiếp tục giữ popup.
+                    return null;
+                }
+                // 21.13. Kết quả thành công không hợp lệ.
+                // DongBo.js phải xác nhận cả hai trạng thái.
+                if (
+                    result?.thanhCong === true &&
+                    (
+                        result.daXacThucXoa !== true ||
+                        result.daXoaDuLieuCucBo !== true
+                    )
+                ) {
+                    return {
+                        thanhCong: false,
+                        daXacThucXoa:
+                            daXacThucThanhCong,
+                        daXoaDuLieuCucBo:
+                            daXoaDuLieu,
+                        maLoi: 'PHANHOIXOAKHONGHOPLE',
+                        thongBao:
+                            'Kết quả xóa dữ liệu cục bộ không hợp lệ. Vui lòng thử lại đồng bộ.'
+                    };
+                }
+                // 21.14. Trả kết quả về vòng lặp chính.
+                // Không thực hiện xóa dữ liệu lần thứ hai.
+                return {
+                    ...result,
+                    daXacThucXoa:
+                        daXacThucThanhCong,
+                    daXoaDuLieuCucBo:
+                        daXoaDuLieu
+                };
+            } catch (e) {
+                // 21.15. Xử lý ngoại lệ.
+                const result = {
+                    thanhCong: false,
+                    daXacThucXoa:
+                        daXacThucThanhCong,
+                    daXoaDuLieuCucBo:
+                        daXoaDuLieu,
+                    maLoi:
+                        (e && typeof e === 'object' && 'maLoi' in e ? String(e.maLoi) : '') ||
+                        'LOIXACTHUC',
+                    thongBao:
+                        e instanceof Error
+                            ? e.message
+                            : 'Không thể xác thực quyền xóa dữ liệu.'
+                };
+                // Chưa xác thực thành công:
+                // giữ popup và cho phép thử lại.
+                if (
+                    !daXacThucThanhCong &&
+                    !daXoaDuLieu
+                ) {
+                    datTrangThaiXacThuc(false);
+                    authPassword.value = '';
+                    datHienThiMatKhau(false);
+                    xuLyLoiXacThuc(result);
+                    return null;
+                }
+                // Đã xác thực hoặc xóa dữ liệu:
+                // hiển thị lỗi tại màn hình đồng bộ.
+                return result;
+            } finally {
+                // 21.16. Giải phóng thông tin xác thực.
+                tenDN = '';
+                matKhau = '';
+                authPassword.value = '';
+                datHienThiMatKhau(false);
+                dangXacThucXoa = false;
+                datTrangThaiXacThuc(false);
+            }
+        }
+        // ==================================================
+        // 22. CHỜ NGƯỜI DÙNG CHỌN THAO TÁC
+        // ==================================================
+        // retry  : Thử lại đồng bộ.
+        // cancel : Quay lại đăng nhập.
+        // reset  : Trả về kết quả xóa và đồng bộ lại.
+        //
+        // Không trả mật khẩu về vòng lặp chính.
+        // Không đóng popup khi xác thực thất bại.
+        function waitForChoice(
+            canReset = batKy,
+            resultBanDau = batKy,
+            phanHoiDangNhap = batKy
+        ) {
+            // 22.1. Hiển thị các nút thao tác.
+            actions.hidden = false;
+            reset.hidden = !canReset;
+            retry.disabled = false;
+            cancel.disabled = false;
+            reset.disabled = false;
+            retry.focus();
+            return new Promise(resolve => {
+                let daHoanThanh = false;
+                // ==================================================
+                // 22.2. HOÀN THÀNH LỰA CHỌN
+                // ==================================================
+                function finish(
+                    choice = '',
+                    ketQua = JSON.parse('null')
+                ) {
+                    if (daHoanThanh) {
+                        return;
+                    }
+                    daHoanThanh = true;
+                    dongPopupXacNhan();
+                    retry.onclick = null;
+                    cancel.onclick = null;
+                    reset.onclick = null;
+                    retry.disabled = false;
+                    cancel.disabled = false;
+                    reset.disabled = false;
+                    actions.hidden = true;
+                    reset.hidden = true;
+                    resolve({
+                        choice,
+                        result: ketQua
+                    });
+                }
+                // ==================================================
+                // 22.3. NGƯỜI DÙNG CHỌN THỬ LẠI
+                // ==================================================
+                retry.onclick = () => {
+                    if (
+                        dangDocPOSCu ||
+                        dangXacThucXoa ||
+                        !confirmBox.hidden
+                    ) {
+                        return;
+                    }
+                    finish('retry');
+                };
+                // ==================================================
+                // 22.4. NGƯỜI DÙNG CHỌN QUAY LẠI
+                // ==================================================
+                cancel.onclick = () => {
+                    if (
+                        dangDocPOSCu ||
+                        dangXacThucXoa ||
+                        !confirmBox.hidden
+                    ) {
+                        return;
+                    }
+                    finish('cancel');
+                };
+                // ==================================================
+                // 22.5. NGƯỜI DÙNG CHỌN XÓA DỮ LIỆU
+                // ==================================================
+                reset.onclick = async () => {
+                    if (
+                        !canReset ||
+                        daHoanThanh ||
+                        dangDocPOSCu ||
+                        dangXacThucXoa ||
+                        !confirmBox.hidden
+                    ) {
+                        return;
+                    }
+                    // Kiểm tra lại môi trường Online.
+                    if (
+                        !kiemTraHienThiNutXoa(
+                            resultBanDau,
+                            phanHoiDangNhap
+                        )
+                    ) {
+                        message.textContent =
+                            'Chỉ được xóa dữ liệu cục bộ khi đăng nhập Online!';
+                        message.dataset.error =
+                            'true';
+                        return;
+                    }
+                    // Khóa các nút trong quá trình
+                    // đọc thông tin POS cũ.
+                    dangDocPOSCu = true;
+                    retry.disabled = true;
+                    cancel.disabled = true;
+                    reset.disabled = true;
+                    let posCu;
+                    try {
+                        // Đọc thông tin POS cũ từ IndexedDB.
+                        posCu =
+                            await layThongTinPOSCu(
+                                resultBanDau
+                            );
+                    } catch (e) {
+                        message.textContent =
+                            e instanceof Error
+                                ? e.message
+                                : 'Không thể đọc thông tin POS cũ.';
+                        message.dataset.error =
+                            'true';
+                        hienThiIconLoi(true);
+                        return;
+                    } finally {
+                        dangDocPOSCu = false;
+                        retry.disabled = false;
+                        cancel.disabled = false;
+                        reset.disabled = false;
+                    }
+                    if (daHoanThanh) {
+                        return;
+                    }
+                    // Hiển thị popup xác nhận.
+                    moPopupXacNhan(posCu);
+                    // ==================================================
+                    // 22.6. HỦY BỎ POPUP XÁC NHẬN
+                    // ==================================================
+                    function huyXacNhan() {
+                        if (
+                            dangXacThucXoa ||
+                            daHoanThanh
+                        ) {
+                            return;
+                        }
+                        dongPopupXacNhan();
+                        reset.focus();
+                    }
+                    confirmClose.onclick =
+                        huyXacNhan;
+                    confirmCancel.onclick =
+                        huyXacNhan;
+                    // ==================================================
+                    // 22.7. XÁC NHẬN XÓA DỮ LIỆU
+                    // ==================================================
+                    confirmDelete.onclick = async () => {
+                        if (
+                            daHoanThanh ||
+                            dangXacThucXoa ||
+                            confirmBox.hidden
+                        ) {
+                            return;
+                        }
+                        // Thực hiện xác thực, xóa dữ liệu
+                        // và đồng bộ lại trong một yêu cầu.
+                        const ketQua =
+                            await xacThucXoaVaDongBoLai(
+                                phanHoiDangNhap,
+                                resultBanDau
+                            );
+                        // Xác thực thất bại hoặc dữ liệu
+                        // nhập chưa hợp lệ.
+                        //
+                        // Giữ popup để người dùng thử lại.
+                        if (ketQua === null) {
+                            return;
+                        }
+                        // Đã hoàn thành quá trình xử lý.
+                        // Trả kết quả về vòng lặp chính.
+                        finish(
+                            'reset',
+                            ketQua
+                        );
+                    };
+                    // ==================================================
+                    // 22.8. XỬ LÝ BÀN PHÍM TRONG POPUP
+                    // ==================================================
+                    confirmBox.onkeydown =
+                        xuLyBanPhimPopup;
+                };
+            });
+        }
+        // ==================================================
+        // 23. THỰC HIỆN ĐỒNG BỘ DỮ LIỆU
+        // ==================================================
+        async function chay(
+            phanHoiDangNhap = batKy,
+            tuyChon = {giuGiaoDienKhiThanhCong: false}
+        ) {
+            // 23.1. Không cho phép chạy nhiều phiên
+            // đồng bộ cùng lúc.
+            if (busy) {
+                return {
+                    thanhCong: false,
+                    maLoi: 'DANGDONGBO',
+                    thongBao:
+                        'Đang thực hiện đồng bộ dữ liệu.'
+                };
+            }
+            busy = true;
+            // Kết quả đã được thực hiện từ popup.
+            // Sử dụng để tránh gọi lại yêu cầu xóa.
+            let ketQuaDaXuLy = null;
+            // Theo dõi việc xóa dữ liệu trong phiên
+            // đồng bộ hiện tại.
+            let daXoaDuLieuTrongPhien = false;
+            try {
+                // 23.2. Hiển thị giao diện.
+                show();
+                while (true) {
+                    let result;
+                    // ==================================================
+                    // 23.3. SỬ DỤNG KẾT QUẢ TỪ POPUP
+                    // ==================================================
+                    if (ketQuaDaXuLy !== null) {
+                        result =
+                            ketQuaDaXuLy;
+                        ketQuaDaXuLy = null;
+                    }
+                    // ==================================================
+                    // 23.4. ĐỒNG BỘ THÔNG THƯỜNG
+                    // ==================================================
+                    else {
+                        khoiTaoGiaoDien();
+                        try {
+                            // Kiểm tra module đồng bộ.
+                            if (
+                                typeof posWindow.POSDongBo
+                                    ?.dongBoSauDangNhap !== 'function'
+                            ) {
+                                throw new Error(
+                                    'Chưa nạp DongBo.js.'
+                                );
+                            }
+                            result =
+                                await posWindow.POSDongBo
+                                    .dongBoSauDangNhap(
+                                        phanHoiDangNhap,
+                                        {
+                                            ...tuyChon,
+                                            tienTrinh: update
+                                        }
+                                    );
+                        } catch (e) {
+                            result = {
+                                thanhCong: false,
+                                maLoi:
+                                    (e && typeof e === 'object' && 'maLoi' in e ? String(e.maLoi) : '') ||
+                                    'LOIDONGBO',
+                                thongBao:
+                                    e instanceof Error
+                                        ? e.message
+                                        : 'Không thể đồng bộ dữ liệu.'
+                            };
+                        }
+                    }
+                    // 23.5. Kiểm tra phản hồi.
+                    if (
+                        !result ||
+                        typeof result !== 'object'
+                    ) {
+                        result = {
+                            thanhCong: false,
+                            maLoi:
+                                'PHANHOIKHONGHOPLE',
+                            thongBao:
+                                'Kết quả đồng bộ dữ liệu không hợp lệ.'
+                        };
+                    }
+                    // 23.6. Ghi nhận dữ liệu đã bị xóa.
+                    // Nếu Full Sync thất bại, lần thử lại
+                    // sẽ đồng bộ thông thường.
+                    if (
+                        result.daXoaDuLieuCucBo === true
+                    ) {
+                        daXoaDuLieuTrongPhien = true;
+                    }
+                    // ==================================================
+                    // 24. ĐỒNG BỘ THÀNH CÔNG
+                    // ==================================================
+                    if (result.thanhCong === true) {
+                        current = 3;
+                        paint(
+                            3,
+                            false,
+                            result.daTaiDuLieu === false
+                        );
+                        // 24.1. Ẩn icon lỗi và hiển thị tiến trình.
+                        hienThiIconLoi(false);
+                        progress.dataset.done =
+                            'true';
+                        progress.setAttribute(
+                            'aria-valuenow',
+                            '100'
+                        );
+                        message.dataset.error =
+                            'false';
+                        // 24.2. Đã xóa và đồng bộ POS mới.
+                        if (
+                            result.daXoaDuLieuCucBo === true ||
+                            daXoaDuLieuTrongPhien
+                        ) {
+                            message.textContent =
+                                'Đã xóa dữ liệu cũ và đồng bộ POS mới thành công!';
+                            result = {
+                                ...result,
+                                daXoaDuLieuCucBo: true
+                            };
+                        }
+                        // 24.3. Không cần tải lại dữ liệu.
+                        else if (
+                            result.daTaiDuLieu === false
+                        ) {
+                            message.textContent =
+                                'Dữ liệu cục bộ đã là phiên bản mới nhất!';
+                        }
+                        // 24.4. Đồng bộ thông thường.
+                        else {
+                            message.textContent =
+                                'Đồng bộ dữ liệu thành công!';
+                        }
+                        return result;
+                    }
+                    // ==================================================
+                    // 25. ĐỒNG BỘ THẤT BẠI
+                    // ==================================================
+                    // 25.1. Hiển thị trạng thái lỗi.
+                    paint(
+                        Math.max(current, 0),
+                        true
+                    );
+                    // 25.2. Ẩn thanh tiến trình và xe đẩy.
+                    // Hiển thị ShoppingCartError.png.
+                    hienThiIconLoi(true);
+                    message.dataset.error =
+                        'true';
+                    // 25.3. Hiển thị nội dung thông báo lỗi.
+                    if (
+                        result.maLoi ===
+                        'DULIEUCUCBOKHACPOS'
+                    ) {
+                        message.textContent =
+                            'Dữ liệu cục bộ thuộc POS đã được cấu hình trước đó.\n' +
+                            'Vui lòng xóa dữ liệu cục bộ để tiếp tục đồng bộ.';
+                    } else {
+                        message.textContent =
+                            result.thongBao ||
+                            'Không thể đồng bộ dữ liệu.';
+                    }
+                    // 25.4. Kiểm tra điều kiện hiển thị nút xóa.
+                    //
+                    // Không hiển thị nút xóa nếu dữ liệu
+                    // đã được xóa trong phiên hiện tại.
+                    const canReset =
+                        !daXoaDuLieuTrongPhien &&
+                        kiemTraHienThiNutXoa(
+                            result,
+                            phanHoiDangNhap
+                        );
+                    // 25.5. Cập nhật hướng dẫn.
+                    if (canReset) {
+                        note.textContent =
+                            'Bạn có thể yêu cầu xóa dữ liệu POS cũ để đồng bộ lại.';
+                    }
+                    else if (
+                        daXoaDuLieuTrongPhien
+                    ) {
+                        note.textContent =
+                            'Dữ liệu POS cũ đã được xóa. Hãy thử lại để đồng bộ dữ liệu POS mới.';
+                    }
+                    else {
+                        note.textContent =
+                            'Hãy thử lại hoặc quay lại màn hình đăng nhập.';
+                    }
+                    // 25.6. Chờ người dùng chọn thao tác.
+                    let luaChon = batKy;
+                    luaChon =
+                        await waitForChoice(
+                            canReset,
+                            result,
+                            phanHoiDangNhap
+                        );
+                    // 25.7. Quay lại màn hình đăng nhập.
+                    if (
+                        luaChon.choice === 'cancel'
+                    ) {
+                        return {
+                            ...result,
+                            thanhCong: false,
+                            daHuy: true,
+                            daXoaDuLieuCucBo:
+                                daXoaDuLieuTrongPhien
+                        };
+                    }
+                    // 25.8. Đã xử lý yêu cầu xóa dữ liệu.
+                    //
+                    // Popup đã thực hiện xóa và đồng bộ.
+                    // Chỉ xử lý kết quả, không gọi lại
+                    // xoaVaDongBoLai().
+                    if (
+                        luaChon.choice === 'reset'
+                    ) {
+                        ketQuaDaXuLy =
+                            luaChon.result || {
+                                thanhCong: false,
+                                maLoi:
+                                    'PHANHOIXOAKHONGHOPLE',
+                                thongBao:
+                                    'Không nhận được kết quả xóa dữ liệu cục bộ.'
+                            };
+                        continue;
+                    }
+                    // 25.9. Người dùng chọn Thử lại.
+                    //
+                    // Tiếp tục vòng lặp đồng bộ thông thường.
+                    // Nếu IndexedDB đã bị xóa, DongBo.js
+                    // sẽ kiểm tra và thực hiện Full Sync.
+                    ketQuaDaXuLy = null;
+                }
+            } finally {
+                // 25.10. Đóng giao diện đồng bộ.
+                try {
+                    if (!(tuyChon?.giuGiaoDienKhiThanhCong && current === 3)) {
+                        hide();
+                    }
+                } finally {
+                    busy = false;
+                }
+            }
+        }
+        // ==================================================
+        // 26. PUBLIC API
+        // ==================================================
+        // Giữ nguyên API để Login.cshtml tiếp tục sử dụng:
+        //
+        // posWindow.POSGiaoDienDongBo.chay(result)
+        posWindow.POSGiaoDienDongBo = Object.freeze({
+            chay
+        });
+    })();
+</script>

@@ -1,0 +1,927 @@
+@model IEnumerable<MiniMart.Web.Models.CaBanHang>
+@using MiniMart.Web.Models
+@using System.Globalization
+@{
+    ViewData["Title"] = "Danh sách ca bán hàng";
+    // 1. Thông tin phân quyền
+    bool gioiHanSieuThi = ViewBag.GioiHanSieuThi as bool? == true;
+    bool coQuyenXemCaBanHang = ViewBag.XemCaBanHang as bool? == true;
+    string? selectedMaST = ViewBag.SelectedMaST as string;
+    // 2. Danh sách siêu thị và POS
+    var dsSieuThi = ViewBag.DanhSachSieuThi as IEnumerable<SieuThi>
+        ?? Enumerable.Empty<SieuThi>();
+    var dsPOS = ViewBag.DanhSachPOS as IDictionary<(string, string), string>
+        ?? new Dictionary<(string, string), string>();
+    // 3. Danh sách tiền đầu ca và tiền bổ sung
+    var dsTienDauCa = ViewBag.DanhSachTienDauCa as IDictionary<string, decimal>
+        ?? new Dictionary<string, decimal>();
+    var dsTienBoSung = ViewBag.DanhSachTienBoSung as IDictionary<string, decimal>
+        ?? new Dictionary<string, decimal>();
+    var dsTongTienCap = ViewBag.DanhSachTongTienCap as IDictionary<string, decimal>
+        ?? new Dictionary<string, decimal>();
+    var dsTongTienHuy = ViewBag.DanhSachTongTienHuy as IDictionary<string, decimal>
+        ?? new Dictionary<string, decimal>();
+    var dsSoLanNhapDauCa = ViewBag.DanhSachSoLanNhapDauCa as IDictionary<string, int>
+        ?? new Dictionary<string, int>();
+    var dsTongTienTra = ViewBag.DanhSachTongTienTra as IDictionary<string, decimal>
+        ?? new Dictionary<string, decimal>();
+    // 4. Định dạng dữ liệu
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");
+    var invariant = CultureInfo.InvariantCulture;
+    var danhSachCa = Model?.ToList() ?? new List<CaBanHang>();
+    string HienThiTien(decimal soTien)
+    {
+        return $"{soTien.ToString("#,0.##", viVN)} ₫";
+    }
+    string tenSTHienTai = dsSieuThi.FirstOrDefault(s => s.MaST == selectedMaST)?.TenST
+        ?? danhSachCa.FirstOrDefault(x => x.MaST == selectedMaST)?.SieuThi?.TenST
+        ?? selectedMaST
+        ?? "";
+    // 5. Cấu hình các cột lọc tiền
+    var danhSachCotTien = new[]
+    {
+        new { Field = "tiendauca", Title = "Tiền Đầu Ca" },
+        new { Field = "tienbosung", Title = "Tiền Bổ Sung" },
+        new { Field = "tongtiencap", Title = "Tổng Tiền Cấp" },
+        new { Field = "tongtienhuy", Title = "Tổng Tiền Hủy" },
+        new { Field = "tiencuoica", Title = "Tiền Cuối Ca" },
+        new { Field = "tongtienban", Title = "Tổng Tiền Bán" },
+        new { Field = "tongtientra", Title = "Tổng Tiền Trả" }
+    };
+}
+<!-- 1. CSS -->
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+<style>
+    #caBanHangTable {
+        min-width: 2050px;
+    }
+        #caBanHangTable th,
+        #caBanHangTable td {
+            white-space: nowrap;
+        }
+        #caBanHangTable tbody tr {
+            cursor: pointer;
+        }
+        #caBanHangTable thead .filter-row th {
+            cursor: default;
+            vertical-align: middle !important;
+        }
+            #caBanHangTable thead .filter-row th::before,
+            #caBanHangTable thead .filter-row th::after {
+                display: none !important;
+            }
+    .table-responsive {
+        overflow-x: auto;
+    }
+    .top-filter-bar {
+        background-color: #f8f9fa;
+        border: 1px solid #eef0f2;
+        border-radius: 10px;
+        padding: 14px 18px;
+    }
+    .top-filter-col {
+        width: 380px;
+        max-width: 100%;
+    }
+        .top-filter-col .select2-container--bootstrap-5 .select2-selection--single .select2-selection__rendered {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+    .date-range-row,
+    .price-range-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        min-width: 150px;
+    }
+    .date-range-item,
+    .price-range-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+        .date-range-item label,
+        .price-range-item label {
+            min-width: 28px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #6c757d;
+            margin-bottom: 0;
+            text-align: left;
+            white-space: nowrap;
+        }
+        .date-range-item .form-control,
+        .price-range-item .form-control {
+            min-width: 110px;
+            width: 100%;
+            font-size: 0.78rem;
+            padding-left: 6px;
+            padding-right: 6px;
+        }
+    .column-search {
+        min-width: 120px;
+    }
+    .select2-filter {
+        min-width: 150px;
+    }
+</style>
+<div id="caBanHangPage"
+     class="container-fluid px-4 mt-3"
+     data-gioi-han-sieu-thi="@(gioiHanSieuThi ? "true" : "false")"
+     data-quyen-xem-ca="@(coQuyenXemCaBanHang ? "true" : "false")">
+    <!-- 2. THÔNG BÁO -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-check-circle-fill me-2"></i>
+            @TempData["SuccessMessage"]
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>
+            @TempData["ErrorMessage"]
+            <button type="button"
+                    class="btn-close"
+                    data-bs-dismiss="alert"
+                    aria-label="Đóng">
+            </button>
+        </div>
+    }
+    <!-- 3. TIÊU ĐỀ VÀ NÚT THAO TÁC -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1 text-success">
+                <i class="bi bi-clock-history me-2"></i>
+                Danh Sách Ca Bán Hàng
+            </h3>
+            <p class="text-success fw-bold small mb-0">
+                @if (gioiHanSieuThi)
+                {
+                    <span>Quản lý và tra cứu ca bán hàng thuộc siêu thị của bạn</span>
+                }
+                else
+                {
+                    <span>Quản lý và tra cứu ca bán hàng trên toàn hệ thống</span>
+                }
+            </p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="button"
+                    id="btnXoaBoLoc"
+                    class="btn btn-outline-secondary fw-semibold bg-white shadow-sm">
+                <i class="bi bi-arrow-counterclockwise me-1"></i>
+                Xóa bộ lọc
+            </button>
+        </div>
+    </div>
+    <hr />
+    <!-- 4. BỘ LỌC SIÊU THỊ -->
+    <div class="top-filter-bar mb-4">
+        <div class="d-flex flex-wrap align-items-end gap-4">
+            <div class="top-filter-col">
+                <label for="filterTopSieuThi"
+                       class="form-label fw-semibold small text-dark mb-1">
+                    <i class="bi bi-shop-window text-success me-1"></i>
+                    Siêu Thị
+                </label>
+                @if (gioiHanSieuThi)
+                {
+                    <select id="filterTopSieuThi"
+                            class="form-select form-select-sm bg-white"
+                            disabled>
+                        <option value="@selectedMaST" selected>
+                            @tenSTHienTai (@selectedMaST)
+                        </option>
+                    </select>
+                }
+                else
+                {
+                    <select id="filterTopSieuThi"
+                            class="form-select form-select-sm select2-top"
+                            style="width: 100%;">
+                        <option value="">Tất cả siêu thị</option>
+                        @if (dsSieuThi.Any())
+                        {
+                            foreach (var st in dsSieuThi)
+                            {
+                                <option value="@st.MaST"
+                                        selected="@(st.MaST == selectedMaST)">
+                                    @st.TenST (@st.MaST)
+                                </option>
+                            }
+                        }
+                        else
+                        {
+                            foreach (var st in danhSachCa
+                                .Select(x => new
+                                {
+                                    MaST = x.MaST,
+                                    TenST = x.SieuThi?.TenST ?? x.MaST
+                                })
+                                .GroupBy(x => x.MaST)
+                                .Select(g => g.First())
+                                .OrderBy(x => x.TenST))
+                            {
+                                <option value="@st.MaST"
+                                        selected="@(st.MaST == selectedMaST)">
+                                    @st.TenST (@st.MaST)
+                                </option>
+                            }
+                        }
+                    </select>
+                }
+            </div>
+        </div>
+    </div>
+    <!-- 5. BẢNG DANH SÁCH CA BÁN HÀNG -->
+    <div class="card border-0 shadow-sm rounded-3 overflow-hidden mb-5">
+        <div class="card-body p-3">
+            <div class="table-responsive">
+                <table id="caBanHangTable"
+                       class="table table-hover table-bordered align-middle w-100">
+                    <!-- 5.1. Tiêu đề các cột -->
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th class="text-center">STT</th>
+                            <th>Mã Ca</th>
+                            <th>Quầy POS</th>
+                            <th>Siêu Thị</th>
+                            <th>Nhân Viên</th>
+                            <th>Thời Gian Mở Ca</th>
+                            <th>Thời Gian Đóng Ca</th>
+                            @foreach (var cotTien in danhSachCotTien)
+                            {
+                                <th class="text-end">@cotTien.Title</th>
+                            }
+                            <th class="text-center">Trạng Thái</th>
+                        </tr>
+                        <!-- 5.2. Bộ lọc theo từng cột -->
+                        <tr class="filter-row">
+                            <th></th>
+                            <!-- Mã ca -->
+                            <th>
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="1"
+                                       placeholder="Nhập mã ca..." />
+                            </th>
+                            <!-- Quầy POS -->
+                            <th>
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="2"
+                                       placeholder="Nhập quầy POS..." />
+                            </th>
+                            <!-- Siêu thị -->
+                            <th>
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="3"
+                                       placeholder="Nhập siêu thị..." />
+                            </th>
+                            <!-- Nhân viên -->
+                            <th>
+                                <input type="text"
+                                       class="form-control form-control-sm column-search"
+                                       data-col="4"
+                                       placeholder="Nhập nhân viên..." />
+                            </th>
+                            <!-- Thời gian mở ca -->
+                            <th>
+                                <div class="date-range-row">
+                                    <div class="date-range-item">
+                                        <label for="filterMoCaTuNgay">Từ</label>
+                                        <input type="date"
+                                               id="filterMoCaTuNgay"
+                                               class="form-control form-control-sm date-range"
+                                               data-field="thoigianmo"
+                                               data-bound="min" />
+                                    </div>
+                                    <div class="date-range-item">
+                                        <label for="filterMoCaDenNgay">Đến</label>
+                                        <input type="date"
+                                               id="filterMoCaDenNgay"
+                                               class="form-control form-control-sm date-range"
+                                               data-field="thoigianmo"
+                                               data-bound="max" />
+                                    </div>
+                                </div>
+                            </th>
+                            <!-- Thời gian đóng ca -->
+                            <th>
+                                <div class="date-range-row">
+                                    <div class="date-range-item">
+                                        <label for="filterDongCaTuNgay">Từ</label>
+                                        <input type="date"
+                                               id="filterDongCaTuNgay"
+                                               class="form-control form-control-sm date-range"
+                                               data-field="thoigiandong"
+                                               data-bound="min" />
+                                    </div>
+                                    <div class="date-range-item">
+                                        <label for="filterDongCaDenNgay">Đến</label>
+                                        <input type="date"
+                                               id="filterDongCaDenNgay"
+                                               class="form-control form-control-sm date-range"
+                                               data-field="thoigiandong"
+                                               data-bound="max" />
+                                    </div>
+                                </div>
+                            </th>
+                            <!-- Bộ lọc các cột tiền -->
+                            @foreach (var cotTien in danhSachCotTien)
+                            {
+                                string idTu = $"filter_{cotTien.Field}_min";
+                                string idDen = $"filter_{cotTien.Field}_max";
+                                <th>
+                                    <div class="price-range-row">
+                                        <div class="price-range-item">
+                                            <label for="@idTu">Từ</label>
+                                            <input type="text"
+                                                   id="@idTu"
+                                                   inputmode="numeric"
+                                                   class="form-control form-control-sm text-end price-range"
+                                                   data-field="@cotTien.Field"
+                                                   data-bound="min"
+                                                   placeholder="Từ..."
+                                                   autocomplete="off" />
+                                        </div>
+                                        <div class="price-range-item">
+                                            <label for="@idDen">Đến</label>
+                                            <input type="text"
+                                                   id="@idDen"
+                                                   inputmode="numeric"
+                                                   class="form-control form-control-sm text-end price-range"
+                                                   data-field="@cotTien.Field"
+                                                   data-bound="max"
+                                                   placeholder="Đến..."
+                                                   autocomplete="off" />
+                                        </div>
+                                    </div>
+                                </th>
+                            }
+                            <!-- Trạng thái -->
+                            <th>
+                                <select class="form-select form-select-sm select2-filter"
+                                        data-col="14"
+                                        style="width: 100%;">
+                                    <option value="">Tất cả trạng thái</option>
+                                    <option value="Đang mở">Đang mở</option>
+                                    <option value="Đã đóng">Đã đóng</option>
+                                </select>
+                            </th>
+                        </tr>
+                    </thead>
+                    <!-- 5.3. Nội dung bảng -->
+                    <tbody>
+                        @{
+                            int chiSo = 1;
+                        }
+                        @foreach (var item in danhSachCa)
+                        {
+                            // 5.3.1. Thông tin nhân viên và POS
+                            string tenNV = item.NhanVien?.HoTen ?? item.MaNV;
+                            string tenPOS = dsPOS.TryGetValue(
+                                (item.MaST, item.MaPOS), out var tenPOSHienTai)
+                                ? tenPOSHienTai
+                                : item.MaPOS;
+                            // 5.3.2. Thông tin thời gian
+                            DateTime? thoiGianMo = item.ThoiGianMo;
+                            DateTime? thoiGianDong = item.ThoiGianDong;
+                            // 5.3.3. Tiền đầu ca
+                            decimal tienDauCa = dsTienDauCa.TryGetValue(
+                                item.MaCa, out var soTienDauCa)
+                                ? soTienDauCa
+                                : 0m;
+                            // 5.3.4. Tiền bổ sung
+                            decimal tienBoSung = dsTienBoSung.TryGetValue(
+                                item.MaCa, out var soTienBoSung)
+                                ? soTienBoSung
+                                : 0m;
+                            // 5.3.5. Tổng tiền cấp
+                            decimal tongTienCap = dsTongTienCap.TryGetValue(
+                                item.MaCa, out var soTienCap)
+                                ? soTienCap
+                                : tienDauCa + tienBoSung;
+                            decimal? tongTienHuy = dsTongTienHuy.TryGetValue(item.MaCa, out var soTienHuy) ? soTienHuy : null;
+                            // 5.3.6. Kiểm tra dữ liệu tiền đầu ca
+                            int soLanNhapDauCa = dsSoLanNhapDauCa.TryGetValue(
+                                item.MaCa, out var soLanNhap)
+                                ? soLanNhap
+                                : 0;
+                            bool coTienDauCaHopLe = soLanNhapDauCa == 1
+                                && dsTienDauCa.ContainsKey(item.MaCa)
+                                && dsTongTienCap.ContainsKey(item.MaCa)
+                                && tienDauCa >= 0m
+                                && tienBoSung >= 0m
+                                && tongTienCap == tienDauCa + tienBoSung;
+                            // 5.3.7. Tiền cuối ca, tiền bán và tiền trả
+                            decimal tienCuoiCa = item.TienCuoiCa;
+                            decimal tongTienBan = item.TongTienBan;
+                            decimal tongTienTra = dsTongTienTra.TryGetValue(
+                                item.MaCa, out var tienTra)
+                                ? tienTra
+                                : 0m;
+                            // 5.3.8. Trạng thái
+                            string trangThai = item.TrangThai == 1
+                                ? "Đang mở"
+                                : "Đã đóng";
+                            <tr data-maca="@item.MaCa"
+                                data-mast="@item.MaST"
+                                data-url="@Url.Action("Details", "CaBanHang", new { id = item.MaCa })"
+                                data-thoigianmo="@(thoiGianMo?.ToString("yyyy-MM-dd", invariant) ?? "")"
+                                data-thoigiandong="@(thoiGianDong?.ToString("yyyy-MM-dd", invariant) ?? "")"
+                                data-tiendauca="@(coTienDauCaHopLe ? tienDauCa.ToString(invariant) : "")"
+                                data-tienbosung="@tienBoSung.ToString(invariant)"
+                                data-tongtiencap="@(coTienDauCaHopLe ? tongTienCap.ToString(invariant) : "")"
+                                data-tongtienhuy="@(tongTienHuy?.ToString(invariant) ?? "")"
+                                data-tiencuoica="@tienCuoiCa.ToString(invariant)"
+                                data-tongtienban="@tongTienBan.ToString(invariant)"
+                                data-tongtientra="@tongTienTra.ToString(invariant)">
+                                <!-- STT -->
+                                <td class="text-center fw-semibold text-muted">
+                                    @chiSo
+                                </td>
+                                <!-- Mã ca -->
+                                <td class="fw-bold text-success">
+                                    @item.MaCa
+                                </td>
+                                <!-- Quầy POS -->
+                                <td>@tenPOS</td>
+                                <!-- Siêu thị -->
+                                <td>@(item.SieuThi?.TenST ?? item.MaST)</td>
+                                <!-- Nhân viên -->
+                                <td>@tenNV</td>
+                                <!-- Thời gian mở ca -->
+                                <td data-order="@(thoiGianMo?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "")">
+                                    @(thoiGianMo?.ToString("dd/MM/yyyy HH:mm") ?? "---")
+                                </td>
+                                <!-- Thời gian đóng ca -->
+                                <td data-order="@(thoiGianDong?.ToString("yyyy-MM-ddTHH:mm:ss") ?? "")">
+                                    @(thoiGianDong?.ToString("dd/MM/yyyy HH:mm") ?? "---")
+                                </td>
+                                <!-- Tiền đầu ca -->
+                                <td class="text-end"
+                                    data-order="@(coTienDauCaHopLe ? tienDauCa.ToString(invariant) : "")">
+                                    @if (coTienDauCaHopLe)
+                                    {
+                                        @HienThiTien(tienDauCa)
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger fw-semibold"
+                                              title="Dữ liệu tiền đầu ca không hợp lệ">
+                                            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+                                            ---
+                                        </span>
+                                    }
+                                </td>
+                                <!-- Tiền bổ sung -->
+                                <td class="text-end"
+                                    data-order="@tienBoSung.ToString(invariant)">
+                                    @HienThiTien(tienBoSung)
+                                </td>
+                                <!-- Tổng tiền cấp -->
+                                <td class="text-end fw-semibold text-success"
+                                    data-order="@(coTienDauCaHopLe ? tongTienCap.ToString(invariant) : "")">
+                                    @if (coTienDauCaHopLe)
+                                    {
+                                        @HienThiTien(tongTienCap)
+                                    }
+                                    else
+                                    {
+                                        <span class="text-danger"
+                                              title="Không xác định được tổng tiền cấp">
+                                            ---
+                                        </span>
+                                    }
+                                </td>
+                                <!-- Tổng tiền hủy -->
+                                <td class="text-end fw-semibold text-danger" data-order="@(tongTienHuy?.ToString(invariant) ?? "")">
+                                    @(tongTienHuy.HasValue ? HienThiTien(tongTienHuy.Value) : "---")
+                                </td>
+                                <!-- Tiền cuối ca -->
+                                <td class="text-end"
+                                    data-order="@tienCuoiCa.ToString(invariant)">
+                                    @HienThiTien(tienCuoiCa)
+                                </td>
+                                <!-- Tổng tiền bán -->
+                                <td class="text-end fw-bold text-primary"
+                                    data-order="@tongTienBan.ToString(invariant)">
+                                    @HienThiTien(tongTienBan)
+                                </td>
+                                <!-- Tổng tiền trả -->
+                                <td class="text-end text-danger"
+                                    data-order="@tongTienTra.ToString(invariant)">
+                                    @HienThiTien(tongTienTra)
+                                </td>
+                                <!-- Trạng thái -->
+                                <td class="text-center" data-search="@trangThai">
+                                    @if (item.TrangThai == 1)
+                                    {
+                                        <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">
+                                            Đang mở
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">
+                                            Đã đóng
+                                        </span>
+                                    }
+                                </td>
+                            </tr>
+                            chiSo++;
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- 6. JAVASCRIPT -->
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net@1.13.6/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/datatables.net-bs5@1.13.6/js/dataTables.bootstrap5.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+    <script>
+        (function () {
+            // 6.1. Khai báo thư viện
+            const $ = Reflect.get(window, 'jQuery');
+            const bootstrap = Reflect.get(window, 'bootstrap');
+            if (!$ || !$.fn || !$.fn.DataTable || !$.fn.select2) {
+                console.error('Không thể tải thư viện jQuery, DataTables hoặc Select2.');
+                return;
+            }
+            $(document).ready(function () {
+                // 6.2. Đọc cấu hình từ HTML
+                const page = document.getElementById('caBanHangPage');
+                if (!page) {
+                    return;
+                }
+                const gioiHanSieuThi =
+                    page.getAttribute('data-gioi-han-sieu-thi') === 'true';
+                const coQuyenXemCaBanHang =
+                    page.getAttribute('data-quyen-xem-ca') === 'true';
+                // 6.3. Danh sách trường lọc ngày
+                const dateFields = [
+                    'thoigianmo',
+                    'thoigiandong'
+                ];
+                // 6.4. Danh sách trường lọc tiền
+                const priceFields = [
+                    'tiendauca',
+                    'tienbosung',
+                    'tongtiencap',
+                    'tongtienhuy',
+                    'tiencuoica',
+                    'tongtienban',
+                    'tongtientra'
+                ];
+                // 6.5. Chuyển chuỗi tiền thành số
+                function parseRawPrice(raw = '') {
+                    if (raw === null || raw === undefined) {
+                        return NaN;
+                    }
+                    const cleaned = String(raw).replace(/\D/g, '');
+                    if (cleaned === '') {
+                        return NaN;
+                    }
+                    const num = Number(cleaned);
+                    return Number.isFinite(num) ? num : NaN;
+                }
+                // 6.6. Định dạng tiền Việt Nam
+                function formatDongFilter(num = NaN) {
+                    if (isNaN(num)) {
+                        return '';
+                    }
+                    return num.toLocaleString('vi-VN') + ' ₫';
+                }
+                // 6.7. Lấy ô nhập của bộ lọc
+                function layInputFilter(cssClass = '', field = '', bound = '') {
+                    return $('.' + cssClass
+                        + '[data-field="' + field + '"]'
+                        + '[data-bound="' + bound + '"]');
+                }
+                // 6.8. Bộ lọc nâng cao
+                $.fn.dataTable.ext.search.push(
+                    function (
+                        settings = Reflect.get({}, 'settings'),
+                        data = Reflect.get({}, 'data'),
+                        dataIndex = 0
+                    ) {
+                        if (!settings || settings.nTable.id !== 'caBanHangTable') {
+                            return true;
+                        }
+                        const rowNode = settings.aoData[dataIndex]?.nTr;
+                        if (!rowNode) {
+                            return true;
+                        }
+                        // 6.8.1. Lọc theo siêu thị
+                        const maST = $('#filterTopSieuThi').val();
+                        const maSTDong = rowNode.getAttribute('data-mast');
+                        if (maST && maSTDong !== maST) {
+                            return false;
+                        }
+                        // 6.8.2. Lọc theo khoảng ngày
+                        for (const field of dateFields) {
+                            const tuNgay = layInputFilter(
+                                'date-range', field, 'min').val();
+                            const denNgay = layInputFilter(
+                                'date-range', field, 'max').val();
+                            const ngayDong = rowNode.getAttribute(
+                                'data-' + field);
+                            if (!tuNgay && !denNgay) {
+                                continue;
+                            }
+                            if (!ngayDong) {
+                                return false;
+                            }
+                            if (tuNgay && ngayDong < tuNgay) {
+                                return false;
+                            }
+                            if (denNgay && ngayDong > denNgay) {
+                                return false;
+                            }
+                        }
+                        // 6.8.3. Lọc theo khoảng tiền
+                        for (const field of priceFields) {
+                            const minVal = parseRawPrice(
+                                layInputFilter(
+                                    'price-range', field, 'min').val());
+                            const maxVal = parseRawPrice(
+                                layInputFilter(
+                                    'price-range', field, 'max').val());
+                            if (isNaN(minVal) && isNaN(maxVal)) {
+                                continue;
+                            }
+                            const rawValue = rowNode.getAttribute(
+                                'data-' + field);
+                            if (rawValue === null ||
+                                rawValue.trim() === '') {
+                                return false;
+                            }
+                            const cellVal = Number(rawValue);
+                            if (!Number.isFinite(cellVal)) {
+                                return false;
+                            }
+                            if (!isNaN(minVal) && cellVal < minVal) {
+                                return false;
+                            }
+                            if (!isNaN(maxVal) && cellVal > maxVal) {
+                                return false;
+                            }
+                        }
+                        return true;
+                    }
+                );
+                // 6.9. Khởi tạo DataTables
+                const table = $('#caBanHangTable').DataTable({
+                    language: {
+                        url: 'https://cdn.datatables.net/plug-ins/1.13.6/i18n/vi.json',
+                        searchPlaceholder: 'Nhập tìm kiếm...',
+                        emptyTable: 'Không có dữ liệu ca bán hàng.',
+                        zeroRecords: 'Không tìm thấy ca bán hàng phù hợp.'
+                    },
+                    orderCellsTop: true,
+                    pageLength: 10,
+                    autoWidth: false,
+                    columnDefs: [
+                        {
+                            orderable: false,
+                            targets: [0, 7, 8, 9, 10, 11, 12, 13]
+                        },
+                        {
+                            type: 'string',
+                            targets: [5, 6]
+                        }
+                    ],
+                    order: [
+                        [5, 'desc'],
+                        [1, 'asc']
+                    ]
+                });
+                // 6.10. Cập nhật số thứ tự
+                table.on('draw.dt', function () {
+                    const start = table.page.info().start;
+                    table.column(0, {
+                        search: 'applied',
+                        order: 'applied',
+                        page: 'current'
+                    }).nodes().each(
+                        function (
+                            cell = document.createElement('td'),
+                            index = 0
+                        ) {
+                            cell.textContent =
+                                String(start + index + 1);
+                        }
+                    );
+                });
+                // 6.11. Khởi tạo Select2
+                $('.select2-top, .select2-filter').select2({
+                    theme: 'bootstrap-5',
+                    width: '100%',
+                    minimumResultsForSearch: 0
+                });
+                // 6.12. Ngăn sắp xếp khi thao tác bộ lọc
+                $('.filter-row').on(
+                    'click',
+                    'input, select, label, .select2, .select2-selection',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event) {
+                            return;
+                        }
+                        event.stopPropagation();
+                    }
+                );
+                // 6.13. Lọc theo siêu thị
+                $('#filterTopSieuThi').on('change', function () {
+                    table.draw();
+                });
+                // 6.14. Lọc nội dung theo từng cột
+                $('.column-search').on(
+                    'input change',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event) {
+                            return;
+                        }
+                        const input = $(event.currentTarget);
+                        const colIndex = Number(input.attr('data-col'));
+                        const value = String(input.val() || '');
+                        table.column(colIndex).search(value).draw();
+                    }
+                );
+                // 6.15. Lọc theo khoảng ngày
+                $('.date-range').on(
+                    'change',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event) {
+                            return;
+                        }
+                        const input = $(event.currentTarget);
+                        const field = String(input.attr('data-field'));
+                        const inputTuNgay = layInputFilter(
+                            'date-range', field, 'min');
+                        const inputDenNgay = layInputFilter(
+                            'date-range', field, 'max');
+                        const tuNgay = inputTuNgay.val();
+                        const denNgay = inputDenNgay.val();
+                        if (tuNgay && denNgay && tuNgay > denNgay) {
+                            if (input.attr('data-bound') === 'min') {
+                                inputDenNgay.val(tuNgay);
+                            } else {
+                                inputTuNgay.val(denNgay);
+                            }
+                        }
+                        inputTuNgay.attr(
+                            'max', inputDenNgay.val() || '');
+                        inputDenNgay.attr(
+                            'min', inputTuNgay.val() || '');
+                        table.draw();
+                    }
+                );
+                // 6.16. Xử lý khi focus ô nhập tiền
+                $('.price-range').on(
+                    'focus',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event) {
+                            return;
+                        }
+                        const input = $(event.currentTarget);
+                        const num = parseRawPrice(input.val());
+                        input.val(isNaN(num) ? '' : String(num));
+                    }
+                );
+                // 6.17. Chỉ cho phép nhập chữ số
+                $('.price-range').on(
+                    'input',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event) {
+                            return;
+                        }
+                        const input = $(event.currentTarget);
+                        const cleaned = String(input.val() || '')
+                            .replace(/\D/g, '');
+                        input.val(cleaned);
+                        table.draw();
+                    }
+                );
+                // 6.18. Định dạng và kiểm tra khoảng tiền
+                $('.price-range').on(
+                    'blur change',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event) {
+                            return;
+                        }
+                        const input = $(event.currentTarget);
+                        const field = String(input.attr('data-field'));
+                        const inputTu = layInputFilter(
+                            'price-range', field, 'min');
+                        const inputDen = layInputFilter(
+                            'price-range', field, 'max');
+                        let minVal = parseRawPrice(inputTu.val());
+                        let maxVal = parseRawPrice(inputDen.val());
+                        if (!isNaN(minVal) &&
+                            !isNaN(maxVal) &&
+                            minVal > maxVal) {
+                            if (input.attr('data-bound') === 'min') {
+                                maxVal = minVal;
+                            } else {
+                                minVal = maxVal;
+                            }
+                        }
+                        inputTu.val(formatDongFilter(minVal));
+                        inputDen.val(formatDongFilter(maxVal));
+                        table.draw();
+                    }
+                );
+                // 6.19. Lọc theo trạng thái
+                $('.select2-filter').on(
+                    'change',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event) {
+                            return;
+                        }
+                        const select = $(event.currentTarget);
+                        const colIndex = Number(select.attr('data-col'));
+                        const giaTri = String(select.val() || '');
+                        if (!giaTri) {
+                            table.column(colIndex).search('').draw();
+                            return;
+                        }
+                        const regex = '^\\s*'
+                            + $.fn.dataTable.util.escapeRegex(giaTri)
+                            + '\\s*$';
+                        table.column(colIndex)
+                            .search(regex, true, false)
+                            .draw();
+                    }
+                );
+                // 6.20. Xóa toàn bộ bộ lọc
+                $('#btnXoaBoLoc').on('click', function () {
+                    if (!gioiHanSieuThi) {
+                        $('#filterTopSieuThi')
+                            .val('')
+                            .trigger('change.select2');
+                    }
+                    $('.column-search').val('');
+                    $('.price-range').val('');
+                    $('.date-range')
+                        .val('')
+                        .removeAttr('min max');
+                    $('.select2-filter')
+                        .val('')
+                        .trigger('change.select2');
+                    table.search('');
+                    table.columns().search('');
+                    table.draw();
+                });
+                // 6.21. Click vào dòng để xem chi tiết
+                $('#caBanHangTable tbody').on(
+                    'click',
+                    'tr',
+                    function (event = Reflect.get({}, 'event')) {
+                        if (!event || !event.currentTarget) {
+                            return;
+                        }
+                        const row = event.currentTarget;
+                        const maCa = row.getAttribute('data-maca');
+                        const url = row.getAttribute('data-url');
+                        if (!maCa || !url) {
+                            return;
+                        }
+                        // Kiểm tra quyền xem chi tiết
+                        if (coQuyenXemCaBanHang) {
+                            window.location.href = url;
+                            return;
+                        }
+                        // Hiển thị thông báo không có quyền
+                        const modalEl = document.getElementById(
+                            'permissionErrorModal');
+                        if (modalEl && bootstrap && bootstrap.Modal) {
+                            bootstrap.Modal
+                                .getOrCreateInstance(modalEl)
+                                .show();
+                        } else {
+                            window.alert(
+                                'Bạn không có quyền xem chi tiết ca bán hàng.');
+                        }
+                    }
+                );
+                // 6.22. Áp dụng bộ lọc mặc định
+                table.draw();
+            });
+        })();
+    </script>
+}

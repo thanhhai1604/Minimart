@@ -4,67 +4,72 @@ using Microsoft.EntityFrameworkCore;
 using MiniMart.Web.Data;
 using MiniMart.Web.Helpers;
 using MiniMart.Web.Models;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace MiniMart.Web.Controllers
 {
     public class SieuThiController(MiniMartDbContext context) : Controller
     {
-        private bool CheckPermission(string parentPermission, string childPermission = "")
+        // ==========================================================
+        // 1. KIỂM TRA PHÂN QUYỀN
+        // ==========================================================
+        private bool CoQuyen(string maPQ)
         {
-            var userPermissions = HttpContext.Session.GetString("UserPermissions") ?? "";
-            bool isAdmin = HttpContext.Session.GetString("ChucVu") == "Admin";
+            if (string.IsNullOrEmpty(HttpContext.Session.GetString("MaNV")))
+                return false;
 
-            bool hasPerm = isAdmin || userPermissions.Contains(parentPermission) || (!string.IsNullOrEmpty(childPermission) && userPermissions.Contains(childPermission));
+            var danhSachQuyen = HttpContext.Session.GetObjectFromJson<List<string>>("UserPermissions");
 
-            if (!hasPerm)
-            {
-                HttpContext.Session.SetString("ShowDirectLinkError", "true");
-            }
-            return hasPerm;
+            return danhSachQuyen != null
+                && danhSachQuyen.Contains("WEB")
+                && danhSachQuyen.Contains(maPQ);
         }
 
-        // 1. INDEX: Danh sách siêu thị
-        public async Task<IActionResult> Index()
+        // Chặn truy cập trực tiếp khi chưa đăng nhập hoặc không có quyền.
+        private IActionResult ChanDirectLink()
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
+            HttpContext.Session.SetString("ShowDirectLinkError", "true");
+
+            if (string.IsNullOrEmpty(HttpContext.Session.GetString("MaNV")))
                 return RedirectToAction("Login", "Account");
 
-            if (!CheckPermission("WEB_QL_SIEUTHI", "WEB_QL_ST_XEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            return RedirectToAction("Profile", "Account");
+        }
+
+        // ==========================================================
+        // 2. INDEX - DANH SÁCH SIÊU THỊ
+        // ==========================================================
+        public async Task<IActionResult> Index()
+        {
+            if (!CoQuyen("WEB_QL_SIEUTHI"))
+                return ChanDirectLink();
 
             var listSieuThi = await context.SieuThis.ToListAsync();
+
             return View(listSieuThi);
         }
 
-        // 2. CREATE (GET)
+        // ==========================================================
+        // 3. CREATE - THÊM MỚI SIÊU THỊ
+        // ==========================================================
+        // 3.1. Hiển thị trang thêm mới (GET).
         [HttpGet]
         public IActionResult Create()
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
-                return RedirectToAction("Login", "Account");
-
-            if (!CheckPermission("WEB_QL_ST_THEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_QL_SIEUTHI") || !CoQuyen("WEB_QL_ST_THEM"))
+                return ChanDirectLink();
 
             return View();
         }
 
-        // CREATE (POST)
+        // 3.2. Xử lý thêm mới (POST).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Create(SieuThi sieuThi)
         {
-            if (!CheckPermission("WEB_QL_ST_THEM"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_QL_SIEUTHI") || !CoQuyen("WEB_QL_ST_THEM"))
+                return ChanDirectLink();
 
+            // Kiểm tra mã siêu thị đã tồn tại.
             if (await context.SieuThis.AnyAsync(s => s.MaST == sieuThi.MaST))
             {
                 ModelState.AddModelError("MaST", "Mã siêu thị này đã tồn tại trên hệ thống!");
@@ -74,43 +79,46 @@ namespace MiniMart.Web.Controllers
             {
                 context.SieuThis.Add(sieuThi);
                 await context.SaveChangesAsync();
+
                 TempData["SuccessMessage"] = "Thêm mới siêu thị thành công!";
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(sieuThi);
         }
 
-        // 3. EDIT (GET)
+        // ==========================================================
+        // 4. EDIT - XEM VÀ CẬP NHẬT SIÊU THỊ
+        // ==========================================================
+        // 4.1. Hiển thị thông tin siêu thị (GET).
         [HttpGet]
         public async Task<IActionResult> Edit(string id)
         {
-            if (HttpContext.Session.GetString("TenDN") == null)
-                return RedirectToAction("Login", "Account");
+            if (!CoQuyen("WEB_QL_SIEUTHI") || !CoQuyen("WEB_QL_ST_XEM"))
+                return ChanDirectLink();
 
-            if (!CheckPermission("WEB_QL_SIEUTHI", "WEB_QL_ST_SUA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
-
-            if (string.IsNullOrEmpty(id)) return NotFound();
+            if (string.IsNullOrEmpty(id))
+                return NotFound();
 
             var sieuThi = await context.SieuThis.FindAsync(id);
-            if (sieuThi == null) return NotFound();
+
+            if (sieuThi == null)
+                return NotFound();
 
             return View(sieuThi);
         }
 
-        // EDIT (POST)
+        // 4.2. Xử lý cập nhật thông tin (POST).
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Edit(string id, SieuThi sieuThi)
         {
-            if (!CheckPermission("WEB_QL_ST_SUA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_QL_SIEUTHI") || !CoQuyen("WEB_QL_ST_XEM") || !CoQuyen("WEB_QL_ST_SUA"))
+                return ChanDirectLink();
 
-            if (id != sieuThi.MaST) return NotFound();
+            if (id != sieuThi.MaST)
+                return NotFound();
 
             if (ModelState.IsValid)
             {
@@ -118,35 +126,43 @@ namespace MiniMart.Web.Controllers
                 {
                     context.Update(sieuThi);
                     await context.SaveChangesAsync();
+
                     TempData["SuccessMessage"] = "Cập nhật thông tin siêu thị thành công!";
                 }
                 catch (DbUpdateConcurrencyException)
                 {
-                    if (!context.SieuThis.Any(e => e.MaST == sieuThi.MaST)) return NotFound();
-                    else throw;
+                    if (!await context.SieuThis.AnyAsync(e => e.MaST == sieuThi.MaST))
+                        return NotFound();
+
+                    throw;
                 }
+
                 return RedirectToAction(nameof(Index));
             }
+
             return View(sieuThi);
         }
 
-        // 4. DELETE (POST)
+        // ==========================================================
+        // 5. DELETE - XÓA SIÊU THỊ
+        // ==========================================================
         [HttpPost, ActionName("Delete")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteConfirmed(string id)
         {
-            if (!CheckPermission("WEB_QL_ST_XOA"))
-            {
-                return RedirectToAction("Profile", "Account");
-            }
+            if (!CoQuyen("WEB_QL_SIEUTHI") || !CoQuyen("WEB_QL_ST_XOA"))
+                return ChanDirectLink();
 
             var sieuThi = await context.SieuThis.FindAsync(id);
+
             if (sieuThi != null)
             {
                 context.SieuThis.Remove(sieuThi);
                 await context.SaveChangesAsync();
+
                 TempData["SuccessMessage"] = "Xóa siêu thị thành công!";
             }
+
             return RedirectToAction(nameof(Index));
         }
     }

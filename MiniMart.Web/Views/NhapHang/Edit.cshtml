@@ -257,13 +257,13 @@
                         </div>
 
                         <div class="col-md-2">
-                            <label for="addSoLuong" class="form-label fw-semibold small text-secondary">Số Lượng</label>
-                            <input type="number" min="1" step="1" id="addSoLuong" class="form-control bg-white text-end fw-semibold" placeholder="0" />
+                            <label for="addGiaNhap" class="form-label fw-semibold small text-secondary">Giá Nhập</label>
+                            <input type="text" inputmode="numeric" id="addGiaNhap" class="form-control bg-white text-end fw-semibold currency-input" value="0 ₫" autocomplete="off" />
                         </div>
 
                         <div class="col-md-2">
-                            <label for="addGiaNhap" class="form-label fw-semibold small text-secondary">Giá Nhập</label>
-                            <input type="text" inputmode="numeric" id="addGiaNhap" class="form-control bg-white text-end fw-semibold currency-input" value="0 ₫" autocomplete="off" />
+                            <label for="addSoLuong" class="form-label fw-semibold small text-secondary">Số Lượng</label>
+                            <input type="number" min="1" step="1" id="addSoLuong" class="form-control bg-white text-end fw-semibold" placeholder="0" />
                         </div>
 
                         <div class="col-md-1 d-grid">
@@ -289,9 +289,10 @@
                             <tr>
                                 <th class="text-center" style="width: 5%;">STT</th>
                                 <th style="width: 14%;">Mã Sản Phẩm</th>
+                                <th style="width: 13%;">UPC</th>
                                 <th>Tên Sản Phẩm</th>
-                                <th class="text-end" style="width: 12%;">Số Lượng</th>
                                 <th class="text-end" style="width: 16%;">Giá Nhập</th>
+                                <th class="text-end" style="width: 12%;">Số Lượng</th>
                                 <th class="text-end" style="width: 16%;">Thành Tiền</th>
                                 @if (choPhepSua)
                                 {
@@ -303,6 +304,7 @@
                         <tfoot>
                             <tr class="table-light fw-bold">
                                 <td colspan="5" class="text-end text-dark">Tổng cộng:</td>
+                                <td class="text-end text-success fs-6" id="tongSoLuongDisplay">0</td>
                                 <td class="text-end text-success fs-6" id="tongTienDisplay">0 ₫</td>
                                 @if (choPhepSua)
                                 {
@@ -391,6 +393,7 @@
                         const info = spMap[item.MaSP] || {};
                         return {
                             MaSP: item.MaSP,
+                            UPC: info.UPC ?? item.UPC ?? "",
                             TenSP: info.TenSP || item.MaSP,
                             SoLuongNhap: parseInt(item.SoLuongNhap, 10) || 0,
                             DonGiaNhap: parseIntNumber(item.DonGiaNhap)
@@ -486,9 +489,10 @@
                 const $tbody = $('#chiTietBody');
                 $tbody.empty();
                 let tongTien = 0;
+                let tongSoLuong = 0;
 
                 if (chiTietList.length === 0) {
-                    const colSpan = choPhepSua ? 7 : 6;
+                    const colSpan = choPhepSua ? 8 : 7;
                     $tbody.append(
                         '<tr><td colspan="' + colSpan + '" class="text-center text-muted py-3">Không có chi tiết sản phẩm.</td></tr>'
                     );
@@ -496,25 +500,27 @@
                     chiTietList.forEach(function (item, idx) {
                         const thanhTien = item.SoLuongNhap * item.DonGiaNhap;
                         tongTien += thanhTien;
+                        tongSoLuong += item.SoLuongNhap;
 
                         let rowHtml =
                             '<tr>' +
                             '<td class="text-center fw-semibold text-muted">' + (idx + 1) + '</td>' +
                             '<td class="fw-bold text-success text-nowrap">' + $('<div>').text(item.MaSP).html() + '</td>' +
+                            '<td class="text-nowrap">' + $('<div>').text(item.UPC || "").html() + '</td>' +
                             '<td class="fw-semibold text-dark">' + $('<div>').text(item.TenSP).html() + '</td>';
 
                         if (choPhepSua) {
                             rowHtml +=
                                 '<td class="text-end">' +
-                                '<input type="number" min="1" step="1" class="form-control form-control-sm text-end fw-semibold row-qty-input inline-qty-input" data-index="' + idx + '" value="' + item.SoLuongNhap + '" />' +
+                                '<input type="text" inputmode="numeric" class="form-control form-control-sm text-end fw-semibold row-price-input inline-price-input" data-index="' + idx + '" value="' + formatDong(item.DonGiaNhap) + '" autocomplete="off" />' +
                                 '</td>' +
                                 '<td class="text-end">' +
-                                '<input type="text" inputmode="numeric" class="form-control form-control-sm text-end fw-semibold row-price-input inline-price-input" data-index="' + idx + '" value="' + formatDong(item.DonGiaNhap) + '" autocomplete="off" />' +
+                                '<input type="number" min="1" step="1" class="form-control form-control-sm text-end fw-semibold row-qty-input inline-qty-input" data-index="' + idx + '" value="' + item.SoLuongNhap + '" />' +
                                 '</td>';
                         } else {
                             rowHtml +=
-                                '<td class="text-end fw-semibold">' + formatSoLuong(item.SoLuongNhap) + '</td>' +
-                                '<td class="text-end">' + formatDong(item.DonGiaNhap) + '</td>';
+                                '<td class="text-end">' + formatDong(item.DonGiaNhap) + '</td>' +
+                                '<td class="text-end fw-semibold">' + formatSoLuong(item.SoLuongNhap) + '</td>';
                         }
 
                         rowHtml += '<td class="text-end fw-bold text-primary row-subtotal" data-index="' + idx + '">' + formatDong(thanhTien) + '</td>';
@@ -533,17 +539,21 @@
                     });
                 }
 
+                $('#tongSoLuongDisplay').text(formatSoLuong(tongSoLuong));
                 $('#tongTienDisplay').text(formatDong(tongTien));
                 syncHiddenJson();
             }
 
             function recalculateTotalsOnly() {
                 let tongTien = 0;
+                let tongSoLuong = 0;
                 chiTietList.forEach(function (item, idx) {
                     const thanhTien = item.SoLuongNhap * item.DonGiaNhap;
                     tongTien += thanhTien;
+                    tongSoLuong += item.SoLuongNhap;
                     $('.row-subtotal[data-index="' + idx + '"]').text(formatDong(thanhTien));
                 });
+                $('#tongSoLuongDisplay').text(formatSoLuong(tongSoLuong));
                 $('#tongTienDisplay').text(formatDong(tongTien));
                 syncHiddenJson();
             }
@@ -613,6 +623,7 @@
                 } else {
                     chiTietList.push({
                         MaSP: maSP,
+                        UPC: sp?.UPC ?? "",
                         TenSP: sp ? sp.TenSP : maSP,
                         SoLuongNhap: soLuong,
                         DonGiaNhap: giaNhap

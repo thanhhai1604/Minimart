@@ -1,0 +1,2082 @@
+﻿@*
+    For more information on enabling MVC for empty projects, visit https://go.microsoft.com/fwlink/?LinkID=397860
+*@
+@{
+}
+@model MiniMart.Web.DTOs.KhoiTaoThongKeDoanhThuDTO
+
+@{
+    ViewData["Title"] = "Thống kê doanh thu tổng hợp";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* ==================================================
+       1. CẤU HÌNH GIAO DIỆN CHUNG
+       ================================================== */
+    .tk-page {
+        --tk-green: #198754;
+        --tk-green-dark: #146c43;
+        --tk-blue: #0d6efd;
+        --tk-orange: #e89b19;
+        --tk-border: #e1e8e4;
+        --tk-text: #26352e;
+        color: var(--tk-text);
+        font-size: 14px;
+        padding: 16px 12px 24px;
+    }
+
+    .tk-page * {
+        box-sizing: border-box;
+    }
+
+    .tk-title-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 18px;
+        background: var(--tk-green);
+        color: white;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+
+    .tk-title {
+        font-size: 21px;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .tk-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+    .tk-actions .btn {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--tk-green-dark);
+        background: white;
+        border: 1px solid var(--tk-green-dark);
+    }
+
+    .tk-actions .btn:disabled {
+        background: #fff;
+        color: var(--tk-green-dark);
+        border-color: var(--tk-green-dark);
+        opacity: .8;
+    }
+
+    .tk-actions .btn:not(:disabled):hover,
+    .tk-actions .btn:not(:disabled):focus-visible {
+        background: var(--tk-green-dark);
+        color: white;
+        border-color: var(--tk-green-dark);
+    }
+
+    /* ==================================================
+       2. GROUP BOX
+       ================================================== */
+    .tk-group {
+        background: white;
+        border: 1px solid var(--tk-border);
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .035);
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .tk-group-title {
+        background: #f2f8f4;
+        border-bottom: 1px solid var(--tk-border);
+        color: var(--tk-green-dark);
+        padding: 12px 16px;
+        font-size: 16px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+    }
+
+    .tk-group-title i {
+        font-size: 18px;
+    }
+
+    .tk-group-body {
+        padding: 16px;
+    }
+
+    /* ==================================================
+       3. BỘ LỌC THỐNG KÊ
+       ================================================== */
+    .tk-filter label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .tk-filter .form-select,
+    .tk-filter .form-control {
+        font-size: 13px;
+        min-height: 38px;
+        border-color: #dce4df;
+        border-radius: 6px;
+    }
+
+    .tk-filter .form-select:focus,
+    .tk-filter .form-control:focus {
+        border-color: #86bda1;
+        box-shadow: 0 0 0 3px rgba(25, 135, 84, .1);
+    }
+
+    .tk-filter .form-control:read-only {
+        background-color: #f6f8f7;
+    }
+
+    .tk-filter-buttons {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+    .tk-filter-buttons .btn {
+        min-width: 145px;
+        font-size: 13px;
+        font-weight: 600;
+        padding: 8px 14px;
+    }
+
+    /* ==================================================
+       4. HƯỚNG DẪN XEM THỐNG KÊ
+       ================================================== */
+    .tk-guide {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 18px;
+        align-items: stretch;
+    }
+
+    .tk-guide-steps {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 10px;
+        background: #f0f8f3;
+        border: 1px solid #c9e5d3;
+        border-radius: 8px;
+        padding: 14px;
+    }
+
+    .tk-guide-steps-title {
+        color: var(--tk-green-dark);
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .tk-guide-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        line-height: 1.5;
+        font-size: 13px;
+    }
+
+    .tk-step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        background: var(--tk-green);
+        color: white;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 12px;
+    }
+
+    .tk-guide-step strong {
+        color: var(--tk-green-dark);
+    }
+
+    .tk-guide-note {
+        background: #fffaf0;
+        border: 1px solid #f5e6bb;
+        border-radius: 8px;
+        padding: 14px;
+        font-size: 13px;
+    }
+
+    .tk-guide-note-title {
+        color: #b77912;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+
+    .tk-guide-note ul {
+        padding-left: 18px;
+        margin: 0;
+    }
+
+    .tk-guide-note li {
+        line-height: 1.6;
+        margin-bottom: 10px;
+    }
+
+    .tk-guide-note li:last-child {
+        margin-bottom: 0;
+    }
+
+    /* ==================================================
+       5. BLOCK DỮ LIỆU THỐNG KÊ
+       ================================================== */
+    .tk-data-info {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        align-items: center;
+        background: #fff0f5;
+        border: 1px solid #efbfd1;
+        border-radius: 8px;
+        padding: 13px 16px;
+        margin: 16px 0;
+        gap: 14px;
+    }
+
+    .tk-data-info-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #c43c73;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    .tk-data-info-item {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        border-left: 1px solid #efbfd1;
+        padding-left: 14px;
+        font-size: 13px;
+    }
+
+    .tk-data-info i {
+        color: #c43c73;
+        font-size: 20px;
+    }
+
+    .tk-data-info strong {
+        color: #63263e;
+        font-weight: 700;
+    }
+
+    /* ==================================================
+       6. TỔNG QUAN DOANH THU, BÁN HÀNG, TRẢ HÀNG
+       ================================================== */
+    .tk-summary {
+        --summary-color: #198754;
+        --summary-light: #edf8f1;
+        background: white;
+        border: 1px solid var(--tk-border);
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .035);
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .tk-summary-sale {
+        --summary-color: #3189c9;
+        --summary-light: #edf6fc;
+    }
+
+    .tk-summary-return {
+        --summary-color: #df9418;
+        --summary-light: #fff7e9;
+    }
+
+    .tk-summary-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--summary-light);
+        color: var(--summary-color);
+        border-bottom: 1px solid var(--tk-border);
+        border-top: 4px solid var(--summary-color);
+        padding: 12px 16px;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .tk-summary-header i {
+        font-size: 20px;
+    }
+
+    .tk-summary-body {
+        display: grid;
+        grid-template-columns: 42% 58%;
+        padding: 16px;
+        flex: 1;
+        min-height: 125px;
+    }
+
+    .tk-summary-main {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding-right: 12px;
+    }
+
+    .tk-summary-main-label {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .tk-summary-main-value {
+        color: var(--summary-color);
+        font-size: clamp(19px, 1.65vw, 28px);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .tk-summary-detail {
+        border-left: 1px solid #e8edea;
+        padding-left: 12px;
+    }
+
+    .tk-value-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 12px;
+        padding: 7px 0;
+    }
+
+    .tk-value-row strong {
+        text-align: right;
+        white-space: nowrap;
+    }
+
+    .tk-summary-footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        border-top: 1px solid #e8edea;
+        padding: 12px 16px;
+        font-size: 13px;
+    }
+
+    .tk-summary-footer-label {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .tk-summary-footer i,
+    .tk-summary-footer strong {
+        color: var(--summary-color);
+    }
+
+    .tk-summary-footer i {
+        font-size: 18px;
+    }
+
+    .tk-summary-footer strong {
+        font-size: 18px;
+        white-space: nowrap;
+    }
+
+    /* ==================================================
+       7. CHI TIẾT THUẾ
+       ================================================== */
+    .tk-tax {
+        border-top: 1px solid #edf0ee;
+        margin-top: 4px;
+    }
+
+    .tk-tax summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 0;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 600;
+        list-style: none;
+    }
+
+    .tk-tax summary strong {
+        white-space: nowrap;
+    }
+
+    .tk-tax summary i {
+        font-size: 10px;
+        display: inline-block;
+        transition: transform .2s;
+    }
+
+    .tk-tax[open] summary i {
+        transform: rotate(90deg);
+    }
+
+    .tk-tax-list {
+        padding-left: 14px;
+    }
+
+    .tk-tax-item {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 5px 0;
+        font-size: 12px;
+    }
+
+    .tk-tax-item span:last-child {
+        white-space: nowrap;
+    }
+
+    .tk-tax-empty {
+        font-size: 12px;
+        color: #8a958f;
+        padding: 5px 0;
+    }
+
+    /* ==================================================
+       8. BẢNG THỐNG KÊ CHI TIẾT
+       ================================================== */
+    .tk-table-container {
+        max-height: 410px;
+        overflow: auto;
+        border: 1px solid #e8edea;
+        border-radius: 6px;
+    }
+
+    .tk-table {
+        width: 100%;
+        margin: 0;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .tk-page table thead th {
+        position: sticky;
+        top: 0;
+        border-right: none !important;
+        border-left: none !important;
+        text-align: center;
+    }
+
+        .tk-page table thead th:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            top: 20%;
+            height: 60%;
+            width: 1px;
+            background-color: #86b69a;
+            pointer-events: none;
+        }
+
+    .tk-table tbody td {
+        padding: 10px;
+        border-bottom: 1px solid #edf0ee;
+        vertical-align: middle;
+    }
+
+    .tk-table tbody tr:nth-child(even) {
+        background: #fafcfb;
+    }
+
+    .tk-table tbody tr:hover {
+        background: #f0f8f3;
+    }
+
+    .tk-table tfoot td {
+        position: sticky;
+        bottom: 0;
+        background: #e5f3e8;
+        color: #146c43;
+        font-weight: 700 !important;
+        font-size: 13px;
+        z-index: 2;
+        padding: 12px 10px;
+        border-top: 1px solid #cfe3d4;
+    }
+
+    .tk-table tbody td:first-child,
+    .tk-table tfoot td:first-child {
+        text-align: left;
+    }
+
+    .tk-table-money {
+        text-align: right;
+    }
+
+    .tk-table-empty {
+        text-align: center;
+        padding: 30px !important;
+        color: #849087;
+    }
+
+    /* ==================================================
+       9. BIỂU ĐỒ DOANH THU
+       ================================================== */
+    .tk-chart-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .tk-chart-container {
+        position: relative;
+        width: 100%;
+        height: 330px;
+    }
+
+    .tk-chart-empty {
+        min-height: 250px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+        color: #8a958f;
+    }
+
+    .tk-chart-empty i {
+        font-size: 36px;
+    }
+
+    /* ==================================================
+       10. GHI CHÚ
+       ================================================== */
+    .tk-notes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+    .tk-notes ul {
+        padding-left: 18px;
+        margin: 0;
+    }
+
+    .tk-notes li {
+        font-size: 13px;
+        line-height: 1.7;
+        margin-bottom: 7px;
+    }
+
+    .tk-notes ul + ul {
+        border-left: 1px solid #dce8df;
+        padding-left: 30px;
+    }
+
+    /* ==================================================
+       11. LOADING VÀ THÔNG BÁO
+       ================================================== */
+    .tk-loading {
+        position: fixed;
+        inset: 0;
+        z-index: 2000;
+        background: rgba(255,255,255,.78);
+        backdrop-filter: blur(2px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .tk-loading-box {
+        background: #fff;
+        padding: 30px 45px;
+        border: 1px solid #e3ebe5;
+        border-radius: 15px;
+        box-shadow: 0 10px 35px rgba(0,0,0,.08);
+        text-align: center;
+    }
+
+    .tk-loading-box p {
+        font-size: 14px;
+        color: #198754;
+        font-weight: 600;
+        margin: 15px 0 0;
+    }
+
+    .tk-message {
+        font-size: 13px;
+        margin-top: 16px;
+        margin-bottom: 0;
+    }
+
+    /* ==================================================
+       12. RESPONSIVE
+       ================================================== */
+    @@media (max-width: 1399px) {
+        .tk-summary-body {
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        .tk-summary-main {
+            padding-right: 0;
+        }
+
+        .tk-summary-detail {
+            border-left: 0;
+            border-top: 1px solid #e8edea;
+            padding-left: 0;
+            padding-top: 8px;
+        }
+    }
+
+    @@media (max-width: 1199px) {
+        .tk-guide {
+            grid-template-columns: 1fr;
+        }
+
+        .tk-data-info {
+            gap: 10px;
+        }
+
+        .tk-data-info-item {
+            border-left: 0;
+            padding-left: 0;
+            justify-content: flex-start;
+        }
+    }
+
+    @@media (max-width: 767px) {
+        .tk-page {
+            padding: 10px 0;
+        }
+
+        .tk-title {
+            font-size: 17px;
+        }
+
+        .tk-notes {
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+        .tk-notes ul + ul {
+            border-left: 0;
+            padding-left: 18px;
+        }
+
+        .tk-filter-buttons .btn {
+            flex: 1;
+        }
+    }
+</style>
+
+<div class="container-fluid tk-page">
+
+    <!-- ==================================================
+         1. TIÊU ĐỀ TRANG
+         ================================================== -->
+    <div class="tk-title-bar">
+        <h1 class="tk-title">
+            <i class="bi bi-bar-chart-fill"></i>
+            THỐNG KÊ DOANH THU TỔNG HỢP
+        </h1>
+
+        <div class="tk-actions">
+            <button type="button" class="btn" id="btnXuatExcel" disabled>
+                <i class="bi bi-file-earmark-excel me-1"></i>
+                Xuất Excel
+            </button>
+
+            <button type="button" class="btn" id="btnInBaoCao" disabled>
+                <i class="bi bi-printer me-1"></i>
+                In báo cáo
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         2. BỘ LỌC VÀ HƯỚNG DẪN
+         ================================================== -->
+    <div class="row g-3">
+
+        <!-- 2.1. Bộ lọc thống kê -->
+        <div class="col-xl-4">
+            <section class="tk-group">
+                <h2 class="tk-group-title">
+                    <i class="bi bi-funnel-fill"></i>
+                    Bộ lọc thống kê
+                </h2>
+
+                <div class="tk-group-body">
+                    <form id="formThongKe" class="tk-filter">
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label for="maST">Siêu thị</label>
+
+                                <select id="maST" class="form-select">
+                                    @if (Model.ChoPhepTatCaSieuThi)
+                                    {
+                                        <option value="ALL">Tất cả siêu thị</option>
+                                    }
+
+                                    @foreach (var st in Model.DanhSachSieuThi)
+                                    {
+                                        <option value="@st.MaST">
+                                            @st.MaST - @st.TenST
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="maPOS">Thiết bị POS</label>
+
+                                <select id="maPOS" class="form-select">
+                                    <option value="ALL">Tất cả POS</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="thongKeTheo">Thống kê theo</label>
+
+                                <select id="thongKeTheo" class="form-select">
+                                    <option value="NGAY">Theo ngày</option>
+                                    <option value="THANG">Theo tháng</option>
+                                    <option value="QUY">Theo quý</option>
+                                    <option value="NAM">Theo năm</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="thoiGian">Thời gian</label>
+
+                                <select id="thoiGian" class="form-select">
+                                    <option value="THANGNAY">Tháng này</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="tuNgay">Từ ngày</label>
+
+                                <input type="date"
+                                       id="tuNgay"
+                                       class="form-control"
+                                       value="@Model.BoLocMacDinh.TuNgay.ToString("yyyy-MM-dd")"
+                                       required />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="denNgay">Đến ngày</label>
+
+                                <input type="date"
+                                       id="denNgay"
+                                       class="form-control"
+                                       value="@Model.BoLocMacDinh.DenNgay.ToString("yyyy-MM-dd")"
+                                       required />
+                            </div>
+
+                        </div>
+
+                        <div class="tk-filter-buttons">
+                            <button type="submit" class="btn btn-success" id="btnXemThongKe">
+                                <i class="bi bi-search me-1"></i>
+                                Xem thống kê
+                            </button>
+
+                            <button type="button" class="btn btn-outline-success" id="btnThietLapLai">
+                                <i class="bi bi-arrow-clockwise me-1"></i>
+                                Thiết lập lại
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <!-- 2.2. Hướng dẫn xem thống kê -->
+        <div class="col-xl-8">
+            <section class="tk-group">
+                <h2 class="tk-group-title">
+                    <i class="bi bi-book"></i>
+                    Hướng dẫn xem thống kê
+                </h2>
+
+                <div class="tk-group-body">
+                    <div class="tk-guide">
+
+                        <div class="tk-guide-steps">
+                            <div class="tk-guide-steps-title">Các bước thực hiện</div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">1</span>
+                                <div>
+                                    <strong>Chọn phạm vi:</strong>
+                                    Chọn siêu thị và thiết bị POS cần thống kê.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">2</span>
+                                <div>
+                                    <strong>Chọn cách thống kê:</strong>
+                                    Theo ngày, tháng, quý hoặc năm.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">3</span>
+                                <div>
+                                    <strong>Chọn thời gian:</strong>
+                                    Chọn khoảng thời gian hoặc nhập Từ ngày – Đến ngày.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">4</span>
+                                <div>
+                                    <strong>Xem kết quả:</strong>
+                                    Nhấn <b>Xem thống kê</b> để hiển thị số liệu.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">5</span>
+                                <div>
+                                    <strong>Xuất Excel:</strong>
+                                    Nhấn <b>Xuất Excel</b> để tải báo cáo về máy.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">6</span>
+                                <div>
+                                    <strong>In báo cáo:</strong>
+                                    Nhấn <b>In báo cáo</b> để mở trang xem trước và in báo cáo.
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="tk-guide-note">
+                            <div class="tk-guide-note-title">
+                                <i class="bi bi-lightbulb me-1"></i>
+                                Lưu ý
+                            </div>
+
+                            <ul>
+                                <li>
+                                    Danh sách thời gian thay đổi theo cách thống kê đã chọn.
+                                </li>
+                                <li>
+                                    Số liệu được tổng hợp từ hóa đơn đã thanh toán và phiếu trả hàng trong khoảng thời gian đã chọn.
+                                </li>
+                                <li>
+                                    Nhấn <strong>Thiết lập lại</strong> để khôi phục bộ lọc mặc định.
+                                </li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <!-- ==================================================
+         3. THÔNG BÁO
+         ================================================== -->
+    <div id="thongBao" class="alert tk-message d-none" role="alert"></div>
+
+    <!-- ==================================================
+         4. DỮ LIỆU THỐNG KÊ
+         ================================================== -->
+    <div class="tk-data-info">
+
+        <div class="tk-data-info-title">
+            <i class="bi bi-database-fill"></i>
+            Dữ liệu thống kê
+        </div>
+
+        <div class="tk-data-info-item">
+            <i class="bi bi-calendar3"></i>
+            <span>
+                Thời gian thống kê:
+                Từ <strong id="hienThiTuNgay">--/--/----</strong>
+                đến <strong id="hienThiDenNgay">--/--/----</strong>
+            </span>
+        </div>
+
+        <div class="tk-data-info-item">
+            <i class="bi bi-clock"></i>
+            <span>
+                Dữ liệu thống kê đến:
+                <strong id="hienThiThoiGianThongKe">--:--:-- ngày --/--/----</strong>
+            </span>
+        </div>
+
+    </div>
+
+    <!-- ==================================================
+         5. TỔNG QUAN DOANH THU
+         ================================================== -->
+    <div class="row g-3 mb-3">
+
+        <!-- 5.1. Doanh thu -->
+        <div class="col-xl-4 col-lg-4">
+            <section class="tk-summary">
+
+                <div class="tk-summary-header">
+                    <i class="bi bi-cash-coin"></i>
+                    DOANH THU
+                </div>
+
+                <div class="tk-summary-body">
+
+                    <div class="tk-summary-main">
+                        <div class="tk-summary-main-label">Doanh thu thuần</div>
+                        <div class="tk-summary-main-value" id="doanhThuThuan">0 đ</div>
+                    </div>
+
+                    <div class="tk-summary-detail">
+                        <div class="tk-value-row">
+                            <span>Doanh thu trước thuế</span>
+                            <strong id="doanhThuTruocThue">0 đ</strong>
+                        </div>
+
+                        <details class="tk-tax">
+                            <summary>
+                                <span>
+                                    <i class="bi bi-caret-right-fill"></i>
+                                    Tiền thuế
+                                </span>
+                                <strong id="tienThueDoanhThu">0 đ</strong>
+                            </summary>
+
+                            <div class="tk-tax-list" id="chiTietThueDoanhThu"></div>
+                        </details>
+                    </div>
+
+                </div>
+
+                <div class="tk-summary-footer">
+                    <div class="tk-summary-footer-label">
+                        <i class="bi bi-bag"></i>
+                        Giá trị đơn hàng trung bình
+                    </div>
+
+                    <strong id="giaTriDonHangTrungBinh">0 đ</strong>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- 5.2. Bán hàng -->
+        <div class="col-xl-4 col-lg-4">
+            <section class="tk-summary tk-summary-sale">
+
+                <div class="tk-summary-header">
+                    <i class="bi bi-cart3"></i>
+                    BÁN HÀNG
+                </div>
+
+                <div class="tk-summary-body">
+
+                    <div class="tk-summary-main">
+                        <div class="tk-summary-main-label">Tổng tiền bán hàng</div>
+                        <div class="tk-summary-main-value" id="tongTienBanHang">0 đ</div>
+                    </div>
+
+                    <div class="tk-summary-detail">
+                        <div class="tk-value-row">
+                            <span>Tiền hàng trước thuế</span>
+                            <strong id="tienBanHangTruocThue">0 đ</strong>
+                        </div>
+
+                        <details class="tk-tax">
+                            <summary>
+                                <span>
+                                    <i class="bi bi-caret-right-fill"></i>
+                                    Tiền thuế bán hàng
+                                </span>
+                                <strong id="tienThueBanHang">0 đ</strong>
+                            </summary>
+
+                            <div class="tk-tax-list" id="chiTietThueBanHang"></div>
+                        </details>
+                    </div>
+
+                </div>
+
+                <div class="tk-summary-footer">
+                    <div class="tk-summary-footer-label">
+                        <i class="bi bi-receipt"></i>
+                        Số đơn hàng đã thanh toán
+                    </div>
+
+                    <strong id="soDonHang">0</strong>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- 5.3. Trả hàng -->
+        <div class="col-xl-4 col-lg-4">
+            <section class="tk-summary tk-summary-return">
+
+                <div class="tk-summary-header">
+                    <i class="bi bi-arrow-return-left"></i>
+                    TRẢ HÀNG
+                </div>
+
+                <div class="tk-summary-body">
+
+                    <div class="tk-summary-main">
+                        <div class="tk-summary-main-label">Tổng tiền trả hàng</div>
+                        <div class="tk-summary-main-value" id="tongTienTraHang">0 đ</div>
+                    </div>
+
+                    <div class="tk-summary-detail">
+                        <div class="tk-value-row">
+                            <span>Tiền hàng trả trước thuế</span>
+                            <strong id="tienTraHangTruocThue">0 đ</strong>
+                        </div>
+
+                        <details class="tk-tax">
+                            <summary>
+                                <span>
+                                    <i class="bi bi-caret-right-fill"></i>
+                                    Tiền thuế hoàn trả
+                                </span>
+                                <strong id="tienThueTraHang">0 đ</strong>
+                            </summary>
+
+                            <div class="tk-tax-list" id="chiTietThueTraHang"></div>
+                        </details>
+                    </div>
+
+                </div>
+
+                <div class="tk-summary-footer">
+                    <div class="tk-summary-footer-label">
+                        <i class="bi bi-arrow-counterclockwise"></i>
+                        Số phiếu trả hàng
+                    </div>
+
+                    <strong id="soPhieuTraHang">0</strong>
+                </div>
+
+            </section>
+        </div>
+
+    </div>
+
+    <!-- ==================================================
+         6. BẢNG THỐNG KÊ VÀ BIỂU ĐỒ
+         ================================================== -->
+    <div class="row g-3 mb-3">
+
+        <!-- 6.1. Bảng thống kê chi tiết -->
+        <div class="col-xxl-7 col-xl-7">
+            <section class="tk-group">
+
+                <h2 class="tk-group-title">
+                    <i class="bi bi-table"></i>
+                    <span id="tieuDeBangThongKe">
+                        THỐNG KÊ DOANH THU CHI TIẾT THEO NGÀY
+                    </span>
+                </h2>
+
+                <div class="tk-group-body">
+                    <div class="tk-table-container">
+                        <table class="table tk-table">
+
+                            <thead>
+                                <tr>
+                                    <th id="tieuDeCotThoiGian">Ngày</th>
+                                    <th>Số đơn</th>
+                                    <th>Tiền bán hàng</th>
+                                    <th>Tiền trả hàng</th>
+                                    <th>DT trước thuế</th>
+                                    <th>Tiền thuế</th>
+                                    <th>Doanh thu thuần</th>
+                                </tr>
+                            </thead>
+
+                            <tbody id="bangThongKe">
+                                <tr>
+                                    <td colspan="7" class="tk-table-empty">
+                                        Đang tải dữ liệu thống kê...
+                                    </td>
+                                </tr>
+                            </tbody>
+
+                            <tfoot id="tongCongThongKe">
+                                <tr>
+                                    <td>TỔNG CỘNG</td>
+                                    <td class="text-center">0</td>
+                                    <td class="tk-table-money">0 đ</td>
+                                    <td class="tk-table-money">0 đ</td>
+                                    <td class="tk-table-money">0 đ</td>
+                                    <td class="tk-table-money">0 đ</td>
+                                    <td class="tk-table-money">0 đ</td>
+                                </tr>
+                            </tfoot>
+
+                        </table>
+                    </div>
+                </div>
+
+            </section>
+        </div>
+
+        <!-- 6.2. Biểu đồ doanh thu -->
+        <div class="col-xxl-5 col-xl-5">
+            <section class="tk-group">
+
+                <h2 class="tk-group-title">
+                    <i class="bi bi-bar-chart-line-fill"></i>
+                    <span id="tieuDeBieuDo">
+                        BIỂU ĐỒ DOANH THU THEO NGÀY
+                    </span>
+                </h2>
+
+                <div class="tk-group-body">
+
+                    <div id="bieuDoTrong" class="tk-chart-empty">
+                        <i class="bi bi-bar-chart"></i>
+                        <span>Chưa có dữ liệu thống kê.</span>
+                    </div>
+
+                    <div id="vungBieuDo" class="tk-chart-scroll d-none">
+                        <div id="khungBieuDo" class="tk-chart-container">
+                            <canvas id="bieuDoDoanhThu"></canvas>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+        </div>
+
+    </div>
+
+    <!-- ==================================================
+         7. GHI CHÚ
+         ================================================== -->
+    <section class="tk-group">
+
+        <h2 class="tk-group-title">
+            <i class="bi bi-info-circle-fill"></i>
+            Ghi chú
+        </h2>
+
+        <div class="tk-group-body">
+            <div class="tk-notes">
+
+                <ul>
+                    <li>
+                        <strong>Doanh thu:</strong>
+                        Tổng tiền bán hàng đã bao gồm thuế trong kỳ.
+                    </li>
+
+                    <li>
+                        <strong>Trả hàng:</strong>
+                        Tổng tiền của các phiếu trả hàng đã bao gồm thuế trong kỳ.
+                    </li>
+
+                    <li>
+                        <strong>Doanh thu thuần:</strong>
+                        Tổng tiền bán hàng sau khi trừ tiền trả hàng.
+                    </li>
+                </ul>
+
+                <ul>
+                    <li>
+                        <strong>Doanh thu trước thuế (DT trước thuế):</strong>
+                        Tiền bán hàng trước thuế sau khi trừ tiền hàng trả trước thuế.
+                    </li>
+
+                    <li>
+                        <strong>Tiền thuế:</strong>
+                        Tổng tiền thuế bán hàng sau khi trừ tiền thuế hoàn trả.
+                    </li>
+
+                    <li>
+                        <strong>Giá trị đơn hàng trung bình:</strong>
+                        Tổng tiền bán hàng chia cho số đơn hàng đã thanh toán.
+                    </li>
+                </ul>
+
+            </div>
+        </div>
+
+    </section>
+
+    <!-- ==================================================
+         8. LOADING
+         ================================================== -->
+    <div id="loadingThongKe" class="tk-loading d-none">
+        <div class="tk-loading-box">
+            <img src="~/Images/Branding/Minimart_Back Office_Logo_2.png"
+                 alt="MiniMart Back Office"
+                 style="width:160px;max-width:100%;margin-bottom:20px;" />
+            <div>
+                <div class="spinner-border text-success" role="status">
+                    <span class="visually-hidden">Đang tải...</span>
+                </div>
+            </div>
+            <p>Đang tải dữ liệu thống kê...</p>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+
+    <script>
+        (() => {
+            'use strict';
+
+            // Giá trị mẫu kiểu any và thư viện nạp từ CDN (Visual Studio không biết các tên này).
+            const batKy = Reflect.get({}, 'batKy');
+            const Chart = Reflect.get(window, 'Chart');
+
+            // ==================================================
+            // 1. CẤU HÌNH API
+            // ==================================================
+            const api = {
+                danhSachPOS: '@Url.Action("LayDanhSachPOS", "ThongKe")',
+                khoangThoiGian: '@Url.Action("LayKhoangThoiGian", "ThongKe")',
+                duLieuThongKe: '@Url.Action("LayDuLieuThongKe", "ThongKe")',
+                xuatExcel: '@Url.Action("XuatExcelDoanhThu", "ThongKe")',
+                inBaoCao: '@Url.Action("InBaoCaoDoanhThu", "ThongKe")'
+            };
+
+            const boLocMacDinhGoc = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+                            Model.BoLocMacDinh,
+                            new System.Text.Json.JsonSerializerOptions
+                            {
+                                    PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase
+                            }));
+
+            // Tách riêng để Visual Studio không gặp biểu thức Razor bên trong lời gọi hàm.
+            const boLocMacDinh = Object(boLocMacDinhGoc);
+
+            const lay = (id = '') => Object(document).getElementById(id);
+
+            let duLieuHienTai = JSON.parse('null');
+            let boLocDaThongKe = JSON.parse('null');
+            let bieuDo = JSON.parse('null');
+            let dangTai = false;
+            let maYeuCauThoiGian = 0;
+            let maYeuCauPOS = 0;
+
+
+            // ==================================================
+            // 2. DANH SÁCH THỜI GIAN
+            // ==================================================
+            const danhSachThoiGian = {
+                NGAY: [
+                    ['HOMNAY', 'Hôm nay'],
+                    ['HOMQUA', 'Hôm qua'],
+                    ['TUANNAY', 'Tuần này'],
+                    ['TUANTRUOC', 'Tuần trước'],
+                    ['THANGNAY', 'Tháng này'],
+                    ['THANGTRUOC', 'Tháng trước'],
+                    ['TUYCHON', 'Tùy chọn']
+                ],
+                THANG: [
+                    ['THANGNAY', 'Tháng này'],
+                    ['THANGTRUOC', 'Tháng trước'],
+                    ['3THANG', '3 tháng gần nhất'],
+                    ['6THANG', '6 tháng gần nhất'],
+                    ['NAMNAY', 'Năm nay'],
+                    ['NAMTRUOC', 'Năm trước'],
+                    ['TUYCHON', 'Tùy chọn']
+                ],
+                QUY: [
+                    ['QUYNAY', 'Quý này'],
+                    ['QUYTRUOC', 'Quý trước'],
+                    ['4QUY', '4 quý gần nhất'],
+                    ['NAMNAY', 'Năm nay'],
+                    ['NAMTRUOC', 'Năm trước'],
+                    ['TUYCHON', 'Tùy chọn']
+                ],
+                NAM: [
+                    ['NAMNAY', 'Năm nay'],
+                    ['NAMTRUOC', 'Năm trước'],
+                    ['3NAM', '3 năm gần nhất'],
+                    ['5NAM', '5 năm gần nhất'],
+                    ['TATCA', 'Tất cả thời gian'],
+                    ['TUYCHON', 'Tùy chọn']
+                ]
+            };
+
+            const thoiGianMacDinh = {
+                NGAY: 'THANGNAY',
+                THANG: 'NAMNAY',
+                QUY: 'NAMNAY',
+                NAM: '3NAM'
+            };
+
+            const tenCachThongKe = {
+                NGAY: 'NGÀY',
+                THANG: 'THÁNG',
+                QUY: 'QUÝ',
+                NAM: 'NĂM'
+            };
+
+            // ==================================================
+            // 3. ĐỊNH DẠNG DỮ LIỆU
+            // ==================================================
+            function dinhDangSo(giaTri = batKy) {
+                return Number(giaTri ?? 0).toLocaleString('vi-VN', {
+                    maximumFractionDigits: 0
+                });
+            }
+
+            function dinhDangTien(giaTri = batKy) {
+                return `${dinhDangSo(giaTri)} đ`;
+            }
+
+            function dinhDangNgay(giaTri = batKy) {
+                if (!giaTri) return '--/--/----';
+
+                const ngay = String(giaTri).substring(0, 10).split('-');
+
+                return ngay.length === 3
+                    ? `${ngay[2]}/${ngay[1]}/${ngay[0]}`
+                    : giaTri;
+            }
+
+            function dinhDangThoiGian(giaTri = batKy) {
+                if (!giaTri) return '--:--:-- ngày --/--/----';
+
+                const chuoi = String(giaTri);
+                const ngay = dinhDangNgay(chuoi);
+                const gio = chuoi.substring(11, 19);
+
+                return `${gio} ngày ${ngay}`;
+            }
+
+            function ganNoiDung(id = batKy, giaTri = batKy) {
+                lay(id).textContent = giaTri;
+            }
+
+            // ==================================================
+            // 4. GỌI API
+            // ==================================================
+            async function goiAPI(url = '', thamSo = batKy) {
+                const diaChi = new URL(url, window.location.origin);
+
+                Object.entries(thamSo ?? {}).forEach(([khoa, giaTri]) => {
+                    if (giaTri !== null && giaTri !== undefined && giaTri !== '') {
+                        diaChi.searchParams.set(khoa, String(giaTri));
+                    }
+                });
+
+                const phanHoi = await fetch(diaChi, {
+                    method: 'GET',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: {
+                        'Accept': 'application/json'
+                    }
+                });
+
+                if (phanHoi.status === 401 || phanHoi.status === 403) {
+                    throw new Error('Bạn không có quyền thực hiện chức năng này hoặc phiên đăng nhập đã hết hạn.');
+                }
+
+                const kieuNoiDung = phanHoi.headers.get('content-type') ?? '';
+
+                if (!kieuNoiDung.includes('application/json')) {
+                    throw new Error('Máy chủ trả về dữ liệu không hợp lệ.');
+                }
+
+                const ketQua = await phanHoi.json();
+
+                if (!phanHoi.ok || ketQua.thanhCong === false) {
+                    throw new Error(ketQua.thongBao || 'Không thể tải dữ liệu thống kê.');
+                }
+
+                return ketQua;
+            }
+
+            // ==================================================
+            // 5. HIỂN THỊ THÔNG BÁO
+            // ==================================================
+            function hienThiThongBao(noiDung = batKy, loai = 'danger') {
+                const thongBao = lay('thongBao');
+
+                thongBao.className = `alert alert-${loai} tk-message`;
+                thongBao.textContent = noiDung;
+            }
+
+            function anThongBao() {
+                lay('thongBao').classList.add('d-none');
+                lay('thongBao').textContent = '';
+            }
+
+            function hienThiLoading(trangThai = batKy) {
+                dangTai = trangThai;
+
+                lay('loadingThongKe').classList.toggle('d-none', !trangThai);
+
+                lay('btnXemThongKe').disabled = trangThai;
+                lay('btnThietLapLai').disabled = trangThai;
+
+                lay('btnXuatExcel').disabled = trangThai || !duLieuHienTai;
+                lay('btnInBaoCao').disabled = trangThai || !duLieuHienTai;
+            }
+
+            // ==================================================
+            // 6. LẤY BỘ LỌC HIỆN TẠI
+            // ==================================================
+            function layBoLoc() {
+                return {
+                    maST: lay('maST').value,
+                    maPOS: lay('maPOS').value,
+                    thongKeTheo: lay('thongKeTheo').value,
+                    thoiGian: lay('thoiGian').value,
+                    tuNgay: lay('tuNgay').value,
+                    denNgay: lay('denNgay').value
+                };
+            }
+
+            // ==================================================
+            // 7. CẬP NHẬT DANH SÁCH POS
+            // ==================================================
+            async function capNhatDanhSachPOS() {
+                const maYeuCau = ++maYeuCauPOS;
+                const maST = lay('maST').value;
+                const selectPOS = lay('maPOS');
+
+                selectPOS.replaceChildren(new Option('Tất cả POS', 'ALL'));
+                selectPOS.disabled = true;
+
+                // Mã POS có thể trùng giữa các siêu thị
+                if (maST === 'ALL') return;
+
+                const ketQua = await goiAPI(api.danhSachPOS, { maST });
+
+                if (maYeuCau !== maYeuCauPOS) return;
+
+                (ketQua.danhSachPOS ?? []).forEach((pos = batKy) => {
+                    const tenPOS = pos.tenPOS
+                        ? `${pos.maPOS} - ${pos.tenPOS}`
+                        : pos.maPOS;
+
+                    selectPOS.add(new Option(tenPOS, pos.maPOS));
+                });
+
+                selectPOS.disabled = false;
+            }
+
+            // ==================================================
+            // 8. CẬP NHẬT DANH SÁCH THỜI GIAN
+            // ==================================================
+            function capNhatDanhSachThoiGian(giaTriChon = null) {
+                const thongKeTheo = lay('thongKeTheo').value;
+                const select = lay('thoiGian');
+
+                select.replaceChildren();
+
+                (Reflect.get(danhSachThoiGian, thongKeTheo) ?? []).forEach(([giaTri, ten] = batKy) => {
+                    select.add(new Option(ten, giaTri));
+                });
+
+                select.value = giaTriChon || Reflect.get(thoiGianMacDinh, thongKeTheo);
+
+                if (!select.value) {
+                    select.value = Reflect.get(thoiGianMacDinh, thongKeTheo);
+                }
+            }
+
+            // ==================================================
+            // 9. CẬP NHẬT TỪ NGÀY VÀ ĐẾN NGÀY
+            // ==================================================
+            async function capNhatKhoangThoiGian() {
+                const maYeuCau = ++maYeuCauThoiGian;
+                const tuyChon = lay('thoiGian').value === 'TUYCHON';
+
+                lay('tuNgay').readOnly = !tuyChon;
+                lay('denNgay').readOnly = !tuyChon;
+
+                if (tuyChon) return;
+
+                const ketQua = await goiAPI(api.khoangThoiGian, layBoLoc());
+
+                if (maYeuCau !== maYeuCauThoiGian) return;
+
+                lay('tuNgay').value = ketQua.tuNgay;
+                lay('denNgay').value = ketQua.denNgay;
+            }
+
+            // ==================================================
+            // 10. KIỂM TRA BỘ LỌC
+            // ==================================================
+            function kiemTraBoLoc() {
+                const boLoc = layBoLoc();
+
+                if (!boLoc.maST) {
+                    hienThiThongBao('Vui lòng chọn siêu thị.');
+                    return false;
+                }
+
+                if (!boLoc.tuNgay || !boLoc.denNgay) {
+                    hienThiThongBao('Vui lòng nhập đầy đủ Từ ngày và Đến ngày.');
+                    return false;
+                }
+
+                if (boLoc.tuNgay > boLoc.denNgay) {
+                    hienThiThongBao('Từ ngày không được lớn hơn Đến ngày.');
+                    return false;
+                }
+
+                return true;
+            }
+
+            // ==================================================
+            // 11. HIỂN THỊ CHI TIẾT THUẾ
+            // ==================================================
+            function hienThiChiTietThue(id = batKy, danhSach = batKy, loai = batKy) {
+                const container = lay(id);
+
+                container.replaceChildren();
+
+                (danhSach ?? []).forEach((thue = batKy) => {
+                    const tienBan = Number(thue.tienThueBanHang ?? 0);
+                    const tienTra = Number(thue.tienThueTraHang ?? 0);
+
+                    let tienThue = 0;
+
+                    if (loai === 'BANHANG') {
+                        tienThue = tienBan;
+                    } else if (loai === 'TRAHANG') {
+                        tienThue = tienTra;
+                    } else {
+                        tienThue = tienBan - tienTra;
+                    }
+
+                    const dong = document.createElement('div');
+                    dong.className = 'tk-tax-item';
+
+                    const ten = document.createElement('span');
+                    ten.textContent = thue.tenThue;
+
+                    const giaTri = document.createElement('span');
+                    giaTri.textContent = dinhDangTien(tienThue);
+
+                    dong.append(ten, giaTri);
+                    container.appendChild(dong);
+                });
+
+                if (!container.children.length) {
+                    const thongBao = document.createElement('div');
+
+                    thongBao.className = 'tk-tax-empty';
+                    thongBao.textContent = 'Không có thuế phát sinh.';
+
+                    container.appendChild(thongBao);
+                }
+            }
+
+            // ==================================================
+            // 12. HIỂN THỊ THÔNG TIN THỐNG KÊ
+            // ==================================================
+            function hienThiThongTinThongKe(duLieu = batKy) {
+                ganNoiDung('hienThiTuNgay', dinhDangNgay(duLieu.boLoc.tuNgay));
+                ganNoiDung('hienThiDenNgay', dinhDangNgay(duLieu.boLoc.denNgay));
+                ganNoiDung('hienThiThoiGianThongKe', dinhDangThoiGian(duLieu.thoiGianThongKe));
+            }
+
+            // ==================================================
+            // 13. HIỂN THỊ TỔNG QUAN DOANH THU
+            // ==================================================
+            function hienThiTongQuan(duLieu = batKy) {
+                const doanhThu = duLieu.doanhThu;
+                const banHang = duLieu.banHang;
+                const traHang = duLieu.traHang;
+
+                // 13.1. Doanh thu
+                ganNoiDung('doanhThuThuan', dinhDangTien(doanhThu.doanhThuThuan));
+                ganNoiDung('doanhThuTruocThue', dinhDangTien(doanhThu.doanhThuTruocThue));
+                ganNoiDung('tienThueDoanhThu', dinhDangTien(doanhThu.tienThue));
+                ganNoiDung('giaTriDonHangTrungBinh', dinhDangTien(doanhThu.giaTriDonHangTrungBinh));
+
+                // 13.2. Bán hàng
+                ganNoiDung('tongTienBanHang', dinhDangTien(banHang.tongTienBanHang));
+                ganNoiDung('tienBanHangTruocThue', dinhDangTien(banHang.tienTruocThue));
+                ganNoiDung('tienThueBanHang', dinhDangTien(banHang.tienThue));
+                ganNoiDung('soDonHang', dinhDangSo(banHang.soDonHang));
+
+                // 13.3. Trả hàng
+                ganNoiDung('tongTienTraHang', dinhDangTien(traHang.tongTienTraHang));
+                ganNoiDung('tienTraHangTruocThue', dinhDangTien(traHang.tienTruocThue));
+                ganNoiDung('tienThueTraHang', dinhDangTien(traHang.tienThue));
+                ganNoiDung('soPhieuTraHang', dinhDangSo(traHang.soPhieuTraHang));
+
+                // 13.4. Chi tiết thuế
+                hienThiChiTietThue('chiTietThueDoanhThu', doanhThu.chiTietThue, 'DOANHTHU');
+                hienThiChiTietThue('chiTietThueBanHang', banHang.chiTietThue, 'BANHANG');
+                hienThiChiTietThue('chiTietThueTraHang', traHang.chiTietThue, 'TRAHANG');
+            }
+
+            // ==================================================
+            // 14. TÍNH GIÁ TRỊ CHI TIẾT
+            // ==================================================
+            function tinhDoanhThuThuan(dong = batKy) {
+                return Number(dong.tienBanHang ?? 0) - Number(dong.tienTraHang ?? 0);
+            }
+
+            function tinhDoanhThuTruocThue(dong = batKy) {
+                return Number(dong.tienBanHangTruocThue ?? 0) - Number(dong.tienTraHangTruocThue ?? 0);
+            }
+
+            function tinhTienThue(dong = batKy) {
+                return Number(dong.tienThueBanHang ?? 0) - Number(dong.tienThueTraHang ?? 0);
+            }
+
+            // ==================================================
+            // 15. TẠO DÒNG THỐNG KÊ
+            // ==================================================
+            function taoDongThongKe(dong = batKy, laTongCong = false) {
+                const tr = document.createElement('tr');
+
+                const danhSachCot = [
+                    [laTongCong ? 'TỔNG CỘNG' : dong.kyThongKe, ''],
+                    [dinhDangSo(dong.soDonHang), 'text-center'],
+                    [dinhDangTien(dong.tienBanHang), 'tk-table-money'],
+                    [dinhDangTien(dong.tienTraHang), 'tk-table-money'],
+                    [dinhDangTien(tinhDoanhThuTruocThue(dong)), 'tk-table-money'],
+                    [dinhDangTien(tinhTienThue(dong)), 'tk-table-money'],
+                    [dinhDangTien(tinhDoanhThuThuan(dong)), 'tk-table-money fw-semibold']
+                ];
+
+                danhSachCot.forEach(([giaTri, css]) => {
+                    const td = document.createElement('td');
+
+                    td.textContent = giaTri;
+                    td.className = css;
+
+                    tr.appendChild(td);
+                });
+
+                return tr;
+            }
+
+            // ==================================================
+            // 16. HIỂN THỊ BẢNG THỐNG KÊ
+            // ==================================================
+            function hienThiBangThongKe(duLieu = batKy) {
+                const tbody = lay('bangThongKe');
+                const tfoot = lay('tongCongThongKe');
+                const danhSach = duLieu.chiTiet ?? [];
+
+                tbody.replaceChildren();
+                tfoot.replaceChildren();
+
+                const cachThongKe = Reflect.get(tenCachThongKe, duLieu.boLoc.thongKeTheo) || 'NGÀY';
+
+                ganNoiDung('tieuDeBangThongKe', `THỐNG KÊ DOANH THU CHI TIẾT THEO ${cachThongKe}`);
+                ganNoiDung('tieuDeBieuDo', `BIỂU ĐỒ DOANH THU THEO ${cachThongKe}`);
+
+                const tenCot = {
+                    NGAY: 'Ngày',
+                    THANG: 'Tháng',
+                    QUY: 'Quý',
+                    NAM: 'Năm'
+                };
+
+                ganNoiDung('tieuDeCotThoiGian', Reflect.get(tenCot, duLieu.boLoc.thongKeTheo) || 'Ngày');
+
+                if (!danhSach.length) {
+                    const tr = document.createElement('tr');
+                    const td = document.createElement('td');
+
+                    td.colSpan = 7;
+                    td.className = 'tk-table-empty';
+                    td.textContent = 'Không có dữ liệu trong kỳ thống kê.';
+
+                    tr.appendChild(td);
+                    tbody.appendChild(tr);
+                } else {
+                    const fragment = document.createDocumentFragment();
+
+                    danhSach.forEach((dong = batKy) => {
+                        fragment.appendChild(taoDongThongKe(dong));
+                    });
+
+                    tbody.appendChild(fragment);
+                }
+
+                if (duLieu.tongCong) {
+                    tfoot.appendChild(taoDongThongKe(duLieu.tongCong, true));
+                }
+            }
+
+            // ==================================================
+            // 17. HIỂN THỊ BIỂU ĐỒ DOANH THU
+            // ==================================================
+            function hienThiBieuDo(duLieu = batKy) {
+                const danhSach = duLieu.chiTiet ?? [];
+                const vungBieuDo = lay('vungBieuDo');
+                const bieuDoTrong = lay('bieuDoTrong');
+
+                if (bieuDo) {
+                    bieuDo.destroy();
+                    bieuDo = null;
+                }
+
+                const coGiaoDich = Number(duLieu.banHang.soDonHang ?? 0) > 0
+                    || Number(duLieu.traHang.soPhieuTraHang ?? 0) > 0;
+
+                if (!danhSach.length || !coGiaoDich) {
+                    vungBieuDo.classList.add('d-none');
+                    bieuDoTrong.classList.remove('d-none');
+                    bieuDoTrong.querySelector('span').textContent = 'Không có giao dịch phát sinh.';
+                    return;
+                }
+
+                if (typeof Chart === 'undefined') {
+                    vungBieuDo.classList.add('d-none');
+                    bieuDoTrong.classList.remove('d-none');
+                    bieuDoTrong.querySelector('span').textContent = 'Không thể tải thư viện biểu đồ.';
+                    return;
+                }
+
+                vungBieuDo.classList.remove('d-none');
+                bieuDoTrong.classList.add('d-none');
+
+                // Cho phép cuộn ngang khi có nhiều kỳ thống kê
+                lay('khungBieuDo').style.minWidth = `${Math.max(0, danhSach.length * 48)}px`;
+
+                const nhan = danhSach.map((dong = batKy) => {
+                    if (duLieu.boLoc.thongKeTheo === 'NGAY') {
+                        return String(dong.kyThongKe).substring(0, 5);
+                    }
+
+                    return dong.kyThongKe;
+                });
+
+                bieuDo = new Chart(lay('bieuDoDoanhThu'), {
+                    type: 'bar',
+
+                    data: {
+                        labels: nhan,
+                        datasets: [
+                            {
+                                type: 'line',
+                                label: 'Doanh thu thuần',
+                                data: danhSach.map(tinhDoanhThuThuan),
+                                borderColor: '#198754',
+                                backgroundColor: '#198754',
+                                pointBackgroundColor: '#ffffff',
+                                pointBorderColor: '#198754',
+                                pointBorderWidth: 2,
+                                pointRadius: 3,
+                                pointHoverRadius: 5,
+                                borderWidth: 2.5,
+                                tension: 0.2,
+                                fill: false,
+                                order: 0
+                            },
+                            {
+                                type: 'bar',
+                                label: 'Tiền bán hàng',
+                                data: danhSach.map((x = batKy) => Number(x.tienBanHang ?? 0)),
+                                backgroundColor: '#4299d5',
+                                borderRadius: 3,
+                                maxBarThickness: 28,
+                                order: 1
+                            },
+                            {
+                                type: 'bar',
+                                label: 'Tiền trả hàng',
+                                data: danhSach.map((x = batKy) => Number(x.tienTraHang ?? 0)),
+                                backgroundColor: '#f0a126',
+                                borderRadius: 3,
+                                maxBarThickness: 28,
+                                order: 2
+                            }
+                        ]
+                    },
+
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false
+                        },
+
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    usePointStyle: true,
+                                    boxWidth: 10,
+                                    padding: 15,
+                                    font: {
+                                        size: 11
+                                    },
+                                    sort: (a = batKy, b = batKy) => {
+                                        const thuTu = {
+                                            'Tiền bán hàng': 0,
+                                            'Tiền trả hàng': 1,
+                                            'Doanh thu thuần': 2
+                                        };
+
+                                        return Reflect.get(thuTu, a.text) - Reflect.get(thuTu, b.text);
+                                    }
+                                }
+                            },
+
+                            tooltip: {
+                                callbacks: {
+                                    title: (items = batKy) => {
+                                        const index = items[0]?.dataIndex;
+                                        return danhSach[index]?.kyThongKe ?? '';
+                                    },
+                                    label: (context = batKy) => {
+                                        return `${context.dataset.label}: ${dinhDangTien(context.parsed.y)}`;
+                                    }
+                                }
+                            }
+                        },
+
+                        scales: {
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    autoSkip: true,
+                                    maxRotation: 0,
+                                    font: {
+                                        size: 11
+                                    }
+                                }
+                            },
+
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: '#edf0ee'
+                                },
+                                ticks: {
+                                    font: {
+                                        size: 11
+                                    },
+                                    callback: (value = batKy) => {
+                                        if (Math.abs(value) >= 1000000000) {
+                                            return `${Number(value / 1000000000).toLocaleString('vi-VN')} tỷ`;
+                                        }
+
+                                        if (Math.abs(value) >= 1000000) {
+                                            return `${Number(value / 1000000).toLocaleString('vi-VN')} tr`;
+                                        }
+
+                                        return dinhDangTien(value);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // ==================================================
+            // 18. XEM THỐNG KÊ
+            // ==================================================
+            async function xemThongKe() {
+                if (dangTai) return;
+
+                anThongBao();
+
+                if (!kiemTraBoLoc()) return;
+
+                hienThiLoading(true);
+
+                try {
+                    const boLoc = layBoLoc();
+                    const ketQua = await goiAPI(api.duLieuThongKe, boLoc);
+
+                    duLieuHienTai = ketQua;
+
+                    boLocDaThongKe = {
+                        maST: ketQua.boLoc.maST,
+                        maPOS: ketQua.boLoc.maPOS,
+                        thongKeTheo: ketQua.boLoc.thongKeTheo,
+                        thoiGian: ketQua.boLoc.thoiGian,
+                        tuNgay: String(ketQua.boLoc.tuNgay).substring(0, 10),
+                        denNgay: String(ketQua.boLoc.denNgay).substring(0, 10)
+                    };
+
+                    hienThiThongTinThongKe(ketQua);
+                    hienThiTongQuan(ketQua);
+                    hienThiBangThongKe(ketQua);
+                    hienThiBieuDo(ketQua);
+
+                    if (Number(ketQua.banHang.soDonHang ?? 0) === 0
+                        && Number(ketQua.traHang.soPhieuTraHang ?? 0) === 0) {
+                        hienThiThongBao('Không có giao dịch phát sinh trong kỳ thống kê.', 'info');
+                    }
+                } catch (loiGoc) {
+                const loi = Object(loiGoc);
+                    hienThiThongBao(loi.message);
+                } finally {
+                    hienThiLoading(false);
+                }
+            }
+
+            // ==================================================
+            // 19. THIẾT LẬP LẠI BỘ LỌC
+            // ==================================================
+            async function thietLapLai() {
+                if (dangTai) return;
+
+                anThongBao();
+
+                lay('maST').value = boLocMacDinh.maST;
+                lay('thongKeTheo').value = boLocMacDinh.thongKeTheo;
+
+                capNhatDanhSachThoiGian(boLocMacDinh.thoiGian);
+
+                await capNhatDanhSachPOS();
+
+                lay('maPOS').value = boLocMacDinh.maPOS;
+
+                await capNhatKhoangThoiGian();
+                await xemThongKe();
+            }
+
+            // ==================================================
+            // 20. XUẤT EXCEL VÀ IN BÁO CÁO
+            // ==================================================
+            function taiBaoCao(url = batKy, moTabMoi = false) {
+                if (dangTai || !boLocDaThongKe || !duLieuHienTai) return;
+
+                const diaChi = new URL(url, window.location.origin);
+
+                // Gửi nguyên chuỗi thời gian từ API để giữ độ chính xác Ticks.
+                // Không chuyển qua Date của JavaScript vì sẽ mất phần dưới mili giây.
+                diaChi.searchParams.set('thoiGianThongKe', duLieuHienTai.thoiGianThongKe);
+
+                if (moTabMoi) {
+                    window.open(diaChi.toString(), '_blank', 'noopener,noreferrer');
+                } else {
+                    window.location.assign(diaChi.toString());
+                }
+            }
+
+            // ==================================================
+            // 21. XỬ LÝ SỰ KIỆN
+            // ==================================================
+            lay('formThongKe').addEventListener('submit', async (event = batKy) => {
+                event.preventDefault();
+                await xemThongKe();
+            });
+
+            lay('maST').addEventListener('change', async () => {
+                anThongBao();
+
+                try {
+                    await capNhatDanhSachPOS();
+                    await capNhatKhoangThoiGian();
+                } catch (loiGoc) {
+                const loi = Object(loiGoc);
+                    hienThiThongBao(loi.message);
+                }
+            });
+
+            lay('maPOS').addEventListener('change', async () => {
+                anThongBao();
+
+                try {
+                    await capNhatKhoangThoiGian();
+                } catch (loiGoc) {
+                const loi = Object(loiGoc);
+                    hienThiThongBao(loi.message);
+                }
+            });
+
+            lay('thongKeTheo').addEventListener('change', async () => {
+                anThongBao();
+
+                try {
+                    capNhatDanhSachThoiGian();
+                    await capNhatKhoangThoiGian();
+                } catch (loiGoc) {
+                const loi = Object(loiGoc);
+                    hienThiThongBao(loi.message);
+                }
+            });
+
+            lay('thoiGian').addEventListener('change', async () => {
+                anThongBao();
+
+                try {
+                    await capNhatKhoangThoiGian();
+                } catch (loiGoc) {
+                const loi = Object(loiGoc);
+                    hienThiThongBao(loi.message);
+                }
+            });
+
+            lay('btnThietLapLai').addEventListener('click', async () => {
+                try {
+                    await thietLapLai();
+                } catch (loiGoc) {
+                const loi = Object(loiGoc);
+                    hienThiThongBao(loi.message);
+                }
+            });
+
+            lay('btnXuatExcel').addEventListener('click', () => {
+                taiBaoCao(api.xuatExcel);
+            });
+
+            lay('btnInBaoCao').addEventListener('click', () => {
+                taiBaoCao(api.inBaoCao, true);
+            });
+
+            // ==================================================
+            // 22. KHỞI TẠO TRANG
+            // ==================================================
+            async function khoiTao() {
+                try {
+                    await thietLapLai();
+                } catch (loiGoc) {
+                const loi = Object(loiGoc);
+                    hienThiThongBao(loi.message);
+                    hienThiLoading(false);
+                }
+            }
+
+            khoiTao();
+        })();
+    </script>
+}

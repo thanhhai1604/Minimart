@@ -1,0 +1,698 @@
+@model MiniMart.Web.Models.HoaDon
+@using MiniMart.Web.Models
+@using System.Globalization
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng";
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");
+    // Danh sách chi tiết hóa đơn
+    var dsChiTietHoaDon = ViewBag.DanhSachChiTietHoaDon
+        as IEnumerable<ChiTietHoaDon>
+        ?? Enumerable.Empty<ChiTietHoaDon>();
+
+    // Danh sách sản phẩm
+    var dsSanPham = ViewBag.DanhSachSanPham
+        as IDictionary<string, string>
+        ?? new Dictionary<string, string>();
+
+    // Danh sách chi tiết thanh toán
+    var dsChiTietThanhToan = ViewBag.DanhSachChiTietThanhToan
+        as IEnumerable<ChiTietThanhToan>
+        ?? Enumerable.Empty<ChiTietThanhToan>();
+    var dsUPC = ViewBag.DanhSachUPC as IDictionary<string, string> ?? new Dictionary<string, string>();
+    var dsSoLuongTra = ViewBag.DanhSachSoLuongTra as IDictionary<string, int> ?? new Dictionary<string, int>();
+    var dsChiTietThue = ViewBag.ChiTietThue as IDictionary<decimal, decimal> ?? new Dictionary<decimal, decimal>();
+    decimal tongTienHoanTra = ViewBag.TongTienHoanTra as decimal? ?? 0m;
+    decimal giaTriDonHang = ViewBag.GiaTriDonHang as decimal? ?? ((Model.TongTienThanhToan ?? 0m) - (Model.TienThua ?? 0m) - tongTienHoanTra);
+    bool coHoanThanh = Model.TrangThai == 0 && ViewBag.HoanThanhDonHang as bool? == true;
+    bool coHuy = Model.TrangThai == 0 && ViewBag.HuyDonHang as bool? == true;
+    bool coIn = ViewBag.InDonHang as bool? == true;
+
+    // Quyền xem chi tiết ca bán hàng
+    bool xemCaBanHang = ViewBag.XemCaBanHang as bool? == true;
+    // Thông tin ca bán hàng
+    var caBanHang = Model.CaBanHangNavigation;
+    // Tên khách hàng
+    string tenKH = Model.KhachHangNavigation?.TenKH
+        ?? "---";
+    // Tên nhân viên
+    string tenNV = caBanHang?.NhanVien?.HoTen
+        ?? caBanHang?.MaNV
+        ?? "---";
+    // Tên siêu thị
+    string tenST = caBanHang?.SieuThi?.TenST
+        ?? caBanHang?.MaST
+        ?? "---";
+    // Trạng thái đơn hàng
+    string trangThai = Model.TrangThai switch
+    {
+        0 => "Chưa thanh toán",
+        1 => "Hoàn thành",
+        2 => "Đã trả một phần",
+        3 => "Đã trả toàn bộ",
+        4 => "Đã hủy",
+        _ => "Chưa xác định"
+    };
+    string trangThaiClass = Model.TrangThai switch
+    {
+        0 => "text-primary",
+        1 => "text-success",
+        2 => "text-orange",
+        3 => "text-danger",
+        4 => "text-secondary",
+        _ => "text-secondary"
+    };
+    // Định dạng tiền tệ
+    string HienThiTien(decimal? soTien)
+    {
+        return soTien.HasValue
+            ? $"{soTien.Value.ToString("#,0.##", viVN)} ₫"
+            : "---";
+    }
+    // Định dạng ngày giờ
+    string HienThiGio(DateTime? thoiGian)
+    {
+        return thoiGian?.ToString("dd/MM/yyyy HH:mm:ss", viVN)
+            ?? "---";
+    }
+    // Định dạng thuế suất
+    string HienThiThueSuat(decimal? thueSuat)
+    {
+        return thueSuat.HasValue
+            ? $"{(thueSuat.Value * 100).ToString("0.##", viVN)}%"
+            : "---";
+    }
+}
+<!-- ====================================================== -->
+<!-- 1. CSS                                                 -->
+<!-- ====================================================== -->
+<style>
+    .text-orange { color: #fd7e14 !important; }
+    .bg-orange { background-color: #fd7e14 !important; color: #fff; }
+    .readonly-field {
+        background-color: #f8f9fa !important;
+        cursor: default;
+    }
+    .detail-table {
+        font-size: 14px;
+    }
+        .detail-table th {
+            vertical-align: middle;
+            white-space: nowrap;
+        }
+        .detail-table td {
+            vertical-align: middle;
+        }
+    .summary-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 15px;
+        padding: 10px 0;
+        border-bottom: 1px solid #eef0f2;
+    }
+        .summary-row:last-child {
+            border-bottom: none;
+        }
+    .summary-label {
+        color: #6c757d;
+        font-weight: 500;
+    }
+    .summary-value {
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .summary-total {
+        background-color: #eaf6ee;
+        border-radius: 8px;
+        padding: 14px 15px;
+        margin: 8px 0;
+        border-bottom: none;
+    }
+        .summary-total .summary-label {
+            color: #198754;
+            font-weight: 700;
+        }
+        .summary-total .summary-value {
+            color: #198754;
+            font-size: 20px;
+            font-weight: 700;
+        }
+    .tax-toggle { background: transparent; border: 0; padding: 0; display: inline-flex; align-items: center; gap: 8px; text-align: left; }
+    .tax-toggle:hover, .tax-toggle:focus-visible { color: #198754; }
+    .tax-chevron { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 50%; background: #eaf6ee; color: #198754; font-size: 12px; transition: transform .2s ease, background-color .2s ease; flex-shrink: 0; }
+    .tax-toggle:hover .tax-chevron { background: #d1e7dd; }
+    .tax-toggle[aria-expanded="true"] .tax-chevron { transform: rotate(180deg); }
+    .tax-details { font-size: .8rem; color: #6c757d; background: #f8f9fa; border-left: 3px solid #a3cfbb; border-radius: 0 6px 6px 0; padding: 5px 12px; margin: 5px 0 8px 12px; }
+    .tax-detail-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 5px 0; }
+    .tax-detail-row + .tax-detail-row { border-top: 1px dashed #dee2e6; }
+    .tax-detail-row span:last-child { font-weight: 600; white-space: nowrap; }
+    @@media print {
+        .btn { display: none !important; }
+    }
+</style>
+<div class="container-fluid px-4 mt-4">
+    <!-- ================================================== -->
+    <!-- 2. TIÊU ĐỀ TRANG                                    -->
+    <!-- ================================================== -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+        <div>
+            <h3 class="fw-bold mb-0 text-success"
+                style="color: #198754 !important;">
+                Chi Tiết Đơn Hàng
+            </h3>
+            <p class="text-success fw-bold small mb-0">
+                Xem thông tin đơn hàng @Model.MaHD
+            </p>
+        </div>
+        <!-- Nút quay lại -->
+        <div class="d-flex gap-2">
+            <a asp-action="Index"
+               class="btn btn-outline-secondary fw-semibold shadow-sm scalable back">
+                <i class="bi bi-arrow-left me-1"></i>
+                Quay lại
+            </a>
+            @if (coIn)
+            {
+                <a asp-controller="DonHang" asp-action="Print" asp-route-id="@Model.MaHD" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success fw-semibold shadow-sm"><i class="bi bi-printer me-1"></i> In Đơn Hàng</a>
+            }
+        </div>
+    </div>
+    <hr />
+    @if (TempData["SuccessMessage"] is string successMessage)
+    {
+        <div class="alert alert-success" role="alert">@successMessage</div>
+    }
+    @if (TempData["ErrorMessage"] is string errorMessage)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+    <!-- ================================================== -->
+    <!-- 3. THÔNG TIN ĐƠN HÀNG                               -->
+    <!-- ================================================== -->
+    <div class="row justify-content-center mb-4">
+        <div class="col-md-8">
+            <div class="card border-0 shadow-sm rounded-3">
+                <div class="card-body p-4">
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="MaHD" class="form-label fw-semibold small text-secondary">Mã Đơn Hàng</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-receipt"></i></span>
+                                <input id="MaHD" class="form-control readonly-field border-start-0 ps-0" value="@Model.MaHD" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="NgayLap" class="form-label fw-semibold small text-secondary">Ngày Lập</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-calendar-event"></i></span>
+                                <input id="NgayLap" class="form-control readonly-field border-start-0 ps-0" value="@HienThiGio(Model.NgayLap)" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="NgayHoanThanh" class="form-label fw-semibold small text-secondary">Ngày Hoàn Thành</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-calendar-check"></i></span>
+                                <input id="NgayHoanThanh" class="form-control readonly-field border-start-0 ps-0" value="@HienThiGio(Model.NgayHoanThanh)" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="POSBanHang" class="form-label fw-semibold small text-secondary">POS Bán Hàng</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-pc-display"></i></span>
+                                <input id="POSBanHang" class="form-control readonly-field border-start-0 ps-0" value="@(ViewBag.TenPOS as string ?? caBanHang?.MaPOS ?? "---")" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="MaCa" class="form-label fw-semibold small text-secondary">Ca Bán Hàng</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-clock-history"></i></span>
+                                <input id="MaCa" class="form-control readonly-field border-start-0 ps-0" value="@Model.MaCa" readonly />
+                                @if (xemCaBanHang && !string.IsNullOrWhiteSpace(Model.MaCa))
+                                {
+                                    <a asp-controller="CaBanHang" asp-action="Details" asp-route-id="@Model.MaCa" target="_blank" rel="noopener noreferrer" class="btn btn-outline-success" title="Xem chi tiết ca bán hàng"><i class="bi bi-box-arrow-up-right"></i></a>
+                                }
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="TrangThai" class="form-label fw-semibold small text-secondary">Trạng Thái</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-info-circle"></i></span>
+                                <input id="TrangThai" class="form-control readonly-field border-start-0 ps-0 fw-bold @trangThaiClass" value="@trangThai" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="TenNhanVien" class="form-label fw-semibold small text-secondary">Thu Ngân</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-person-badge"></i></span>
+                                <input id="TenNhanVien" class="form-control readonly-field border-start-0 ps-0" value="@tenNV" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="TenKhachHang" class="form-label fw-semibold small text-secondary">Khách Hàng</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-person"></i></span>
+                                <input id="TenKhachHang" class="form-control readonly-field border-start-0 ps-0" value="@tenKH" readonly />
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="TenSieuThi" class="form-label fw-semibold small text-secondary">Siêu Thị</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0 text-success"><i class="bi bi-shop-window"></i></span>
+                                <input id="TenSieuThi" class="form-control readonly-field border-start-0 ps-0" value="@tenST" readonly />
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="DiaChiGiaoHang" class="form-label fw-semibold small text-secondary">Địa Chỉ Giao Hàng</label>
+                            <textarea id="DiaChiGiaoHang" class="form-control readonly-field" rows="2" readonly>@(string.IsNullOrWhiteSpace(Model.DiaChiGiaoHang) ? "---" : Model.DiaChiGiaoHang)</textarea>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="GhiChu" class="form-label fw-semibold small text-secondary">Ghi Chú</label>
+                            <textarea id="GhiChu" class="form-control readonly-field" rows="2" readonly>@(string.IsNullOrWhiteSpace(Model.GhiChu) ? "---" : Model.GhiChu)</textarea>
+                        </div>
+                    </div>
+                    @if (coHuy || coHoanThanh)
+                    {
+                        <hr />
+                        <div class="d-flex justify-content-between gap-2">
+                            <div>
+                                @if (coHuy)
+                                {
+                                    <button type="button" data-bs-toggle="modal" data-bs-target="#cancelConfirmModal" class="btn btn-danger fw-semibold"><i class="bi bi-x-circle me-1"></i> Hủy Đơn Hàng</button>
+                                }
+                            </div>
+                            @if (coHoanThanh)
+                            {
+                                <button type="button" data-bs-toggle="modal" data-bs-target="#completeConfirmModal" class="btn btn-success fw-semibold"><i class="bi bi-check-circle me-1"></i> Hoàn Thành Đơn Hàng</button>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ================================================== -->
+    <!-- 4. DANH SÁCH SẢN PHẨM                               -->
+    <!-- ================================================== -->
+    <div class="card border-0 shadow-sm rounded-3 mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                <h5 class="fw-bold text-success mb-0">
+                    <i class="bi bi-box-seam me-2"></i>
+                    Danh Sách Sản Phẩm
+                </h5>
+                <div class="d-flex flex-wrap gap-2">
+                    <span class="badge bg-success-subtle text-success border border-success-subtle px-3 py-2">
+                        Số loại sản phẩm: @dsChiTietHoaDon.Count()
+                    </span>
+                    <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2">
+                        Tổng số lượng: @dsChiTietHoaDon.Sum(ct => ct.SoLuong)
+                    </span>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table id="sanPhamTable"
+                       class="table table-bordered table-hover align-middle detail-table mb-0">
+                    <!-- ================================== -->
+                    <!-- 4.1. TIÊU ĐỀ CỘT                   -->
+                    <!-- ================================== -->
+                    <thead class="table-light text-secondary">
+                        <tr>
+                            <th class="text-center">STT</th>
+                            <th>Mã Sản Phẩm</th>
+                            <th>UPC</th>
+                            <th>Tên Sản Phẩm</th>
+                            <th class="text-end">Đơn Giá</th>
+                            <th class="text-center">Số Lượng Mua</th>
+                            <th class="text-center">Số Lượng Trả</th>
+                            <th class="text-center">Thuế Suất</th>
+                            <th class="text-end">Tiền Thuế</th>
+                            <th class="text-end">Thành Tiền</th>
+                            <th class="text-center">Trạng Thái</th>
+                        </tr>
+                    </thead>
+                    <!-- ================================== -->
+                    <!-- 4.2. DỮ LIỆU SẢN PHẨM              -->
+                    <!-- ================================== -->
+                    <tbody>
+                        @if (dsChiTietHoaDon.Any())
+                        {
+                            int stt = 1;
+                            foreach (var ct in dsChiTietHoaDon)
+                            {
+                                // Lấy tên sản phẩm theo mã sản phẩm
+                                string tenSP = dsSanPham.TryGetValue(
+                                    ct.MaSP,
+                                    out var tenSPHienTai)
+                                    ? tenSPHienTai
+                                    : ct.MaSP;
+                                string trangThaiSP = ct.TrangThai switch
+                                {
+                                    0 => "Đang giao",
+                                    1 => "Đã giao",
+                                    2 => "Đã trả một phần",
+                                    3 => "Đã trả toàn bộ",
+                                    _ => "Chưa xác định"
+                                };
+                                string mauTrangThaiSP = ct.TrangThai switch
+                                {
+                                    0 => "bg-primary",
+                                    1 => "bg-success",
+                                    2 => "bg-orange",
+                                    3 => "bg-danger",
+                                    _ => "bg-secondary"
+                                };
+                                <tr>
+                                    <!-- STT -->
+                                    <td class="text-center fw-semibold text-muted">
+                                        @stt
+                                    </td>
+                                    <!-- Mã sản phẩm -->
+                                    <td class="fw-semibold text-success">
+                                        @ct.MaSP
+                                    </td>
+                                    <td class="text-nowrap">@(dsUPC.TryGetValue(ct.MaSP, out var upc) ? upc : "---")</td>
+                                    <!-- Tên sản phẩm -->
+                                    <td>
+                                        @tenSP
+                                    </td>
+                                    <!-- Đơn giá -->
+                                    <td class="text-end text-nowrap">
+                                        @HienThiTien(ct.DonGia)
+                                    </td>
+                                    <!-- Số lượng -->
+                                    <td class="text-center fw-semibold">
+                                        @ct.SoLuong.ToString("N0", viVN)
+                                    </td>
+                                    <!-- Số lượng trả -->
+                                    <td class="text-center fw-semibold">
+                                        @((dsSoLuongTra.TryGetValue(ct.MaSP, out var soLuongTra) ? soLuongTra : 0).ToString("N0", viVN))
+                                    </td>
+                                    <!-- Thuế suất -->
+                                    <td class="text-center">
+                                        @HienThiThueSuat(ct.ThueSuat)
+                                    </td>
+                                    <!-- Tiền thuế -->
+                                    <td class="text-end text-nowrap">
+                                        @HienThiTien(ct.TienThue)
+                                    </td>
+                                    <!-- Thành tiền -->
+                                    <td class="text-end text-nowrap fw-semibold">
+                                        @HienThiTien(ct.ThanhTien)
+                                    </td>
+                                    <td class="text-center text-nowrap">
+                                        <span class="badge @mauTrangThaiSP">@trangThaiSP</span>
+                                    </td>
+                                </tr>
+                                stt++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="11"
+                                    class="text-center text-muted py-4">
+                                    <i class="bi bi-inbox me-2"></i>
+                                    Không có dữ liệu sản phẩm.
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                    <!-- ================================== -->
+                    <!-- 4.3. TỔNG CỘNG                     -->
+                    <!-- ================================== -->
+                    <tfoot>
+                        <tr class="table-light fw-bold">
+                            <td colspan="5"
+                                class="text-end text-dark">
+                                Tổng cộng:
+                            </td>
+                            <td class="text-center">
+                                @dsChiTietHoaDon.Sum(ct => ct.SoLuong).ToString("N0", viVN)
+                            </td>
+                            <td class="text-center">
+                                @dsChiTietHoaDon.Sum(ct => dsSoLuongTra.TryGetValue(ct.MaSP, out var slTra) ? slTra : 0).ToString("N0", viVN)
+                            </td>
+                            <td></td>
+                            <td class="text-end text-nowrap">
+                                @HienThiTien(dsChiTietHoaDon.Sum(ct => ct.TienThue ?? 0m))
+                            </td>
+                            <td class="text-end text-nowrap text-success">
+                                @HienThiTien(dsChiTietHoaDon.Sum(ct => ct.ThanhTien))
+                            </td>
+                            <td></td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    <!-- ================================================== -->
+    <!-- 5. THANH TOÁN VÀ TỔNG TIỀN                          -->
+    <!-- ================================================== -->
+    <div class="row mb-5">
+        <!-- ============================================== -->
+        <!-- 5.1. PHƯƠNG THỨC THANH TOÁN                     -->
+        <!-- ============================================== -->
+        <div class="col-lg-7 mb-4">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-success mb-3">
+                        <i class="bi bi-credit-card me-2"></i>
+                        Chi Tiết Thanh Toán
+                    </h5>
+                    <div class="table-responsive">
+                        <table id="thanhToanTable"
+                               class="table table-bordered table-hover align-middle detail-table mb-0">
+                            <thead class="table-light text-secondary">
+                                <tr>
+                                    <th class="text-center"
+                                        style="width: 8%;">
+                                        STT
+                                    </th>
+                                    <th>
+                                        Mã PTTT
+                                    </th>
+                                    <th>
+                                        Phương Thức Thanh Toán
+                                    </th>
+                                    <th class="text-end">
+                                        Số Tiền
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @if (dsChiTietThanhToan.Any())
+                                {
+                                    int stt = 1;
+                                    foreach (var ct in dsChiTietThanhToan)
+                                    {
+                                        <tr>
+                                            <!-- STT -->
+                                            <td class="text-center fw-semibold text-muted">
+                                                @stt
+                                            </td>
+                                            <!-- Mã phương thức thanh toán -->
+                                            <td class="fw-semibold text-success">
+                                                @ct.MaPTTT
+                                            </td>
+                                            <!-- Tên phương thức thanh toán -->
+                                            <td>
+                                                @(ct.PTThanhToan?.TenPTTT ?? ct.MaPTTT)
+                                            </td>
+                                            <!-- Số tiền thanh toán -->
+                                            <td class="text-end text-nowrap fw-semibold">
+                                                @HienThiTien(ct.SoTienThanhToan)
+                                            </td>
+                                        </tr>
+                                        stt++;
+                                    }
+                                }
+                                else
+                                {
+                                    <tr>
+                                        <td colspan="4"
+                                            class="text-center text-muted py-4">
+                                            <i class="bi bi-inbox me-2"></i>
+                                            Chưa có thông tin thanh toán.
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                            <tfoot>
+                                <tr class="table-light fw-bold">
+                                    <td colspan="3"
+                                        class="text-end">
+                                        Tổng cộng:
+                                    </td>
+                                    <td class="text-end text-success text-nowrap">
+                                        @HienThiTien(dsChiTietThanhToan.Sum(ct => ct.SoTienThanhToan))
+                                    </td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- ============================================== -->
+        <!-- 5.2. TỔNG TIỀN ĐƠN HÀNG                         -->
+        <!-- ============================================== -->
+        <div class="col-lg-5 mb-4">
+            <div class="card border-0 shadow-sm rounded-3 h-100">
+                <div class="card-body p-4">
+                    <h5 class="fw-bold text-success mb-3">
+                        <i class="bi bi-wallet2 me-2"></i>
+                        Tổng Tiền Đơn Hàng
+                    </h5>
+                    <!-- Tổng tiền trước thuế -->
+                    <div class="summary-row">
+                        <span class="summary-label">
+                            Tổng tiền trước thuế
+                        </span>
+                        <span class="summary-value">
+                            @HienThiTien(Model.TongTienTruocThue)
+                        </span>
+                    </div>
+                    <!-- Tổng tiền thuế -->
+                    <div class="summary-row">
+                        <button type="button" class="summary-label tax-toggle" data-bs-toggle="collapse" data-bs-target="#chiTietThueDonHang" aria-expanded="false" aria-controls="chiTietThueDonHang">
+                            Tổng tiền thuế <span class="tax-chevron" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
+                        </button>
+                        <span class="summary-value">
+                            @HienThiTien(Model.TongTienThue)
+                        </span>
+                    </div>
+                    <div class="collapse" id="chiTietThueDonHang">
+                        <div class="tax-details">
+                            @foreach (var thue in dsChiTietThue.OrderBy(t => t.Key))
+                            {
+                                <div class="tax-detail-row">
+                                    <span>Thuế suất @HienThiThueSuat(thue.Key)</span>
+                                    <span>@HienThiTien(thue.Value)</span>
+                                </div>
+                            }
+                            @if (dsChiTietThue.Count == 0)
+                            {
+                                <div class="tax-detail-row">Không có chi tiết thuế.</div>
+                            }
+                        </div>
+                    </div>
+                    <!-- Tổng tiền đơn hàng -->
+                    <div class="summary-row summary-total">
+                        <span class="summary-label">
+                            Tổng tiền đơn hàng
+                        </span>
+                        <span class="summary-value">
+                            @HienThiTien(Model.TongTien)
+                        </span>
+                    </div>
+                    <!-- Tổng tiền thanh toán -->
+                    <div class="summary-row">
+                        <span class="summary-label">
+                            Tổng tiền thanh toán
+                        </span>
+                        <span class="summary-value text-primary">
+                            @HienThiTien(Model.TongTienThanhToan)
+                        </span>
+                    </div>
+                    <!-- Tổng tiền hoàn trả -->
+                    <div class="summary-row">
+                        <span class="summary-label">Tổng tiền hoàn trả</span>
+                        <span class="summary-value text-danger">@HienThiTien(tongTienHoanTra)</span>
+                    </div>
+                    <!-- Tiền thừa -->
+                    <div class="summary-row">
+                        <span class="summary-label">
+                            Tiền thừa
+                        </span>
+                        <span class="summary-value text-success">
+                            @HienThiTien(Model.TienThua)
+                        </span>
+                    </div>
+                    <!-- Giá trị đơn hàng -->
+                    <div class="summary-row summary-total">
+                        <span class="summary-label">Giá trị đơn hàng</span>
+                        <span class="summary-value">@HienThiTien(giaTriDonHang)</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (coHoanThanh)
+{
+    <div class="modal fade" id="completeConfirmModal" tabindex="-1" aria-labelledby="completeConfirmModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <div class="modal-header bg-success text-white">
+                    <h5 class="modal-title fw-bold" id="completeConfirmModalTitle"><i class="bi bi-check-circle-fill me-2"></i> Xác nhận hoàn thành đơn hàng!</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-secondary mb-3">Bạn chắc chắn muốn hoàn thành đơn hàng này?</p>
+                    <div class="bg-light p-3 rounded-3 border">
+                        <ul class="list-unstyled mb-0 small">
+                            <li class="mb-2">Siêu thị: <span class="text-primary fw-bold">@tenST</span></li>
+                            <li class="mb-2">Mã đơn hàng: <span class="text-dark fw-bold">@Model.MaHD</span></li>
+                            <li class="mb-2">Ngày lập: <span class="text-dark fw-bold">@HienThiGio(Model.NgayLap)</span></li>
+                            <li class="mb-2">Tổng tiền đơn hàng: <span class="text-success fw-bold">@HienThiTien(Model.TongTien)</span></li>
+                            <li class="mb-2">Thu ngân: <span class="text-dark fw-bold">@tenNV</span></li>
+                            <li class="mb-2">Khách hàng: <span class="text-dark fw-bold">@tenKH</span></li>
+                            <li>Địa chỉ: <span class="text-dark fw-bold text-break">@(string.IsNullOrWhiteSpace(Model.DiaChiGiaoHang) ? "---" : Model.DiaChiGiaoHang)</span></li>
+                        </ul>
+                    </div>
+                    <p class="text-success small fw-semibold mt-3 mb-0">Xác nhận đã thu đủ tiền đơn hàng.</p>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary px-3 fw-bold" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <form asp-controller="DonHang" asp-action="HoanThanhDonHang" asp-route-id="@Model.MaHD" method="post" asp-antiforgery="true" class="d-inline">
+                        <button type="submit" class="btn btn-success text-white px-4 fw-bold shadow-sm"><i class="bi bi-check-circle-fill me-1"></i> Hoàn thành</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+
+@if (coHuy)
+{
+    <div class="modal fade" id="cancelConfirmModal" tabindex="-1" aria-labelledby="cancelConfirmModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered" style="max-width: 500px;">
+            <div class="modal-content border-0 shadow-lg rounded-3">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title fw-bold" id="cancelConfirmModalTitle"><i class="bi bi-exclamation-triangle-fill me-2"></i> Xác nhận hủy đơn hàng!</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Đóng"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-secondary mb-3">Bạn chắc chắn muốn hủy đơn hàng này?</p>
+                    <div class="bg-light p-3 rounded-3 border">
+                        <ul class="list-unstyled mb-0 small">
+                            <li class="mb-2">Siêu thị: <span class="text-primary fw-bold">@tenST</span></li>
+                            <li class="mb-2">Mã đơn hàng: <span class="text-dark fw-bold">@Model.MaHD</span></li>
+                            <li class="mb-2">Ngày lập: <span class="text-dark fw-bold">@HienThiGio(Model.NgayLap)</span></li>
+                            <li class="mb-2">Tổng tiền đơn hàng: <span class="text-danger fw-bold">@HienThiTien(Model.TongTien)</span></li>
+                            <li class="mb-2">Thu ngân: <span class="text-dark fw-bold">@tenNV</span></li>
+                            <li class="mb-2">Khách hàng: <span class="text-dark fw-bold">@tenKH</span></li>
+                            <li>Địa chỉ: <span class="text-dark fw-bold text-break">@(string.IsNullOrWhiteSpace(Model.DiaChiGiaoHang) ? "---" : Model.DiaChiGiaoHang)</span></li>
+                        </ul>
+                    </div>
+                    <p class="text-danger small fw-semibold mt-3 mb-0">Số lượng sản phẩm sẽ được hoàn lại vào tồn kho.</p>
+                </div>
+                <div class="modal-footer bg-light border-0">
+                    <button type="button" class="btn btn-secondary px-3 fw-bold" data-bs-dismiss="modal">Hủy bỏ</button>
+                    <form asp-controller="DonHang" asp-action="HuyDonHang" asp-route-id="@Model.MaHD" method="post" asp-antiforgery="true" class="d-inline">
+                        <button type="submit" class="btn btn-danger text-white px-4 fw-bold shadow-sm"><i class="bi bi-exclamation-triangle-fill me-1"></i> Hủy đơn hàng</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+}

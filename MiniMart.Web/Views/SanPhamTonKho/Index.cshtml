@@ -18,7 +18,7 @@
 
 <style>
     #tonKhoTable tbody tr { cursor: pointer; }
-    #tonKhoTable thead .filter-row th { cursor: default; }
+    #tonKhoTable thead .filter-row th { cursor: default; vertical-align: middle !important; }
     #tonKhoTable thead .filter-row th::before,
     #tonKhoTable thead .filter-row th::after { display: none !important; }
 
@@ -45,19 +45,10 @@
         min-width: 240px;
     }
 
-    .price-range-row {
-        display: inline-flex;
-        align-items: center;
-        gap: 3px;
-        white-space: nowrap;
-    }
-
-    .price-range-row .form-control {
-        width: 74px;
-        padding-left: 4px;
-        padding-right: 4px;
-        font-size: 0.74rem;
-    }
+    .price-range-row { display: flex; flex-direction: column; gap: 4px; min-width: 150px; }
+    .price-range-item { display: flex; align-items: center; gap: 6px; }
+    .price-range-item label { min-width: 28px; font-size: 0.78rem; font-weight: 500; color: #6c757d; margin-bottom: 0; text-align: left; white-space: nowrap; }
+    .price-range-item .form-control { min-width: 110px; width: 100%; font-size: 0.78rem; padding-left: 6px; padding-right: 6px; }
 
     #tonKhoTable thead .filter-row th {
         padding-left: 5px;
@@ -110,7 +101,7 @@
                 <i class="bi bi-percent me-1"></i> Xem Sản Phẩm Khuyến Mãi
             </button>
 
-            @if (Html.HasPermission("WEB_HH_SPTK_DONGBO"))
+            @if (ViewBag.DongBoSanPhamTonKho as bool? == true)
             {
                 <button type="button" id="btnOpenDongBoModal" class="btn btn-success fw-bold shadow-sm">
                     <i class="bi bi-arrow-repeat me-1"></i> Đồng Bộ Sản Phẩm
@@ -118,6 +109,8 @@
             }
         </div>
     </div>
+
+    <hr />
 
     <!-- THANH FILTER TRÊN: SIÊU THỊ & DANH MỤC -->
     <div class="top-filter-bar mb-4">
@@ -132,7 +125,7 @@
                         ?? Model?.FirstOrDefault()?.SieuThiNavigation?.TenST
                         ?? selectedMaST ?? "";
                     <select id="filterTopSieuThi" class="form-select form-select-sm bg-white" disabled>
-                        <option selected>@tenSTHienTai (@selectedMaST)</option>
+                        <option value="@selectedMaST" selected>@tenSTHienTai (@selectedMaST)</option>
                     </select>
                 }
                 else
@@ -193,6 +186,7 @@
                             <th class="text-center" style="width: 4%;">STT</th>
                             <th class="d-none">MaST</th>
                             <th>Mã SP</th>
+                            <th>UPC</th>
                             <th class="col-tensp">Tên Sản Phẩm</th>
                             <th class="d-none">Danh Mục</th>
                             <th class="text-end">Giá Nhập</th>
@@ -208,57 +202,54 @@
                                 <input type="text" class="form-control form-control-sm column-search"
                                        data-col="2" placeholder="Nhập mã SP..." />
                             </th>
+                            <th><input type="text" class="form-control form-control-sm column-search" data-col="3" placeholder="Nhập UPC..." /></th>
                             <th class="col-tensp">
                                 <input type="text" class="form-control form-control-sm column-search"
-                                       data-col="3" placeholder="Nhập tên sản phẩm..." />
+                                       data-col="4" placeholder="Nhập tên sản phẩm..." />
                             </th>
                             <th class="d-none"></th>
                             <th class="text-center">
                                 <div class="price-range-row">
-                                    <input type="text" inputmode="numeric"
+                                    <div class="price-range-item"><label>Từ</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end price-range"
-                                           data-col="5" data-bound="min" placeholder="Giá từ..." autocomplete="off" />
-                                    <span class="text-muted fw-bold">-</span>
-                                    <input type="text" inputmode="numeric"
+                                           data-col="6" data-bound="min" placeholder="Từ..." autocomplete="off" /></div>
+                                    <div class="price-range-item"><label>Đến</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end price-range"
-                                           data-col="5" data-bound="max" placeholder="... đến giá" autocomplete="off" />
+                                           data-col="6" data-bound="max" placeholder="Đến..." autocomplete="off" /></div>
                                 </div>
                             </th>
                             <th class="text-center">
                                 <div class="price-range-row">
-                                    <input type="text" inputmode="numeric"
+                                    <div class="price-range-item"><label>Từ</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end price-range"
-                                           data-col="6" data-bound="min" placeholder="Giá từ..." autocomplete="off" />
-                                    <span class="text-muted fw-bold">-</span>
-                                    <input type="text" inputmode="numeric"
+                                           data-col="7" data-bound="min" placeholder="Từ..." autocomplete="off" /></div>
+                                    <div class="price-range-item"><label>Đến</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end price-range"
-                                           data-col="6" data-bound="max" placeholder="... đến giá" autocomplete="off" />
+                                           data-col="7" data-bound="max" placeholder="Đến..." autocomplete="off" /></div>
                                 </div>
                             </th>
                             <th class="text-center">
                                 <div class="price-range-row">
-                                    <input type="text" inputmode="numeric"
+                                    <div class="price-range-item"><label>Từ</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end price-range"
-                                           data-col="7" data-bound="min" placeholder="Giá từ..." autocomplete="off" />
-                                    <span class="text-muted fw-bold">-</span>
-                                    <input type="text" inputmode="numeric"
+                                           data-col="8" data-bound="min" placeholder="Từ..." autocomplete="off" /></div>
+                                    <div class="price-range-item"><label>Đến</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end price-range"
-                                           data-col="7" data-bound="max" placeholder="... đến giá" autocomplete="off" />
+                                           data-col="8" data-bound="max" placeholder="Đến..." autocomplete="off" /></div>
                                 </div>
                             </th>
                             <th class="text-center">
                                 <div class="price-range-row">
-                                    <input type="text" inputmode="numeric"
+                                    <div class="price-range-item"><label>Từ</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end qty-range"
-                                           data-bound="min" placeholder="Từ..." autocomplete="off" />
-                                    <span class="text-muted fw-bold">-</span>
-                                    <input type="text" inputmode="numeric"
+                                           data-bound="min" placeholder="Từ..." autocomplete="off" /></div>
+                                    <div class="price-range-item"><label>Đến</label><input type="text" inputmode="numeric"
                                            class="form-control form-control-sm text-end qty-range"
-                                           data-bound="max" placeholder="Đến..." autocomplete="off" />
+                                           data-bound="max" placeholder="Đến..." autocomplete="off" /></div>
                                 </div>
                             </th>
                             <th>
-                                <select class="form-select form-select-sm select2-filter" data-col="9" style="width: 100%;">
+                                <select class="form-select form-select-sm select2-filter" data-col="10" style="width: 100%;">
                                     <option value="">Tất cả trạng thái</option>
                                     <option value="Đang kinh doanh">Đang kinh doanh</option>
                                     <option value="Ngừng kinh doanh">Ngừng kinh doanh</option>
@@ -289,6 +280,7 @@
                                     <td class="text-center fw-semibold text-muted">@chiSo</td>
                                     <td class="d-none">@item.MaST</td>
                                     <td class="fw-bold text-success">@item.MaSP</td>
+                                    <td class="text-nowrap">@(item.SanPhamNavigation?.UPC ?? "")</td>
                                     <td class="col-tensp fw-semibold text-dark">
                                         @if (dangKhuyenMai)
                                         {
@@ -335,7 +327,7 @@
     </div>
 </div>
 
-@if (Html.HasPermission("WEB_HH_SPTK_DONGBO"))
+@if (ViewBag.DongBoSanPhamTonKho as bool? == true)
 {
     <!-- MODAL XÁC NHẬN ĐỒNG BỘ SẢN PHẨM -->
     <div class="modal fade" id="dongBoSanPhamModal" tabindex="-1" aria-labelledby="dongBoSanPhamModalLabel" aria-hidden="true" data-bs-backdrop="static">
@@ -421,7 +413,7 @@
 
     <script>
         $(document).ready(function () {
-            var promoOnly = $('#btnXemKhuyenMai').data('active') === '1';
+            var promoOnly = $('#btnXemKhuyenMai').attr('data-active') === '1';
 
             function parseRawNumber(raw) {
                 if (raw === null || raw === undefined) return NaN;
@@ -453,9 +445,9 @@
                 }
 
                 var priceColumns = [
-                    { col: 5, attr: 'gianhap' },
-                    { col: 6, attr: 'giagoc' },
-                    { col: 7, attr: 'giaban' }
+                    { col: 6, attr: 'gianhap' },
+                    { col: 7, attr: 'giagoc' },
+                    { col: 8, attr: 'giaban' }
                 ];
 
                 for (var i = 0; i < priceColumns.length; i++) {
@@ -490,8 +482,8 @@
                 "orderCellsTop": true,
                 "pageLength": 10,
                 "columnDefs": [
-                    { "orderable": false, "targets": [0] },
-                    { "visible": false, "targets": [1, 4] }
+                    { "orderable": false, "targets": [0, 6, 7, 8, 9] },
+                    { "visible": false, "targets": [1, 5] }
                 ],
                 "order": [[2, 'asc']]
             });
@@ -517,7 +509,7 @@
                 minimumResultsForSearch: 0
             });
 
-            $('.filter-row').on('click', 'input, select, .select2, .select2-selection', function (e) {
+            $('.filter-row').on('click', 'input, select, label, .select2, .select2-selection', function (e) {
                 e.stopPropagation();
             });
 
@@ -534,10 +526,10 @@
             $('#filterTopDanhMuc').on('change', function () {
                 var tenDM = $(this).val();
                 if (!tenDM) {
-                    table.column(4).search('').draw();
+                    table.column(5).search('').draw();
                 } else {
                     var regex = '^\\s*' + $.fn.dataTable.util.escapeRegex(tenDM) + '\\s*$';
-                    table.column(4).search(regex, true, false).draw();
+                    table.column(5).search(regex, true, false).draw();
                 }
             });
 
@@ -656,7 +648,7 @@
                 var maSP = $(this).data('masp');
                 if (!maST || !maSP) return;
 
-                @if (Html.HasPermission("WEB_HH_SPTK_XEM"))
+                @if (ViewBag.XemSanPhamTonKho as bool? == true)
                 {
                     <text>
                     window.location.href = '/SanPhamTonKho/Edit?maST=' + encodeURIComponent(maST) + '&maSP=' + encodeURIComponent(maSP);

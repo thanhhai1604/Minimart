@@ -1,0 +1,99 @@
+/* Giữ nút ẩn cho MainScreen cũ, không dành khoảng trống trên thanh bên. */
+#menuTienDauCa,#posSidebarMenu li:has(#menuTienDauCa){display:none!important}
+.pm-symbol-key,.pm-symbol{display:inline-flex;align-items:center;justify-content:center}
+.pm-symbol-key{gap:10px}
+.pm-symbol svg{display:block;width:26px;height:26px}
+.pm-symbol,#sale .pm-tile .pm-symbol{color:#14764f}
+.pm-method>div:has(.pm-symbol){display:grid;grid-template-columns:30px 1fr;align-items:center;column-gap:12px}
+.pm-method div>.pm-symbol{grid-row:span 2;margin:0;color:#14764f}
+.nv-page,.nv-dialog{font-variant-numeric:tabular-nums}
+.nv-page .nv-controls,.nv-dialog footer>div{display:flex;flex-wrap:wrap;gap:9px}
+.nv-page .btn,.nv-dialog .btn{font-size:14px;font-weight:600;white-space:nowrap;min-height:38px}
+.nv-page header,.nv-page footer{gap:12px}
+.nv-page .nv-filters{align-items:center;gap:10px}
+.nv-page .nv-filters label{display:flex;align-items:center;gap:8px;white-space:nowrap;font-size:14px;color:#52625e}
+.nv-page .nv-filters input[type=date]{min-width:132px;width:150px}
+.nv-page .nv-filters input[type=search]{min-width:min(220px,100%)}
+.nv-page .nv-filters select{min-width:152px;max-width:230px}
+.nv-page .nv-filters .form-control,.nv-page .nv-filters .form-select{font-size:14px;min-height:40px}
+.nv-page .nv-empty,.nv-page tr td.nv-empty{padding:36px 18px;text-align:center;color:#5c726a}
+.nv-page .nv-note{max-width:280px;white-space:pre-wrap;overflow-wrap:anywhere}
+.nv-status,.nv-promo{display:inline-block;font-size:13px;font-weight:650;line-height:1.35;padding:5px 12px;border-radius:16px;color:#4d5b57;background:#edf1ef}
+.nv-open{color:#136445;background:#e0f5eb}
+.nv-promo{font-size:11px;border-radius:5px;background:#fff0d5;color:#8c4806;padding:3px 6px}
+.nv-dialog{width:min(770px,95vw);max-width:95vw;margin:auto}
+.nv-dialog header{z-index:2}
+.nv-dialog h4{font-size:16px;font-weight:700;margin:20px 0 0}
+.nv-dialog small{display:block;color:#567069;margin-top:4px}
+.nv-dialog footer{justify-content:space-between;gap:10px;z-index:1}
+.nv-dialog details{margin-top:18px;border-top:1px solid var(--od-border);padding-top:14px}
+.nv-dialog summary{font-weight:650;color:var(--od-green);padding:4px 0}
+.nv-dialog .nv-numbers{display:flex;align-items:center;gap:20px;text-align:right;white-space:nowrap;font-size:14px}
+.nv-numbers b{min-width:95px}
+.nv-numbers del{display:block;color:#656f6a;font-size:13px}
+.nv-dialog .nv-total{font-size:17px;font-weight:650;color:var(--od-green);margin:14px 0 0}
+.nv-metrics,.nv-split,.nv-counts{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.nv-metrics{margin:0 0 22px}
+.nv-dialog .nv-metrics{margin:18px 0}
+.nv-metrics>div{border-radius:10px;background:#f0f8f4;border:1px solid #dceee4;padding:14px 16px}
+.nv-metrics small{margin:0 0 6px}
+.nv-metrics strong{font-size:19px;color:#0e6f4b}
+.nv-split{grid-template-columns:repeat(2,minmax(0,1fr));gap:25px;font-size:14px}
+.nv-split>div+div{border-left:1px solid var(--od-border);padding-left:22px}
+.nv-error:not(:empty),.nv-warning{margin:15px 20px;padding:11px 14px;font-size:14px;color:#89420a;background:#fff4df;border-radius:7px;border:1px solid #f2d49e;overflow-wrap:anywhere}
+.nv-dialog .nv-error:not(:empty){margin-top:0}
+.nv-data{padding:20px}
+.nv-data .od-head{font-size:14px}
+.nv-counts{gap:0 30px;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.nv-counts>div{margin:0;padding:13px 0;font-size:14px;border-top:1px solid var(--od-border)}
+.nv-counts b{color:var(--od-green)}
+.nv-dialog:has(.nv-progress){width:min(510px,95vw)}
+.nv-progress .od-head b{max-width:87%}
+.nv-progress small{margin-top:14px}
+.nv-track{height:12px;background:#e5eeea;border-radius:8px;overflow:hidden}
+.nv-track>div{height:100%;background-color:#198754;transition:width .25s;width:0}
+.nv-busy .nv-track>div{background-image:linear-gradient(135deg,#ffffff40 25%,transparent 25% 50%,#ffffff40 50% 75%,transparent 75%);background-size:22px 22px;animation:nv-stripes .8s linear infinite}
+.nv-busy button{opacity:.5;cursor:wait}
+.nv-busy .od-head b:before{content:'';display:inline-block;width:16px;height:16px;vertical-align:-2px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;margin-right:9px;animation:nv-spin .7s linear infinite}
+.nv-track.nv-stopped>div{background:#c57823}
+@keyframes nv-stripes{to{background-position:22px 0}}
+@keyframes nv-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.nv-busy .nv-track>div,.nv-busy .od-head b:before{transition:none;animation:none}}
+@media(max-width:1000px){.nv-data .nv-metrics{grid-template-columns:1fr}}
+@media(max-width:680px){
+ .nv-dialog .nv-split,.nv-dialog .nv-metrics{grid-template-columns:1fr;gap:4px}
+ .nv-split>div+div{border-left:0;padding-left:0}
+ .nv-dialog .od-items>div,.nv-dialog .od-head{flex-wrap:wrap}
+ .nv-dialog .nv-numbers{width:100%;justify-content:space-between}
+}
+.od-dialog.nv-dialog[open]{display:flex;flex-direction:column;overflow:hidden}
+.od-dialog.nv-dialog>section{min-height:0;overflow:auto}
+.od-dialog.nv-dialog .od-items>div{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
+.od-dialog.nv-dialog .od-items>div>:first-child{min-width:0;flex:1 1 auto}
+.od-dialog.nv-dialog .od-items>div>:nth-child(2){text-align:right;flex-shrink:0}
+.nv-dialog footer>div:empty{display:none}
+
+/* Bộ lọc nằm trên một hàng: ô chọn tự co giãn, nút Tìm kiếm / Xóa bộ lọc đứng cuối hàng. */
+.nv-page .nv-filters.od-tools{display:flex;flex-wrap:nowrap;align-items:center;gap:10px}
+.nv-page .nv-filters.od-tools>*{flex:0 0 auto}
+.nv-page .nv-filters.od-tools input[type=search]{flex:1 1 200px;min-width:140px}
+.nv-page .nv-filters.od-tools select{flex:1 1 140px;width:auto;min-width:120px;max-width:none}
+@media (max-width:1100px){.nv-page .nv-filters.od-tools{flex-wrap:wrap}}
+/* Quầy và nhân viên rộng hơn, trạng thái giữ độ rộng vừa đủ. */
+.nv-page .nv-filters.od-tools select[name=trangThai]{flex:0 0 auto;min-width:170px}
+.nv-page .nv-filters.od-tools select[name=maPOS],.nv-page .nv-filters.od-tools select[name=maNV]{flex:2 1 240px;min-width:180px}
+
+/* Lịch sử cấp và hủy tiền: bộ lọc, tối đa 5 dòng rồi cuộn riêng, nút Hủy từng dòng. */
+.nv-dialog .nv-cash-tools{display:flex;align-items:center;gap:12px;margin:10px 0}
+.nv-dialog .nv-cash-list{overflow-y:auto;overscroll-behavior:contain}
+.nv-dialog .nv-cash-row[hidden]{display:none!important}
+.nv-dialog .nv-cash-row{align-items:center;justify-content:space-between;gap:12px}
+.nv-dialog .nv-cash-side{display:flex;align-items:center;gap:12px;flex:0 0 auto}
+.nv-dialog .nv-cash-side .btn{min-height:32px;padding:2px 12px}
+.nv-dialog .nv-cash-off>div:first-child{opacity:.65}
+.nv-dialog .nv-cash-off .nv-cash-side b{text-decoration:line-through;opacity:.65}
+.nv-dialog .nv-cash-empty{padding:14px 4px;color:#5c726a}
+.nv-dialog .nv-cash-tabs{display:inline-flex;gap:4px;padding:3px;border:1px solid #cfe0d6;border-radius:10px;background:#f4f8f5}
+.nv-dialog .nv-cash-tabs button{border:0;background:transparent;padding:6px 14px;border-radius:8px;font-size:14px;font-weight:600;color:#3d5a4d;cursor:pointer;white-space:nowrap}
+.nv-dialog .nv-cash-tabs button:hover{background:#e3efe8}
+.nv-dialog .nv-cash-tabs button.is-active{background:#127a4f;color:#fff}

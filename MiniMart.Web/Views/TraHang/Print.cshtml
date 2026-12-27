@@ -1,0 +1,491 @@
+@model MiniMart.Web.Models.TraHang
+@using MiniMart.Web.Models
+@using System.Globalization
+@{
+    Layout = null;
+    var viVN = CultureInfo.GetCultureInfo("vi-VN");
+    var ds = (ViewBag.DanhSachChiTietTraHang as IEnumerable<ChiTietTraHang> ?? Enumerable.Empty<ChiTietTraHang>()).ToList();
+    var ca = Model.CaBanHangNavigation;
+    var maKH = Model.HoaDonNavigation?.MaKH;
+    bool laKhachVangLai = string.IsNullOrWhiteSpace(maKH) || maKH == "KHVLMINIMART";
+    string tenKH = laKhachVangLai ? "" : (Model.HoaDonNavigation?.KhachHangNavigation?.TenKH ?? "---");
+    string tenNV = Model.NhanVien?.HoTen ?? Model.MaNV ?? "---";
+    string loaiTra = Model.LoaiTraHang switch { 0 => "Trả một phần", 2 => "Trả toàn phần", _ => "Chưa xác định" };
+    string Tien(decimal? value) => (value ?? 0m).ToString("#,0.##", viVN);
+    string Thue(decimal? value) => ((value ?? 0m) * 100).ToString("0.##", viVN) + "%";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Phiếu trả hàng - @Model.MaTH</title>
+    <style>
+        /* ======================================================
+           1. CẤU HÌNH KHỔ GIẤY A4
+           ====================================================== */
+        @@page {
+            size: A4 portrait;
+            margin: 15mm;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #e9ecef;
+            color: #000;
+            font-family: "Times New Roman", serif;
+            font-size: 12pt;
+            line-height: 1.4;
+        }
+
+        /* ======================================================
+           2. THANH CÔNG CỤ
+           ====================================================== */
+        .print-toolbar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 12px;
+            padding: 15px;
+            background: #fff;
+            border-bottom: 1px solid #ddd;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            font-family: Arial, sans-serif;
+        }
+
+        .btn {
+            border: none;
+            border-radius: 6px;
+            padding: 10px 22px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .btn-print {
+            background: #198754;
+            color: #fff;
+        }
+
+        .btn-print:hover {
+            background: #157347;
+        }
+
+        .btn-close {
+            background: #6c757d;
+            color: #fff;
+        }
+
+        .btn-close:hover {
+            background: #5c636a;
+        }
+
+        .paper-size {
+            color: #6c757d;
+            font-size: 13px;
+        }
+
+        /* ======================================================
+           3. TRANG HÓA ĐƠN
+           ====================================================== */
+        .invoice {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 20px auto;
+            padding: 15mm;
+            background: #fff;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+        }
+
+        .invoice-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #000;
+        }
+
+        .logo {
+            width: 130px;
+            max-height: 75px;
+            object-fit: contain;
+            filter: grayscale(100%);
+        }
+
+        .store-info {
+            flex: 1;
+        }
+
+        .store-name {
+            font-size: 16pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin-bottom: 4px;
+        }
+
+        .invoice-title {
+            text-align: center;
+            margin: 22px 0;
+        }
+
+        .invoice-title h1 {
+            font-size: 22pt;
+            margin: 0 0 5px;
+        }
+
+        .invoice-title p {
+            margin: 3px 0;
+        }
+
+        .status {
+            display: inline-block;
+            border: 1px solid #000;
+            padding: 3px 14px;
+            font-weight: bold;
+            margin-top: 8px;
+        }
+
+        /* ======================================================
+           4. THÔNG TIN ĐƠN HÀNG
+           ====================================================== */
+        .section-title {
+            font-size: 12pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 18px 0 8px;
+            break-after: avoid;
+        }
+
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        .info-table td {
+            padding: 3px 4px;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+        }
+
+        .info-label {
+            font-weight: bold;
+            width: 19%;
+        }
+
+        /* ======================================================
+           5. DANH SÁCH SẢN PHẨM
+           ====================================================== */
+        .product-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10pt;
+            table-layout: fixed;
+        }
+
+        .product-table th,
+        .product-table td {
+            border: 1px solid #000;
+            padding: 6px 4px;
+            vertical-align: middle;
+            overflow-wrap: anywhere;
+        }
+
+        .product-table th {
+            background: #f0f0f0;
+            text-align: center;
+            font-weight: bold;
+        }
+
+        .product-table tfoot {
+            font-weight: bold;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-left {
+            text-align: left;
+        }
+
+        .money {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* ======================================================
+           6. THÔNG TIN THANH TOÁN
+           ====================================================== */
+        .payment-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11pt;
+        }
+
+        .payment-table th,
+        .payment-table td {
+            border: 1px solid #000;
+            padding: 6px 8px;
+        }
+
+        .payment-table th {
+            background: #f0f0f0;
+        }
+
+        .payment-note {
+            margin: 6px 0;
+            font-size: 10pt;
+            font-style: italic;
+        }
+
+        /* ======================================================
+           7. TỔNG KẾT HÓA ĐƠN
+           ====================================================== */
+        .summary-wrapper {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 18px;
+            break-inside: avoid;
+        }
+
+        .summary-table {
+            width: 65%;
+            border-collapse: collapse;
+            font-size: 12pt;
+        }
+
+        .summary-table td {
+            padding: 5px 8px;
+        }
+
+        .summary-table td:last-child {
+            text-align: right;
+            font-weight: bold;
+        }
+
+        .tax-detail td {
+            font-size: 10pt;
+            font-style: italic;
+            padding: 2px 8px;
+        }
+
+        .tax-detail td:first-child {
+            padding-left: 25px;
+        }
+
+        .total-row {
+            border-top: 1px solid #000;
+            border-bottom: 1px solid #000;
+            font-weight: bold;
+        }
+
+        .final-row {
+            border-top: 2px solid #000;
+            border-bottom: 2px solid #000;
+            font-size: 14pt;
+            font-weight: bold;
+        }
+
+        .note-box {
+            margin-top: 18px;
+            overflow-wrap: anywhere;
+        }
+
+        /* ======================================================
+           8. CHỮ KÝ VÀ FOOTER
+           ====================================================== */
+        .signature-section {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            margin-top: 25px;
+            break-inside: avoid;
+        }
+
+        .signature-box {
+            width: 45%;
+        }
+
+        .signature-title {
+            font-weight: bold;
+        }
+
+        .signature-note {
+            font-size: 10pt;
+            font-style: italic;
+        }
+
+        .signature-space {
+            height: 65px;
+        }
+
+        .invoice-footer {
+            margin-top: 25px;
+            padding-top: 12px;
+            border-top: 1px solid #000;
+            text-align: center;
+            break-inside: avoid;
+        }
+
+        .thank-you {
+            font-size: 13pt;
+            font-weight: bold;
+            font-style: italic;
+        }
+
+        .footer-note {
+            font-size: 10pt;
+            margin-top: 4px;
+        }
+
+        /* ======================================================
+           9. CẤU HÌNH KHI IN
+           ====================================================== */
+        @@media print {
+            html,
+            body {
+                width: auto;
+                margin: 0;
+                padding: 0;
+                background: #fff;
+            }
+
+            .print-toolbar {
+                display: none !important;
+            }
+
+            .invoice {
+                width: 100%;
+                min-height: auto;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            tfoot {
+                display: table-row-group;
+            }
+
+            tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .invoice-header,
+            .invoice-title,
+            .summary-wrapper,
+            .signature-section,
+            .invoice-footer {
+                break-inside: avoid;
+            }
+
+            .product-table th,
+            .payment-table th {
+                background: #f0f0f0 !important;
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="print-toolbar">
+        <button type="button" class="btn btn-print" onclick="window.print()">In Phiếu Trả Hàng</button>
+        <button type="button" class="btn btn-close" onclick="window.close()">Đóng</button>
+        <span class="paper-size">A4 - Portrait (210 × 297 mm)</span>
+    </div>
+    <main class="invoice">
+        <header class="invoice-header">
+            <img src="@Url.Content("~/Images/Branding/Minimart_Back Office_Logo_2.png")" class="logo" alt="MiniMart" />
+            <div class="store-info">
+                <div class="store-name">@(ca?.SieuThi?.TenST ?? "---")</div>
+                <div>Điện thoại: @(ca?.SieuThi?.SoDT ?? "---")</div>
+                <div>Địa chỉ: @(ca?.SieuThi?.DiaChi ?? "---")</div>
+            </div>
+        </header>
+        <div class="invoice-title">
+            <h1>PHIẾU TRẢ HÀNG</h1>
+            <p>Mã phiếu: <strong>@Model.MaTH</strong></p>
+            <span class="status">@loaiTra</span>
+        </div>
+        <h2 class="section-title">I. Thông tin trả hàng</h2>
+        <table class="info-table" style="table-layout: fixed;">
+            <tr>
+                <td style="width:50%"><strong>Hóa đơn bán:</strong> @Model.MaHD</td>
+                <td style="width:50%"><strong>Ngày trả:</strong> @(Model.NgayTra?.ToString("dd/MM/yyyy HH:mm:ss", viVN) ?? "---")</td>
+            </tr>
+            <tr>
+                <td><strong>Quầy POS:</strong> @(ViewBag.TenPOS as string ?? ca?.MaPOS ?? "---")</td>
+                <td><strong>Nhân viên:</strong> @tenNV</td>
+            </tr>
+            <tr>
+                <td><strong>Ca bán hàng:</strong> @Model.MaCa</td>
+                <td><strong>Lý do trả:</strong> @Model.LyDoTra</td>
+            </tr>
+        </table>
+        <h2 class="section-title">II. Thông tin khách hàng</h2>
+        <table class="info-table">
+            <tr><td class="info-label">Mã KH:</td><td>@(maKH ?? "---")</td></tr>
+            <tr><td class="info-label">Khách hàng:</td><td>@(laKhachVangLai ? "........................................................" : tenKH)</td></tr>
+        </table>
+        <h2 class="section-title">III. Danh sách sản phẩm trả</h2>
+        <table class="product-table">
+            <thead><tr>
+                <th style="width:6%">STT</th><th style="width:13%">Mã SP</th><th style="width:25%">Tên sản phẩm</th>
+                <th style="width:8%">SL trả</th><th style="width:13%">Đơn giá</th><th style="width:8%">Thuế suất</th>
+                <th style="width:12%">Tiền thuế</th><th style="width:15%">Thành tiền</th>
+            </tr></thead>
+            <tbody>
+                @for (int i = 0; i < ds.Count; i++)
+                {
+                    var ct = ds[i];
+                    <tr>
+                        <td class="text-center">@(i + 1)</td><td>@ct.MaSP</td><td>@(ct.SanPhamNavigation?.TenSP ?? ct.MaSP)</td>
+                        <td class="text-center">@ct.SoLuongTra</td><td class="text-right">@Tien(ct.DonGiaTra)</td>
+                        <td class="text-center">@Thue(ct.ThueSuat)</td><td class="text-right">@Tien(ct.TienThue)</td>
+                        <td class="text-right">@Tien(ct.ThanhTienTra)</td>
+                    </tr>
+                    @if (!string.IsNullOrWhiteSpace(ct.GhiChu))
+                    {
+                        <tr><td colspan="8">Ghi chú @ct.MaSP: @ct.GhiChu</td></tr>
+                    }
+                }
+                @if (ds.Count == 0)
+                {
+                    <tr><td colspan="8" class="text-center">Không có chi tiết trả hàng</td></tr>
+                }
+            </tbody>
+            <tfoot><tr><td colspan="3">Tổng cộng</td><td class="text-center">@ds.Sum(ct => ct.SoLuongTra)</td><td colspan="2"></td><td class="text-right">@Tien(ds.Sum(ct => ct.TienThue ?? 0m))</td><td class="text-right">@Tien(ds.Sum(ct => ct.ThanhTienTra))</td></tr></tfoot>
+        </table>
+        <h2 class="section-title">IV. Thông tin hoàn tiền</h2>
+        <div class="summary-wrapper">
+            <table class="summary-table">
+                <tr><td>Tổng tiền trước thuế</td><td>@Tien(Model.TongTienTruocThue) ₫</td></tr>
+                <tr><td>Tổng tiền thuế</td><td>@Tien(Model.TongTienThue) ₫</td></tr>
+                <tr class="final-row"><td>Tổng tiền hoàn trả</td><td>@Tien(Model.TongTienTra) ₫</td></tr>
+                <tr><td>Phương thức hoàn tiền</td><td>Tiền mặt</td></tr>
+            </table>
+        </div>
+        <div class="signature-section">
+            <div class="signature-box"><div class="signature-title">Khách hàng</div><div class="signature-note">(Ký và ghi rõ họ tên)</div><div class="signature-space"></div><strong>@tenKH</strong></div>
+            <div class="signature-box"><div class="signature-title">Nhân viên trả hàng</div><div class="signature-note">(Ký và ghi rõ họ tên)</div><div class="signature-space"></div><strong>@tenNV</strong></div>
+        </div>
+        <footer class="invoice-footer"><div class="thank-you">Cảm ơn quý khách!</div></footer>
+    </main>
+</body>
+</html>

@@ -1,0 +1,294 @@
+<section id="sale" aria-label="Bán Hàng" hidden>
+    <div class="s-grid" id="sGrid">
+        <div class="s-card s-left" id="sCart">
+            <div class="s-pad">
+                <div class="s-row"><h2>Bán Hàng</h2><button id="sHeld" title="Mở lại đơn đã lưu tạm">Đơn lưu tạm · 0</button></div>
+                <form class="s-search" id="sScan">
+                    <div class="s-input"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7v10m4-10v10m3-10v10m3-10v10" /></svg><input id="sCode" aria-label="Mã sản phẩm hoặc UPC" placeholder="Quét mã hoặc nhập mã sản phẩm" autocomplete="off" required></div>
+                    <div class="s-counter"><button id="sMinus" type="button" aria-label="Giảm số lượng">−</button><button id="sNext" type="button" title="Số lượng lần quét tiếp theo (F2)">1</button><button id="sPlus" type="button" aria-label="Tăng số lượng">+</button></div><button class="s-primary">Thêm ↵</button>
+                </form>
+            </div>
+            <div class="s-table" id="sScroll">
+                <table><thead><tr><th>Sản phẩm</th><th>Đơn giá</th><th>Số lượng</th><th>Thành tiền</th><th>Ghi chú</th><th>Thao tác</th></tr></thead><tbody id="sRows"></tbody></table>
+                <div class="s-empty" id="sEmpty"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5M7 7v10m4-10v10m3-10v10m3-10v10" /></svg><h3>Quét sản phẩm đầu tiên</h3><p>Hoặc nhập mã sản phẩm và nhấn Enter</p></div>
+            </div>
+            <div class="s-info"><small id="sStatus" role="status">↑ ↓ Chọn sản phẩm · F2 Đặt số lượng</small></div>
+        </div>
+        <aside class="s-right" id="sAside">
+            <div class="s-card s-pad">
+                <div class="s-row"><h3>Thông tin khách hàng</h3><button id="sCustomer" title="Tìm khách hàng (F1)">+ Chọn</button></div>
+                <div class="s-person"><span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2q0-5 8-5t8 5v2" /></svg></span><div id="sWho"></div></div>
+            </div>
+            <div class="s-card s-pad s-totals">
+                <h3>Thông tin đơn hàng</h3><div id="sSummary"></div>
+                <button class="s-primary s-pay" id="sPay"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5h20v14H2zM2 10h20M6 15h3" /></svg> Thanh Toán</button><button id="sVoid" class="s-danger">Hủy Đơn Hàng</button>
+            </div><section id="paySummary" class="s-card s-pad" hidden><h3>Thông tin thanh toán</h3><div id="payLines" aria-live="polite"></div><div id="pmNotice" role="status"></div><button type="button" id="pmFinish" class="s-primary s-pay" disabled>THANH TOÁN</button></section>
+        </aside>
+        <section class="s-card s-pad" id="sCheckout" hidden>
+            <div class="s-row"><h2>Thanh Toán</h2><button id="sBack" type="button">← Quay lại</button></div>
+            <h3>Chọn phương thức thanh toán</h3>
+            <div id="paymentOptions"></div>
+            <div id="payEditor"></div>
+            <section id="pmHistory" aria-label="Thông tin các khoản thanh toán" hidden></section>
+        </section>
+    </div>
+    <footer id="sBottom"><button id="sF1" title="Tìm theo mã khách hàng hoặc số điện thoại (F1)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a4 4 0 1 1-8 0 4 4 0 0 1 8 0M4 21v-2q0-5 8-5t8 5v2" /></svg><span>Khách hàng</span><kbd>F1</kbd></button><button id="sF2" title="Đặt số lượng cho lần quét tiếp theo (F2)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h8M7 4v8m6 4h8M4 20 20 4" /></svg><span>Nhập số lượng</span><kbd>F2</kbd></button><button id="sF3" title="Lưu đơn hiện tại trong phiên này (F3)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3h13l4 4v14H3V3h1M8 3v6h8V3M8 21v-7h8v7" /></svg><span>Lưu tạm</span><kbd>F3</kbd></button><button id="sF4" title="Ghi chú cho toàn bộ đơn (F4)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2zM8 8h8M8 12h6" /></svg><span>Ghi chú đơn hàng</span><kbd>F4</kbd></button><button id="sF5" title="Ghi chú cho sản phẩm đang chọn (F5)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 5H4v16h16v-9M9 15l1-4L19 2l3 3-9 9z" /></svg><span>Ghi chú sản phẩm</span><kbd>F5</kbd></button><button id="sF6" title="Hủy dòng đang chọn với tài khoản xác nhận (F6)"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" /></svg><span>Hủy sản phẩm</span><kbd>F6</kbd></button></footer>
+    <dialog id="sDialog" aria-labelledby="sTitle"><form id="sForm" autocomplete="off"><div class="s-head"><h2 id="sTitle"></h2><button type="button" id="sClose" aria-label="Đóng">×</button></div><div id="sFields" class="s-fields"></div><div role="alert" id="sError" class="s-error" hidden></div><div class="s-row" id="sActions"><button type="button" id="sCancel">Hủy bỏ</button><button class="s-primary" id="sOK">Xác nhận</button></div></form></dialog>
+</section>
+
+<div id="momoQrModal" class="momo-modal" hidden>
+    <div class="momo-modal-card" role="dialog" aria-modal="true" aria-labelledby="momoQrTitle">
+        <div class="momo-modal-header">
+            <strong id="momoQrTitle">Thanh toán Ví MoMo</strong>
+            <span class="momo-badge">TRỰC TUYẾN</span>
+        </div>
+
+        <div class="momo-modal-body">
+            <div class="momo-amount" id="momoQrAmount">0 ₫</div>
+            <div class="momo-order-id">Mã đơn: <strong id="momoQrOrderId">—</strong></div>
+
+            <div id="momoQrCanvas" class="momo-qr-box"></div>
+
+            <div id="momoQrStatus" class="momo-status" role="status">Đang chờ khách hàng thanh toán...</div>
+            <div class="momo-timer">Còn lại: <strong id="momoQrTimer">10:00</strong></div>
+
+            <div class="momo-link-row">
+                <a id="momoPayUrlLink" class="momo-pay-btn" href="#" target="_blank" rel="noopener noreferrer" hidden>
+                    Mở trang thanh toán MoMo
+                </a>
+                <button type="button" id="btnMoMoCopyLink" class="momo-copy-btn" hidden>
+                    Sao chép link MoMo
+                </button>
+            </div>
+        </div>
+
+        <div class="momo-modal-actions">
+            <button type="button" id="btnMoMoCheck">Kiểm tra lại</button>
+            <button type="button" id="btnMoMoCancel" class="btn-momo-cancel">Hủy chờ</button>
+        </div>
+    </div>
+</div>
+
+<style>
+    .momo-modal[hidden] {
+        display: none !important;
+    }
+
+    .momo-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        background: rgba(15, 23, 42, 0.55);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .momo-modal-card {
+        background: #fff;
+        border-radius: 14px;
+        width: min(390px, 92vw);
+        padding: 20px;
+        box-shadow: 0 20px 50px rgba(0, 0, 0, .25);
+    }
+
+    .momo-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 12px;
+        font-size: 16px;
+    }
+
+    .momo-badge {
+        font-size: 11px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        background: #fce7f3;
+        color: #a50064;
+        font-weight: 700;
+    }
+
+    .momo-modal-body {
+        text-align: center;
+    }
+
+    .momo-amount {
+        font-size: 26px;
+        font-weight: 700;
+        color: #a50064;
+    }
+
+    .momo-order-id {
+        font-size: 13px;
+        color: #64748b;
+        margin: 4px 0 12px;
+        word-break: break-all;
+    }
+
+    .momo-qr-box {
+        width: 210px;
+        height: 210px;
+        margin: 0 auto 12px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 10px;
+        background: #fff;
+        overflow: hidden;
+    }
+
+        .momo-qr-box img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+
+    .momo-qr-note {
+        font-size: 12px;
+        line-height: 1.45;
+        color: #475569;
+        word-break: break-word;
+    }
+
+        .momo-qr-note.is-error {
+            color: #b91c1c;
+        }
+
+    .momo-status {
+        font-size: 14px;
+        font-weight: 500;
+        color: #334155;
+    }
+
+        .momo-status.is-error {
+            color: #b91c1c;
+        }
+
+    .momo-timer {
+        font-size: 13px;
+        color: #64748b;
+        margin-top: 4px;
+    }
+
+        .momo-timer.is-expired {
+            color: #b91c1c;
+            font-weight: 600;
+        }
+
+    .momo-link-row {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 10px;
+    }
+
+    .momo-pay-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 14px;
+        border-radius: 8px;
+        background: #a50064;
+        color: #fff;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+    }
+
+    .momo-copy-btn {
+        padding: 8px 12px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #0f172a;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    .momo-modal-actions {
+        display: flex;
+        gap: 8px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 16px;
+    }
+
+        .momo-modal-actions button {
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+            .momo-modal-actions button:disabled,
+            .momo-copy-btn:disabled {
+                opacity: 0.6;
+                cursor: not-allowed;
+            }
+
+    .btn-momo-cancel {
+        background: #fee2e2 !important;
+        color: #991b1b;
+        border-color: #fecaca !important;
+    }
+
+    .pm-online-card {
+        margin-top: 16px;
+    }
+
+    .pm-momo-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+        margin-top: 12px;
+    }
+
+        .pm-momo-grid .full {
+            grid-column: 1 / -1;
+        }
+
+    .pm-momo-field {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 13px;
+    }
+
+        .pm-momo-field input, .pm-momo-field select {
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+
+            .pm-momo-field input:disabled, .pm-momo-field select:disabled {
+                background: #f1f5f9;
+                color: #64748b;
+            }
+
+    .pm-momo-hint {
+        font-size: 12px;
+        color: #64748b;
+    }
+
+    @@media (max-width: 720px) {
+        .pm-momo-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<script src="/js/POS/DonHangPOS.js" asp-append-version="true" defer></script>
+<script src="/js/POS/InHoaDonK80.js" asp-append-version="true" defer></script>
+
+<link rel="stylesheet" href="/css/POS/NghiepVuPOS.css" asp-append-version="true" />
+<script src="/js/POS/NghiepVuPOS.js" asp-append-version="true" defer></script>
+<script src="/js/POS/Momo-POS.js" asp-append-version="true" defer></script>

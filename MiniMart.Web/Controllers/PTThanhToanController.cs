@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using MiniMart.Web.Data;
 using MiniMart.Web.Helpers;
@@ -6,18 +6,13 @@ using MiniMart.Web.Models;
 
 namespace MiniMart.Web.Controllers
 {
-    public class PTThanhToanController : Controller
+    public class PTThanhToanController(MiniMartDbContext context) : Controller
     {
-        private readonly MiniMartDbContext _context;
-
-        public PTThanhToanController(MiniMartDbContext context)
-        {
-            _context = context;
-        }
+        private readonly MiniMartDbContext _context = context;
 
         private bool CoQuyen(string maPQ) => PermissionHelper.HasPermission(HttpContext, maPQ);
 
-        private IActionResult ChanDirectLink()
+        private RedirectToActionResult ChanDirectLink()
         {
             HttpContext.Session.SetString("ShowDirectLinkError", "true");
             return RedirectToAction("Profile", "Account");

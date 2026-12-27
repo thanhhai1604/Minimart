@@ -1,3 +1,4 @@
 <Solution>
+  <Project Path="MiniMart.POS/MiniMart.POS.csproj" Id="15cee909-a9c2-43e3-b7c2-8c4e0759f789" />
   <Project Path="MiniMart.Web/MiniMart.Web.csproj" />
 </Solution>

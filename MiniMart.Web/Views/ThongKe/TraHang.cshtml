@@ -1,0 +1,1189 @@
+﻿@model MiniMart.Web.DTOs.ThongKeTraHangDTO
+
+@{
+    ViewData["Title"] = "Thống kê trả hàng";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var boLoc = Model.KhoiTao.BoLocMacDinh;
+    var vanHoa = System.Globalization.CultureInfo.GetCultureInfo("vi-VN");
+    string DinhDangTien(decimal tien) => tien.ToString("N0", vanHoa) + " đ";
+    string DinhDangSo(long so) => so.ToString("N0", vanHoa);
+
+    var tenKy = boLoc.ThongKeTheo switch
+    {
+        "TUAN" => "TUẦN",
+        "THANG" => "THÁNG",
+        _ => "NGÀY"
+    };
+
+    var tong = Model.TongCong;
+    var cacThe = new[]
+    {
+        ("return", "arrow-return-left", "TRẢ HÀNG", "Tổng tiền hoàn", DinhDangTien(tong.TongTienTraHang), ""),
+        ("sale", "receipt", "PHIẾU TRẢ", "Số phiếu trả hàng", DinhDangSo(tong.SoPhieuTraHang), "Tổng số phiếu phát sinh trong kỳ"),
+        ("quantity", "box-seam", "SẢN PHẨM TRẢ", "Tổng số lượng trả", DinhDangSo(tong.SoLuongTra), "Cộng từ chi tiết phiếu trả"),
+        ("average", "coin", "TRUNG BÌNH", "Giá trị hoàn trung bình", DinhDangTien(Model.TrungBinh), "Tổng tiền hoàn / số phiếu trả")
+    };
+}
+
+<style>
+    /* ==================================================
+           1. CẤU HÌNH GIAO DIỆN CHUNG
+           ================================================== */
+    .tk-page {
+        --tk-green: #198754;
+        --tk-green-dark: #146c43;
+        --tk-blue: #0d6efd;
+        --tk-orange: #e89b19;
+        --tk-border: #e1e8e4;
+        --tk-text: #26352e;
+        color: var(--tk-text);
+        font-size: 14px;
+        padding: 16px 12px 24px;
+    }
+
+        .tk-page * {
+            box-sizing: border-box;
+        }
+
+    .tk-title-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        padding: 12px 18px;
+        background: var(--tk-green);
+        color: white;
+        border-radius: 8px;
+        margin-bottom: 16px;
+    }
+
+    .tk-title {
+        font-size: 21px;
+        font-weight: 700;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .tk-actions {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+    }
+
+        .tk-actions .btn {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--tk-green-dark);
+            background: white;
+            border: 1px solid var(--tk-green-dark);
+        }
+
+            .tk-actions .btn:disabled {
+                background: #fff;
+                color: var(--tk-green-dark);
+                border-color: var(--tk-green-dark);
+                opacity: .8;
+            }
+
+            .tk-actions .btn:not(:disabled):hover,
+            .tk-actions .btn:not(:disabled):focus-visible {
+                background: var(--tk-green-dark);
+                color: white;
+                border-color: var(--tk-green-dark);
+            }
+
+    /* ==================================================
+           2. GROUP BOX
+           ================================================== */
+    .tk-group {
+        background: white;
+        border: 1px solid var(--tk-border);
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .035);
+        overflow: hidden;
+        height: 100%;
+    }
+
+    .tk-group-title {
+        background: #f2f8f4;
+        border-bottom: 1px solid var(--tk-border);
+        color: var(--tk-green-dark);
+        padding: 12px 16px;
+        font-size: 16px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 0;
+    }
+
+        .tk-group-title i {
+            font-size: 18px;
+        }
+
+    .tk-group-body {
+        padding: 16px;
+    }
+
+    /* ==================================================
+           3. BỘ LỌC THỐNG KÊ
+           ================================================== */
+    .tk-filter label {
+        display: block;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .tk-filter .form-select,
+    .tk-filter .form-control {
+        font-size: 13px;
+        min-height: 38px;
+        border-color: #dce4df;
+        border-radius: 6px;
+    }
+
+        .tk-filter .form-select:focus,
+        .tk-filter .form-control:focus {
+            border-color: #86bda1;
+            box-shadow: 0 0 0 3px rgba(25, 135, 84, .1);
+        }
+
+        .tk-filter .form-control:read-only {
+            background-color: #f6f8f7;
+        }
+
+    .tk-filter-buttons {
+        display: flex;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 18px;
+    }
+
+        .tk-filter-buttons .btn {
+            min-width: 145px;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 14px;
+        }
+
+    /* ==================================================
+           4. HƯỚNG DẪN XEM THỐNG KÊ
+           ================================================== */
+    .tk-guide {
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 18px;
+        align-items: stretch;
+    }
+
+    .tk-guide-steps {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 10px;
+        background: #f0f8f3;
+        border: 1px solid #c9e5d3;
+        border-radius: 8px;
+        padding: 14px;
+    }
+
+    .tk-guide-steps-title {
+        color: var(--tk-green-dark);
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+    .tk-guide-step {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        line-height: 1.5;
+        font-size: 13px;
+    }
+
+    .tk-step-number {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        width: 24px;
+        height: 24px;
+        background: var(--tk-green);
+        color: white;
+        border-radius: 50%;
+        font-weight: 700;
+        font-size: 12px;
+    }
+
+    .tk-guide-step strong {
+        color: var(--tk-green-dark);
+    }
+
+    .tk-guide-note {
+        background: #fffaf0;
+        border: 1px solid #f5e6bb;
+        border-radius: 8px;
+        padding: 14px;
+        font-size: 13px;
+    }
+
+    .tk-guide-note-title {
+        color: #b77912;
+        font-size: 16px;
+        font-weight: 700;
+        margin-bottom: 12px;
+    }
+
+    .tk-guide-note ul {
+        padding-left: 18px;
+        margin: 0;
+    }
+
+    .tk-guide-note li {
+        line-height: 1.6;
+        margin-bottom: 10px;
+    }
+
+        .tk-guide-note li:last-child {
+            margin-bottom: 0;
+        }
+
+    /* ==================================================
+           5. BLOCK DỮ LIỆU THỐNG KÊ
+           ================================================== */
+    .tk-data-info {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        align-items: center;
+        background: #fff0f5;
+        border: 1px solid #efbfd1;
+        border-radius: 8px;
+        padding: 13px 16px;
+        margin: 16px 0;
+        gap: 14px;
+    }
+
+    .tk-data-info-title {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #c43c73;
+        font-size: 17px;
+        font-weight: 700;
+    }
+
+    .tk-data-info-item {
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 10px;
+        border-left: 1px solid #efbfd1;
+        padding-left: 14px;
+        font-size: 13px;
+    }
+
+    .tk-data-info i {
+        color: #c43c73;
+        font-size: 20px;
+    }
+
+    .tk-data-info strong {
+        color: #63263e;
+        font-weight: 700;
+    }
+
+    /* ==================================================
+           6. TỔNG QUAN TRẢ HÀNG
+           ================================================== */
+    .tk-summary {
+        --summary-color: #198754;
+        --summary-light: #edf8f1;
+        background: white;
+        border: 1px solid var(--tk-border);
+        border-radius: 10px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, .035);
+        overflow: hidden;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .tk-summary-return {
+        --summary-color: #df9418;
+        --summary-light: #fff7e9;
+    }
+
+    .tk-summary-sale {
+        --summary-color: #3189c9;
+        --summary-light: #edf6fc;
+    }
+
+    .tk-summary-quantity {
+        --summary-color: #198754;
+        --summary-light: #edf8f1;
+    }
+
+    .tk-summary-average {
+        --summary-color: #6f42c1;
+        --summary-light: #f3effb;
+    }
+
+    .tk-summary-header {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--summary-light);
+        color: var(--summary-color);
+        border-bottom: 1px solid var(--tk-border);
+        border-top: 4px solid var(--summary-color);
+        padding: 12px 16px;
+        font-size: 16px;
+        font-weight: 700;
+    }
+
+        .tk-summary-header i {
+            font-size: 20px;
+        }
+
+    .tk-summary-body {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        padding: 16px;
+        flex: 1;
+        min-height: 104px;
+    }
+
+    .tk-summary-main-label {
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 6px;
+    }
+
+    .tk-summary-main-value {
+        color: var(--summary-color);
+        font-size: clamp(20px, 1.5vw, 26px);
+        font-weight: 700;
+        overflow-wrap: anywhere;
+    }
+
+    .tk-summary-footer {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        border-top: 1px solid #e8edea;
+        padding: 10px 16px;
+        font-size: 12.5px;
+        color: #516159;
+        min-height: 62px;
+        justify-content: center;
+    }
+
+    .tk-value-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 12.5px;
+    }
+
+        .tk-value-row strong {
+            color: var(--tk-text);
+            text-align: right;
+            white-space: nowrap;
+        }
+
+    /* ==================================================
+           7. BẢNG THỐNG KÊ CHI TIẾT
+           ================================================== */
+    .tk-table-container {
+        max-height: 410px;
+        overflow: auto;
+        border: 1px solid #e8edea;
+        border-radius: 6px;
+    }
+
+    .tk-table {
+        width: 100%;
+        margin: 0;
+        font-size: 12px;
+        white-space: nowrap;
+    }
+
+    .tk-page table thead th {
+        position: sticky;
+        top: 0;
+        border-right: none !important;
+        border-left: none !important;
+        text-align: center;
+    }
+
+        .tk-page table thead th:not(:last-child)::after {
+            content: "";
+            position: absolute;
+            right: 0;
+            top: 20%;
+            height: 60%;
+            width: 1px;
+            background-color: #86b69a;
+            pointer-events: none;
+        }
+
+    .tk-table tbody td {
+        padding: 10px;
+        border-bottom: 1px solid #edf0ee;
+        vertical-align: middle;
+    }
+
+    .tk-table tbody tr:nth-child(even) {
+        background: #fafcfb;
+    }
+
+    .tk-table tbody tr:hover {
+        background: #f0f8f3;
+    }
+
+    .tk-table tfoot td {
+        position: sticky;
+        bottom: 0;
+        background: #e5f3e8;
+        color: #146c43;
+        font-weight: 700 !important;
+        font-size: 13px;
+        z-index: 2;
+        padding: 12px 10px;
+        border-top: 1px solid #cfe3d4;
+    }
+
+        .tk-table tbody td:first-child,
+        .tk-table tfoot td:first-child {
+            text-align: left;
+        }
+
+    .tk-table-money {
+        text-align: right;
+    }
+
+    .tk-table-empty {
+        text-align: center;
+        padding: 30px !important;
+        color: #849087;
+    }
+
+    /* ==================================================
+           8. BIỂU ĐỒ TRẢ HÀNG
+           ================================================== */
+    .tk-chart-scroll {
+        width: 100%;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+
+    .tk-chart-container {
+        position: relative;
+        width: 100%;
+        height: 330px;
+    }
+
+    .tk-chart-empty {
+        min-height: 250px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 10px;
+        color: #8a958f;
+    }
+
+        .tk-chart-empty i {
+            font-size: 36px;
+        }
+
+    /* ==================================================
+           9. GHI CHÚ VÀ THÔNG BÁO
+           ================================================== */
+    .tk-notes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px;
+    }
+
+        .tk-notes ul {
+            padding-left: 18px;
+            margin: 0;
+        }
+
+        .tk-notes li {
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 7px;
+        }
+
+        .tk-notes ul + ul {
+            border-left: 1px solid #dce8df;
+            padding-left: 30px;
+        }
+
+    .tk-message {
+        font-size: 13px;
+        margin-top: 16px;
+        margin-bottom: 0;
+    }
+
+    /* ==================================================
+           10. RESPONSIVE
+           ================================================== */
+    @@media (max-width: 1199px) {
+        .tk-guide {
+            grid-template-columns: 1fr;
+        }
+
+        .tk-data-info {
+            gap: 10px;
+        }
+
+        .tk-data-info-item {
+            border-left: 0;
+            padding-left: 0;
+            justify-content: flex-start;
+        }
+    }
+
+    @@media (max-width: 767px) {
+        .tk-page {
+            padding: 10px 0;
+        }
+
+        .tk-title {
+            font-size: 17px;
+        }
+
+        .tk-notes {
+            grid-template-columns: 1fr;
+            gap: 8px;
+        }
+
+            .tk-notes ul + ul {
+                border-left: 0;
+                padding-left: 18px;
+            }
+
+        .tk-filter-buttons .btn {
+            flex: 1;
+        }
+    }
+</style>
+
+<div class="container-fluid tk-page">
+
+    <!-- ==================================================
+         1. TIÊU ĐỀ TRANG
+         ================================================== -->
+    <div class="tk-title-bar">
+        <h1 class="tk-title">
+            <i class="bi bi-bar-chart-fill"></i>
+            THỐNG KÊ TRẢ HÀNG
+        </h1>
+
+        <div class="tk-actions">
+            @if (Model.TheoKy.Count > 0)
+            {
+                <a class="btn"
+                   asp-action="XuatExcelTraHang"
+                   asp-route-thoiGianThongKe="@Model.ThoiGianThongKe.Ticks">
+                    <i class="bi bi-file-earmark-excel me-1"></i>
+                    Xuất Excel
+                </a>
+
+                <a class="btn"
+                   asp-action="InBaoCaoTraHang"
+                   asp-route-thoiGianThongKe="@Model.ThoiGianThongKe.Ticks"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    <i class="bi bi-printer me-1"></i>
+                    In báo cáo
+                </a>
+            }
+            else
+            {
+                <button type="button" class="btn" disabled>
+                    <i class="bi bi-file-earmark-excel me-1"></i>
+                    Xuất Excel
+                </button>
+
+                <button type="button" class="btn" disabled>
+                    <i class="bi bi-printer me-1"></i>
+                    In báo cáo
+                </button>
+            }
+        </div>
+    </div>
+
+    <!-- ==================================================
+         2. BỘ LỌC VÀ HƯỚNG DẪN
+         ================================================== -->
+    <div class="row g-3">
+
+        <!-- 2.1. Bộ lọc thống kê -->
+        <div class="col-xl-4">
+            <section class="tk-group">
+                <h2 class="tk-group-title">
+                    <i class="bi bi-funnel-fill"></i>
+                    Bộ lọc thống kê
+                </h2>
+
+                <div class="tk-group-body">
+                    <form method="get" asp-action="TraHang" class="tk-filter">
+                        <div class="row g-3">
+
+                            <div class="col-md-6">
+                                <label for="maST">Siêu thị</label>
+                                <select class="form-select" name="maST" id="maST">
+                                    @if (Model.KhoiTao.ChoPhepTatCaSieuThi)
+                                    {
+                                        <option value="ALL">Tất cả siêu thị</option>
+                                    }
+                                    @foreach (var st in Model.KhoiTao.DanhSachSieuThi)
+                                    {
+                                        <option value="@st.MaST" selected="@(st.MaST == boLoc.MaST)">
+                                            @st.MaST - @st.TenST
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="maPOS">Thiết bị POS</label>
+                                <select class="form-select" name="maPOS" id="maPOS">
+                                    <option value="ALL">Tất cả POS</option>
+                                    @foreach (var pos in Model.KhoiTao.DanhSachPOS)
+                                    {
+                                        <option value="@pos.MaPOS"
+                                                data-st="@pos.MaST"
+                                                selected="@(pos.MaST == boLoc.MaST && pos.MaPOS == boLoc.MaPOS)">
+                                            @pos.MaPOS - @pos.TenPOS
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="thongKeTheo">Thống kê theo</label>
+                                <select class="form-select" id="thongKeTheo" name="thongKeTheo">
+                                    <option value="NGAY" selected="@(boLoc.ThongKeTheo == "NGAY")">Theo ngày</option>
+                                    <option value="TUAN" selected="@(boLoc.ThongKeTheo == "TUAN")">Theo tuần</option>
+                                    <option value="THANG" selected="@(boLoc.ThongKeTheo == "THANG")">Theo tháng</option>
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="thoiGian">Thời gian</label>
+                                <select class="form-select" id="thoiGian" name="thoiGian">
+                                    @foreach (var (ma, ten, nhom) in new[]
+                                    {
+                                        ("HOMNAY", "Hôm nay", "NGAY"),
+                                        ("HOMQUA", "Hôm qua", "NGAY"),
+                                        ("TUANNAY", "Tuần này", "NGAY"),
+                                        ("TUANTRUOC", "Tuần trước", "NGAY"),
+                                        ("THANGNAY", "Tháng này", ""),
+                                        ("THANGTRUOC", "Tháng trước", ""),
+                                        ("3THANG", "3 tháng gần nhất", "THANG"),
+                                        ("6THANG", "6 tháng gần nhất", "THANG"),
+                                        ("NAMNAY", "Năm nay", "THANG"),
+                                        ("NAMTRUOC", "Năm trước", "THANG"),
+                                        ("TUYCHON", "Tùy chọn", "")
+                                    })
+                                    {
+                                        <option value="@ma" data-nhom="@nhom" selected="@(ma == boLoc.ThoiGian)">
+                                            @ten
+                                        </option>
+                                    }
+                                </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="tuNgay">Từ ngày</label>
+                                <input class="form-control"
+                                       type="date"
+                                       name="tuNgay"
+                                       id="tuNgay"
+                                       value="@boLoc.TuNgay.ToString("yyyy-MM-dd")"
+                                       required />
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="denNgay">Đến ngày</label>
+                                <input class="form-control"
+                                       type="date"
+                                       name="denNgay"
+                                       id="denNgay"
+                                       value="@boLoc.DenNgay.ToString("yyyy-MM-dd")"
+                                       required />
+                            </div>
+
+                        </div>
+
+                        <div class="tk-filter-buttons">
+                            <button class="btn btn-success" type="submit">
+                                <i class="bi bi-search me-1"></i>
+                                Xem thống kê
+                            </button>
+
+                            <a class="btn btn-outline-success" asp-action="TraHang">
+                                <i class="bi bi-arrow-clockwise me-1"></i>
+                                Thiết lập lại
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </section>
+        </div>
+
+        <!-- 2.2. Hướng dẫn xem thống kê -->
+        <div class="col-xl-8">
+            <section class="tk-group">
+                <h2 class="tk-group-title">
+                    <i class="bi bi-book"></i>
+                    Hướng dẫn xem thống kê
+                </h2>
+
+                <div class="tk-group-body">
+                    <div class="tk-guide">
+
+                        <div class="tk-guide-steps">
+                            <div class="tk-guide-steps-title">Các bước thực hiện</div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">1</span>
+                                <div>
+                                    <strong>Chọn siêu thị:</strong>
+                                    Chọn siêu thị cần xem trong phạm vi được cấp quyền.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">2</span>
+                                <div>
+                                    <strong>Chọn thiết bị POS:</strong>
+                                    Chọn POS cụ thể hoặc giữ "Tất cả POS".
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">3</span>
+                                <div>
+                                    <strong>Chọn cách thống kê:</strong>
+                                    Theo ngày, theo tuần hoặc theo tháng.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">4</span>
+                                <div>
+                                    <strong>Chọn thời gian:</strong>
+                                    Chọn khoảng có sẵn hoặc nhập Từ ngày – Đến ngày.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">5</span>
+                                <div>
+                                    <strong>Xem kết quả:</strong>
+                                    Nhấn <b>Xem thống kê</b> để cập nhật chỉ số, bảng và biểu đồ.
+                                </div>
+                            </div>
+
+                            <div class="tk-guide-step">
+                                <span class="tk-step-number">6</span>
+                                <div>
+                                    <strong>Xuất / In báo cáo:</strong>
+                                    Thực hiện khi có phiếu trả phát sinh trong kỳ.
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="tk-guide-note">
+                            <div class="tk-guide-note-title">
+                                <i class="bi bi-lightbulb me-1"></i>
+                                Lưu ý
+                            </div>
+
+                            <ul>
+                                <li>Siêu thị và POS được xác định theo ca thực hiện trả hàng.</li>
+                                <li>Báo cáo tính theo ngày trả đến thời điểm lấy dữ liệu.</li>
+                                <li>Chỉ hiển thị kỳ có phiếu trả. Tuần bắt đầu vào thứ Hai và chỉ tính các ngày trong bộ lọc.</li>
+                                <li>Số lượng cộng từ chi tiết. Tiền hoàn chỉ tính một lần cho mỗi phiếu.</li>
+                                <li>Nhấn <strong>Thiết lập lại</strong> để trở về bộ lọc mặc định.</li>
+                            </ul>
+                        </div>
+
+                    </div>
+                </div>
+            </section>
+        </div>
+
+    </div>
+
+    <!-- ==================================================
+         3. THÔNG BÁO HOẶC KẾT QUẢ THỐNG KÊ
+         ================================================== -->
+    @if (Model.Loi != "")
+    {
+        <div class="alert alert-danger tk-message" role="alert">@Model.Loi</div>
+    }
+    else
+    {
+        <!-- 3.1. Thông tin dữ liệu thống kê -->
+        <div class="tk-data-info">
+            <div class="tk-data-info-title">
+                <i class="bi bi-database-fill"></i>
+                Dữ liệu thống kê
+            </div>
+
+            <div class="tk-data-info-item">
+                <i class="bi bi-calendar3"></i>
+                <span>
+                    Thời gian thống kê:
+                    Từ <strong>@boLoc.TuNgay.ToString("dd/MM/yyyy")</strong>
+                    đến <strong>@boLoc.DenNgay.ToString("dd/MM/yyyy")</strong>
+                </span>
+            </div>
+
+            <div class="tk-data-info-item">
+                <i class="bi bi-clock"></i>
+                <span>
+                    Dữ liệu thống kê đến:
+                    <strong>@Model.ThoiGianThongKe.ToString("HH:mm:ss 'ngày' dd/MM/yyyy")</strong>
+                </span>
+            </div>
+        </div>
+
+        <!-- 3.2. Các thẻ tổng quan -->
+        <div class="row g-3 mb-3">
+            @foreach (var (loai, bieuTuong, ten, nhan, giaTri, moTa) in cacThe)
+            {
+                <div class="col-xl-3 col-md-6">
+                    <section class="tk-summary tk-summary-@loai">
+                        <div class="tk-summary-header">
+                            <i class="bi bi-@bieuTuong"></i>
+                            @ten
+                        </div>
+
+                        <div class="tk-summary-body">
+                            <div class="tk-summary-main-label">@nhan</div>
+                            <div class="tk-summary-main-value">@giaTri</div>
+                        </div>
+
+                        <div class="tk-summary-footer">
+                            @if (loai == "return")
+                            {
+                                <div class="tk-value-row">
+                                    <span>Tiền trước thuế</span>
+                                    <strong>@DinhDangTien(tong.TienTruocThue)</strong>
+                                </div>
+                                <div class="tk-value-row">
+                                    <span>Thuế hoàn trả</span>
+                                    <strong>@DinhDangTien(tong.TienThue)</strong>
+                                </div>
+                            }
+                            else
+                            {
+                                <span>@moTa</span>
+                            }
+                        </div>
+                    </section>
+                </div>
+            }
+        </div>
+
+        <!-- 3.3. Bảng chi tiết và biểu đồ -->
+        <div class="row g-3 mb-3">
+
+            <div class="col-xxl-7 col-xl-7">
+                <section class="tk-group">
+                    <h2 class="tk-group-title">
+                        <i class="bi bi-table"></i>
+                        THỐNG KÊ TRẢ HÀNG CHI TIẾT THEO @tenKy
+                    </h2>
+
+                    <div class="tk-group-body">
+                        <div class="tk-table-container">
+                            <table class="table tk-table">
+                                <thead>
+                                    <tr>
+                                        <th>@Model.TenCotKy</th>
+                                        <th>Số phiếu trả</th>
+                                        <th>Số lượng trả</th>
+                                        <th>Tiền trước thuế</th>
+                                        <th>Tiền thuế</th>
+                                        <th>Tổng tiền hoàn</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @if (Model.TheoKy.Count == 0)
+                                    {
+                                        <tr>
+                                            <td colspan="6" class="tk-table-empty">
+                                                Không có phiếu trả hàng phù hợp với bộ lọc.
+                                            </td>
+                                        </tr>
+                                    }
+                                    @foreach (var dong in Model.TheoKy)
+                                    {
+                                        <tr>
+                                            <td>@dong.KyThongKe</td>
+                                            <td class="text-center">@DinhDangSo(dong.SoPhieuTraHang)</td>
+                                            <td class="text-center">@DinhDangSo(dong.SoLuongTra)</td>
+                                            <td class="tk-table-money">@DinhDangTien(dong.TienTruocThue)</td>
+                                            <td class="tk-table-money">@DinhDangTien(dong.TienThue)</td>
+                                            <td class="tk-table-money fw-semibold">@DinhDangTien(dong.TongTienTraHang)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td>TỔNG CỘNG</td>
+                                        <td class="text-center">@DinhDangSo(tong.SoPhieuTraHang)</td>
+                                        <td class="text-center">@DinhDangSo(tong.SoLuongTra)</td>
+                                        <td class="tk-table-money">@DinhDangTien(tong.TienTruocThue)</td>
+                                        <td class="tk-table-money">@DinhDangTien(tong.TienThue)</td>
+                                        <td class="tk-table-money">@DinhDangTien(tong.TongTienTraHang)</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <div class="col-xxl-5 col-xl-5">
+                <section class="tk-group">
+                    <h2 class="tk-group-title">
+                        <i class="bi bi-bar-chart-line-fill"></i>
+                        BIỂU ĐỒ TRẢ HÀNG THEO @tenKy
+                    </h2>
+
+                    <div class="tk-group-body">
+                        @if (Model.TheoKy.Count == 0)
+                        {
+                            <div class="tk-chart-empty">
+                                <i class="bi bi-bar-chart"></i>
+                                <span>Chưa có dữ liệu thống kê.</span>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="tk-chart-scroll">
+                                <div class="tk-chart-container">
+                                    <canvas id="bieuDoTraHang"></canvas>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </section>
+            </div>
+
+        </div>
+
+        <!-- 3.4. Ghi chú -->
+        <section class="tk-group">
+            <h2 class="tk-group-title">
+                <i class="bi bi-info-circle-fill"></i>
+                Ghi chú
+            </h2>
+
+            <div class="tk-group-body">
+                <div class="tk-notes">
+                    <ul>
+                        <li>
+                            <strong>Tổng tiền hoàn:</strong>
+                            Tổng tiền trả ghi trên các phiếu trong kỳ.
+                        </li>
+                        <li>
+                            <strong>Tiền trước thuế:</strong>
+                            Tổng giá trị hàng trả trước thuế trên các phiếu.
+                        </li>
+                    </ul>
+                    <ul>
+                        <li>
+                            <strong>Tiền thuế:</strong>
+                            Tổng tiền thuế hoàn trả ghi trên các phiếu.
+                        </li>
+                        <li>
+                            <strong>Giá trị hoàn trung bình:</strong>
+                            Bằng tổng tiền hoàn chia cho số phiếu trả, bằng 0 khi không có phiếu.
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+    }
+
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js"></script>
+    <script type="application/json" id="khoangNgayTraHang">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(Model.KhoangNgay))</script>
+    <script type="application/json" id="duLieuTraHang">@Json.Serialize(Model.TheoKy.Select(x => new { x.KyThongKe, x.TongTienTraHang, x.SoLuongTra, x.SoPhieuTraHang }))</script>
+    <script>
+        (() => {
+            'use strict';
+
+            // Giá trị mẫu kiểu any và thư viện nạp từ CDN để Visual Studio không cảnh báo kiểu.
+            const batKy = Reflect.get({}, 'batKy');
+            const Chart = Reflect.get(window, 'Chart');
+
+            const sieuThi = document.getElementById('maST');
+            const thietBi = document.getElementById('maPOS');
+            const cachNhom = document.getElementById('thongKeTheo');
+            const thoiGian = document.getElementById('thoiGian');
+            const tuNgay = document.getElementById('tuNgay');
+            const denNgay = document.getElementById('denNgay');
+
+            if (!(sieuThi instanceof HTMLSelectElement && thietBi instanceof HTMLSelectElement
+                && cachNhom instanceof HTMLSelectElement && thoiGian instanceof HTMLSelectElement
+                && tuNgay instanceof HTMLInputElement && denNgay instanceof HTMLInputElement)) return;
+
+            const locThietBi = () => {
+                thietBi.disabled = sieuThi.value === 'ALL';
+                for (const muc of thietBi.options) {
+                    if (!muc.dataset.st) continue;
+                    muc.hidden = muc.disabled = muc.dataset.st !== sieuThi.value;
+                }
+            };
+
+            sieuThi.addEventListener('change', () => {
+                thietBi.value = 'ALL';
+                locThietBi();
+            });
+            locThietBi();
+
+            const khoangNgay = JSON.parse(document.getElementById('khoangNgayTraHang')?.textContent ?? '{}');
+            const capNhatNgay = () => {
+                const ngay = khoangNgay[thoiGian.value];
+                if (ngay) [tuNgay.value, denNgay.value] = ngay;
+            };
+
+            const locThoiGian = () => {
+                const nhom = cachNhom.value === 'THANG' ? 'THANG' : 'NGAY';
+                for (const muc of thoiGian.options) {
+                    muc.hidden = muc.disabled = !!muc.dataset.nhom && muc.dataset.nhom !== nhom;
+                }
+                if (!thoiGian.selectedOptions.length || thoiGian.selectedOptions[0].disabled) {
+                    thoiGian.value = nhom === 'THANG' ? 'NAMNAY' : 'THANGNAY';
+                    capNhatNgay();
+                }
+            };
+
+            locThoiGian();
+            cachNhom.addEventListener('change', locThoiGian);
+            thoiGian.addEventListener('change', capNhatNgay);
+            for (const ngay of [tuNgay, denNgay]) {
+                ngay.addEventListener('input', () => thoiGian.value = 'TUYCHON');
+            }
+
+            const vungVe = document.getElementById('bieuDoTraHang');
+            const khungVe = vungVe?.parentElement;
+            if (!vungVe || !khungVe) return;
+
+            if (!Chart) {
+                khungVe.textContent = 'Không tải được biểu đồ. Vui lòng xem bảng chi tiết.';
+                return;
+            }
+
+            const duLieu = JSON.parse(document.getElementById('duLieuTraHang')?.textContent ?? '[]');
+            duLieu.reverse();
+            khungVe.style.minWidth = `${Math.max(0, duLieu.length * 60)}px`;
+
+            new Chart(vungVe, {
+                type: 'bar',
+                data: {
+                    labels: duLieu.map((x = batKy) => x.kyThongKe),
+                    datasets: [
+                        {
+                            label: 'Tổng tiền hoàn (đ)',
+                            order: 2,
+                            data: duLieu.map((x = batKy) => x.tongTienTraHang),
+                            yAxisID: 'tien',
+                            backgroundColor: '#f0a126',
+                            borderRadius: 3,
+                            maxBarThickness: 28
+                        },
+                        {
+                            label: 'Số lượng trả',
+                            order: 2,
+                            data: duLieu.map((x = batKy) => x.soLuongTra),
+                            yAxisID: 'dem',
+                            backgroundColor: '#4299d5',
+                            borderRadius: 3,
+                            maxBarThickness: 28
+                        },
+                        {
+                            label: 'Số phiếu trả',
+                            order: 1,
+                            type: 'line',
+                            data: duLieu.map((x = batKy) => x.soPhieuTraHang),
+                            yAxisID: 'dem',
+                            borderColor: '#198754',
+                            backgroundColor: '#ffffff',
+                            pointBackgroundColor: '#ffffff',
+                            pointBorderColor: '#198754',
+                            pointBorderWidth: 2,
+                            borderWidth: 2.5,
+                            pointRadius: 4,
+                            tension: 0.2
+                        }
+                    ]
+                },
+                options: {
+                    locale: 'vi-VN',
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                boxWidth: 10,
+                                padding: 15,
+                                font: { size: 11 },
+                                sort: (a = batKy, b = batKy) => a.datasetIndex - b.datasetIndex
+                            }
+                        }
+                    },
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { size: 11 } }
+                        },
+                        tien: {
+                            axis: 'y',
+                            position: 'left',
+                            beginAtZero: true,
+                            grid: { color: '#edf0ee' },
+                            title: { display: true, text: 'Tiền hoàn (đ)' }
+                        },
+                        dem: {
+                            axis: 'y',
+                            position: 'right',
+                            beginAtZero: true,
+                            ticks: { precision: 0 },
+                            grid: { drawOnChartArea: false },
+                            title: { display: true, text: 'Sản phẩm / Phiếu' }
+                        }
+                    }
+                }
+            });
+        })();
+    </script>
+}

@@ -1,0 +1,688 @@
+﻿@model MiniMart.Web.DTOs.ThongKeTraHangDTO
+@using System.Globalization
+
+@{
+    Layout = null;
+    ViewData["Title"] = "In báo cáo thống kê trả hàng";
+
+    var boLoc = Model.KhoiTao.BoLocMacDinh;
+    var thoiGianLapBaoCao = DateTime.UtcNow.AddHours(7);
+    var vanHoa = CultureInfo.GetCultureInfo("vi-VN");
+
+    var tenSieuThi = ViewBag.TenSieuThi as string ?? (boLoc.MaST == "ALL" ? "Tất cả siêu thị" : boLoc.MaST);
+    var tenPOS = ViewBag.TenPOS as string ?? (boLoc.MaPOS == "ALL" ? "Tất cả POS" : boLoc.MaPOS);
+    var nguoiLapBaoCao = ViewBag.NguoiLapBaoCao as string ?? "";
+
+    string DinhDangTien(decimal giaTri) => giaTri.ToString("N0", vanHoa);
+    string DinhDangSo(long giaTri) => giaTri.ToString("N0", vanHoa);
+
+    var tenCachThongKe = boLoc.ThongKeTheo switch
+    {
+        "NGAY" => "Theo ngày",
+        "TUAN" => "Theo tuần",
+        "THANG" => "Theo tháng",
+        _ => "Theo ngày"
+    };
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MiniMart</title>
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+
+    <style>
+        /* ==================================================
+                   1. THIẾT LẬP CHUNG
+                   ================================================== */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            background: #e9ecef;
+            color: #000;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 12pt;
+            line-height: 1.4;
+        }
+
+        /* ==================================================
+                   2. THANH CÔNG CỤ
+                   ================================================== */
+        .print-toolbar {
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 15px;
+            padding: 12px 25px;
+            background: #fff;
+            border-bottom: 1px solid #d6d6d6;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, .08);
+            font-family: Arial, sans-serif;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .toolbar-button {
+            display: inline-flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 18px;
+            border: 1px solid;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color .15s, color .15s;
+        }
+
+        .btn-print {
+            background: #198754;
+            border-color: #198754;
+            color: #fff;
+        }
+
+            .btn-print:hover {
+                background: #157347;
+                border-color: #157347;
+            }
+
+        .btn-close-print {
+            background: #6c757d;
+            border-color: #6c757d;
+            color: #fff;
+        }
+
+            .btn-close-print:hover {
+                background: #5c636a;
+                border-color: #5c636a;
+                color: #fff;
+            }
+
+        /* ==================================================
+                   3. KHỔ GIẤY A4
+                   ================================================== */
+        .print-container {
+            padding: 25px 15px;
+            overflow-x: auto;
+        }
+
+        .print-paper {
+            width: 210mm;
+            min-height: 297mm;
+            margin: 0 auto;
+            padding: 15mm;
+            background: #fff;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, .15);
+        }
+
+        /* ==================================================
+                   4. THÔNG TIN ĐẦU BÁO CÁO
+                   ================================================== */
+        .report-header {
+            padding-bottom: 12px;
+            border-bottom: 1px solid #000;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 18px;
+        }
+
+        .report-title {
+            margin: 22px 0 5px;
+            font-size: 17pt;
+            line-height: 1.4;
+            text-align: center;
+            font-weight: 700;
+        }
+
+        .report-subtitle {
+            margin-bottom: 20px;
+            font-size: 12pt;
+            text-align: center;
+            font-style: italic;
+        }
+
+        .report-information {
+            width: 100%;
+            margin-bottom: 20px;
+            border: 1px solid #000;
+            border-collapse: collapse;
+            break-inside: avoid;
+        }
+
+            .report-information td {
+                padding: 5px 10px;
+                vertical-align: top;
+            }
+
+            .report-information .info-label {
+                width: 205px;
+                font-weight: 700;
+                white-space: nowrap;
+            }
+
+        /* ==================================================
+                   5. TIÊU ĐỀ CÁC PHẦN
+                   ================================================== */
+        .section-title {
+            margin: 20px 0 9px;
+            font-size: 12pt;
+            font-weight: 700;
+            text-transform: uppercase;
+            break-after: avoid;
+            page-break-after: avoid;
+        }
+
+        /* ==================================================
+                   6. ĐỊNH DẠNG BẢNG
+                   ================================================== */
+        .report-table {
+            width: 100%;
+            margin-bottom: 15px;
+            border-collapse: collapse;
+            table-layout: fixed;
+            font-size: 11pt;
+        }
+
+            .report-table th,
+            .report-table td {
+                border: 1px solid #777;
+                padding: 6px 7px;
+                vertical-align: middle;
+                overflow-wrap: anywhere;
+            }
+
+            .report-table thead th {
+                background: #e9f2ec;
+                text-align: center;
+                font-weight: 700;
+            }
+
+            .report-table tbody tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .report-table .text-left {
+                text-align: left;
+            }
+
+            .report-table .text-center {
+                text-align: center;
+            }
+
+            .report-table .text-right {
+                text-align: right;
+            }
+
+            .report-table .total-row td {
+                background: #e9f2ec;
+                font-weight: 700;
+            }
+
+            .report-table .group-row td {
+                background: #f1f1f1;
+                font-weight: 700;
+            }
+
+            .report-table .indent-label {
+                padding-left: 20px;
+            }
+
+            .report-table .empty-row td {
+                padding: 15px 8px;
+                text-align: center;
+                font-style: italic;
+                color: #666;
+            }
+
+        /* ==================================================
+                   7. BẢNG TỔNG HỢP
+                   ================================================== */
+        .summary-table .col-stt {
+            width: 9%;
+        }
+
+        .summary-table .col-noidung {
+            width: 61%;
+        }
+
+        .summary-table .col-giatri {
+            width: 30%;
+        }
+
+        .summary-table .main-value td {
+            font-size: 12pt;
+            font-weight: 700;
+        }
+
+        /* ==================================================
+                   8. BẢNG CHI TIẾT TRẢ HÀNG
+                   ================================================== */
+        .detail-table {
+            font-size: 10.5pt;
+        }
+
+            .detail-table th,
+            .detail-table td {
+                padding: 6px 5px;
+            }
+
+            .detail-table .col-thoigian {
+                width: 22%;
+            }
+
+            .detail-table .col-dem {
+                width: 12%;
+            }
+
+            .detail-table .col-truocthue {
+                width: 18%;
+            }
+
+            .detail-table .col-thue {
+                width: 16%;
+            }
+
+            .detail-table .col-tong {
+                width: 20%;
+            }
+
+            .detail-table .total-row td {
+                font-size: 11pt;
+                font-weight: 700;
+            }
+
+        /* ==================================================
+                   9. KHU VỰC CHỮ KÝ
+                   ================================================== */
+        .signature-section {
+            margin-top: 25px;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+
+        .signature-date {
+            text-align: right;
+            font-style: italic;
+            margin-bottom: 12px;
+        }
+
+        .signature-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            text-align: center;
+        }
+
+        .signature-title {
+            font-size: 12pt;
+            font-weight: 700;
+        }
+
+        .signature-description {
+            font-size: 11pt;
+            font-style: italic;
+        }
+
+        .signature-space {
+            height: 75px;
+        }
+
+        .signature-name {
+            font-weight: 700;
+            font-size: 12pt;
+        }
+
+        /* ==================================================
+                   10. THIẾT LẬP KHI IN
+                   ================================================== */
+        @@page {
+            size: A4 portrait;
+            margin: 15mm;
+
+            @@bottom-center {
+                content: "Trang " counter(page) " / " counter(pages);
+                font-family: "Times New Roman", Times, serif;
+                font-size: 10pt;
+            }
+        }
+
+        @@media print {
+            html,
+            body {
+                width: auto;
+                height: auto;
+                margin: 0;
+                padding: 0;
+                background: #fff;
+                font-family: "Times New Roman", Times, serif;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .print-toolbar {
+                display: none !important;
+            }
+
+            .print-container {
+                margin: 0;
+                padding: 0;
+                overflow: visible;
+            }
+
+            .print-paper {
+                width: 100%;
+                min-height: 0;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border: none;
+            }
+
+            .report-table thead {
+                display: table-header-group;
+            }
+
+            .report-table tbody {
+                display: table-row-group;
+            }
+
+            .report-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .section-title {
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+
+            .signature-section {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+
+            .report-header {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- ==================================================
+         1. THANH CÔNG CỤ IN BÁO CÁO
+         ================================================== -->
+    <div class="print-toolbar">
+        <div class="toolbar-actions">
+            <button type="button" class="toolbar-button btn-print" onclick="inBaoCao()">In báo cáo</button>
+            <button type="button" class="toolbar-button btn-close-print" onclick="dongBaoCao()">Đóng</button>
+            <span style="font-size: 12px; color: #666;">A4 - Portrait (210 × 297 mm)</span>
+        </div>
+    </div>
+
+    <!-- ==================================================
+         2. NỘI DUNG BÁO CÁO KHỔ A4
+         ================================================== -->
+    <main class="print-container">
+        <article class="print-paper">
+
+            <!-- 2.1. Thông tin thương hiệu -->
+            <header class="report-header">
+                <img src="~/Images/Branding/Minimart_Back Office_Logo_2.png"
+                     alt="MiniMart Back Office"
+                     style="width: 34mm; height: auto; filter: grayscale(100%);" />
+                <div style="flex: 1;">
+                    @if (boLoc.MaST == "ALL")
+                    {
+                        <strong style="font-size: 14pt;">HỆ THỐNG QUẢN LÝ SIÊU THỊ MINIMART</strong>
+                    }
+                    else
+                    {
+                        <strong style="font-size: 14pt;">@tenSieuThi.ToUpperInvariant()</strong>
+                        <div>Điện thoại: @ViewBag.DienThoaiSieuThi</div>
+                        <div>Địa chỉ: @ViewBag.DiaChiSieuThi</div>
+                    }
+                </div>
+            </header>
+
+            <!-- 2.2. Tiêu đề báo cáo -->
+            <h1 class="report-title">
+                BÁO CÁO THỐNG KÊ TRẢ HÀNG
+            </h1>
+
+            <div class="report-subtitle">
+                Từ ngày @boLoc.TuNgay.ToString("dd/MM/yyyy")
+                đến ngày @boLoc.DenNgay.ToString("dd/MM/yyyy")
+            </div>
+
+            <!-- 2.3. Thông tin chung -->
+            <h2 class="section-title">I. THÔNG TIN CHUNG</h2>
+            <table class="report-information">
+                <tbody>
+                    <tr>
+                        <td class="info-label">Siêu thị:</td>
+                        <td>@tenSieuThi</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Thiết bị POS:</td>
+                        <td>@tenPOS</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Cách thống kê:</td>
+                        <td>@tenCachThongKe</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Đơn vị tiền tệ:</td>
+                        <td>VNĐ</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Dữ liệu thống kê đến:</td>
+                        <td>@Model.ThoiGianThongKe.ToString("HH:mm:ss 'ngày' dd/MM/yyyy")</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Thời gian lập báo cáo:</td>
+                        <td>@thoiGianLapBaoCao.ToString("HH:mm:ss 'ngày' dd/MM/yyyy")</td>
+                    </tr>
+                    <tr>
+                        <td class="info-label">Người lập báo cáo:</td>
+                        <td>@nguoiLapBaoCao</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================================================
+                 3. TỔNG HỢP TRẢ HÀNG
+                 ================================================== -->
+            <h2 class="section-title">II. TỔNG HỢP TRẢ HÀNG</h2>
+
+            <table class="report-table summary-table">
+                <colgroup>
+                    <col class="col-stt" />
+                    <col class="col-noidung" />
+                    <col class="col-giatri" />
+                </colgroup>
+
+                <thead>
+                    <tr>
+                        <th>STT</th>
+                        <th>Nội dung</th>
+                        <th>Giá trị</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr class="group-row">
+                        <td class="text-center">1</td>
+                        <td colspan="2">GIÁ TRỊ HOÀN TRẢ</td>
+                    </tr>
+
+                    <tr class="main-value">
+                        <td class="text-center">1.1</td>
+                        <td class="indent-label">Tổng tiền hoàn trả</td>
+                        <td class="text-right">@DinhDangTien(Model.TongCong.TongTienTraHang)</td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">1.2</td>
+                        <td class="indent-label">Tiền hàng trả trước thuế</td>
+                        <td class="text-right">@DinhDangTien(Model.TongCong.TienTruocThue)</td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">1.3</td>
+                        <td class="indent-label">Tiền thuế hoàn trả</td>
+                        <td class="text-right">@DinhDangTien(Model.TongCong.TienThue)</td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">1.4</td>
+                        <td class="indent-label">Giá trị hoàn trung bình / phiếu</td>
+                        <td class="text-right">@DinhDangTien(Model.TrungBinh)</td>
+                    </tr>
+
+                    <tr class="group-row">
+                        <td class="text-center">2</td>
+                        <td colspan="2">SẢN LƯỢNG TRẢ HÀNG</td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">2.1</td>
+                        <td class="indent-label">Số phiếu trả hàng</td>
+                        <td class="text-right">@DinhDangSo(Model.TongCong.SoPhieuTraHang)</td>
+                    </tr>
+
+                    <tr>
+                        <td class="text-center">2.2</td>
+                        <td class="indent-label">Tổng số lượng sản phẩm trả</td>
+                        <td class="text-right">@DinhDangSo(Model.TongCong.SoLuongTra)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================================================
+                 4. THỐNG KÊ TRẢ HÀNG CHI TIẾT
+                 ================================================== -->
+            <h2 class="section-title">
+                III. THỐNG KÊ TRẢ HÀNG CHI TIẾT @tenCachThongKe.ToUpperInvariant()
+            </h2>
+
+            <table class="report-table detail-table">
+                <colgroup>
+                    <col class="col-thoigian" />
+                    <col class="col-dem" />
+                    <col class="col-dem" />
+                    <col class="col-truocthue" />
+                    <col class="col-thue" />
+                    <col class="col-tong" />
+                </colgroup>
+
+                <thead>
+                    <tr>
+                        <th>@Model.TenCotKy</th>
+                        <th>Số phiếu trả</th>
+                        <th>Số lượng trả</th>
+                        <th>Tiền trước thuế</th>
+                        <th>Tiền thuế</th>
+                        <th>Tổng tiền hoàn</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    @if (Model.TheoKy.Count > 0)
+                    {
+                        foreach (var dong in Model.TheoKy)
+                        {
+                            <tr>
+                                <td class="text-left">@dong.KyThongKe</td>
+                                <td class="text-center">@DinhDangSo(dong.SoPhieuTraHang)</td>
+                                <td class="text-center">@DinhDangSo(dong.SoLuongTra)</td>
+                                <td class="text-right">@DinhDangTien(dong.TienTruocThue)</td>
+                                <td class="text-right">@DinhDangTien(dong.TienThue)</td>
+                                <td class="text-right">@DinhDangTien(dong.TongTienTraHang)</td>
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr class="empty-row">
+                            <td colspan="6">
+                                Không có dữ liệu trả hàng trong kỳ thống kê.
+                            </td>
+                        </tr>
+                    }
+
+                    <tr class="total-row">
+                        <td class="text-left">TỔNG CỘNG</td>
+                        <td class="text-center">@DinhDangSo(Model.TongCong.SoPhieuTraHang)</td>
+                        <td class="text-center">@DinhDangSo(Model.TongCong.SoLuongTra)</td>
+                        <td class="text-right">@DinhDangTien(Model.TongCong.TienTruocThue)</td>
+                        <td class="text-right">@DinhDangTien(Model.TongCong.TienThue)</td>
+                        <td class="text-right">@DinhDangTien(Model.TongCong.TongTienTraHang)</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <!-- ==================================================
+                 5. CHỮ KÝ XÁC NHẬN
+                 ================================================== -->
+            <section class="signature-section">
+                <div class="signature-date">
+                    ................., ngày .... tháng .... năm ........
+                </div>
+
+                <div class="signature-grid">
+                    <div>
+                        <div class="signature-title">NGƯỜI LẬP BÁO CÁO</div>
+                        <div class="signature-description">(Ký và ghi rõ họ tên)</div>
+                        <div class="signature-space"></div>
+                        <div class="signature-name">@nguoiLapBaoCao</div>
+                    </div>
+
+                    <div>
+                        <div class="signature-title">NGƯỜI PHÊ DUYỆT</div>
+                        <div class="signature-description">(Ký và ghi rõ họ tên)</div>
+                        <div class="signature-space"></div>
+                    </div>
+                </div>
+            </section>
+
+        </article>
+    </main>
+
+    <script>
+        // 1. Mở hộp thoại in của trình duyệt
+        function inBaoCao() {
+            window.print();
+        }
+
+        // 2. Đóng trang xem trước báo cáo
+        function dongBaoCao() {
+            window.close();
+
+            setTimeout(function () {
+                if (!window.closed) {
+                    window.location.replace('@Url.Action("TraHang", "ThongKe")');
+                }
+            }, 200);
+        }
+    </script>
+</body>
+</html>
